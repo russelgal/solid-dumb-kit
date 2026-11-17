@@ -5,7 +5,7 @@
 // через Shiki и подменяет экспорт на { code, html }. Отсюда два требования: в
 // файле только строки и ни одного импорта.
 export default {
-  install: 'pnpm add @solid-dumb-kit/odata-1c',
+  install: 'bun add @solid-dumb-kit/odata-1c',
 
   basic: [
     "import { createOdataClient } from '@solid-dumb-kit/odata-1c'",

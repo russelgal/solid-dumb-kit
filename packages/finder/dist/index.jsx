@@ -413,7 +413,7 @@ function SelectionArea(props) {
 import { delegateEvents, ref as ref2, insert as insert2, createComponent, effect as effect2, setStyleProperty, className as className2, template as template2 } from "@solidjs/web";
 import { For, Show, createSignal, createEffect } from "solid-js";
 
-// ../../node_modules/.pnpm/valibot@1.4.2_typescript@7.0.2/node_modules/valibot/dist/index.mjs
+// ../../node_modules/.bun/valibot@1.4.2+ff0372d108591aba/node_modules/valibot/dist/index.mjs
 var store$4;
 var DEFAULT_CONFIG = {
   lang: void 0,
@@ -1375,7 +1375,7 @@ function moveSelection(args) {
 }
 var isMoveKey = (key) => key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight" || key === "Home" || key === "End" || key === "PageUp" || key === "PageDown";
 
-// ../../node_modules/.pnpm/slug@12.0.1/node_modules/slug/slug.js
+// ../../node_modules/.bun/slug@12.0.1/node_modules/slug/slug.js
 var base64;
 if (typeof window !== "undefined") {
   if (window.btoa) {

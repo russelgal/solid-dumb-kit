@@ -6,7 +6,7 @@ DumbBoard — секции с блоками: перенос между секц
 компонентов для SolidJS, у которых за жест не бывает ни одного forced layout.
 
 ```bash
-pnpm add @solid-dumb-kit/board
+bun add @solid-dumb-kit/board
 ```
 
 Peer-зависимости: `solid-js` и `@solidjs/web` — вторая линия Solid (`>=2.0.0-rc.0`). Рантайм-зависимостей нет.

@@ -256,7 +256,7 @@ function createAutoScroller() {
 import { delegateEvents, ref, insert, createComponent, effect, setStyleProperty, memo, addEvent, setAttribute, className, style, template } from "@solidjs/web";
 import { createSignal as createSignal2, onCleanup as onCleanup2, untrack, createMemo, Show, For, createEffect as createEffect2 } from "solid-js";
 
-// ../../node_modules/.pnpm/valibot@1.4.2_typescript@7.0.2/node_modules/valibot/dist/index.mjs
+// ../../node_modules/.bun/valibot@1.4.2+ff0372d108591aba/node_modules/valibot/dist/index.mjs
 var store$4;
 var DEFAULT_CONFIG = {
   lang: void 0,

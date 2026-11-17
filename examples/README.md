@@ -54,12 +54,12 @@ Not part of the kit's API — these exist to answer a question with numbers rath
 
 > `DumbTree` normally expects Tailwind + daisyUI. To keep its example standalone it ships a ~60-line CSS shim faking just the classes the component touches, plus emoji "icons" — delete both in a real daisyUI app and pass your own icon classes.
 
-Every example is smoke-tested (`pnpm test`): each one is mounted into a DOM and asserted to render, so an example can't silently drift away from the API.
+Every example is smoke-tested (`bun run test`): each one is mounted into a DOM and asserted to render, so an example can't silently drift away from the API.
 
 ## Run them
 
 ```bash
-pnpm demo
+bun run demo
 ```
 
 Then pick a tab in the sidebar — each one names the package you need to install for it.

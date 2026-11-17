@@ -22,7 +22,7 @@ All of it is dev-server only (`apply: 'serve'`): a production build carries
 neither the attributes nor the browser half.
 
 ```bash
-pnpm add -D @solid-dumb-kit/locator
+bun add -d @solid-dumb-kit/locator
 ```
 
 ## Wiring it up

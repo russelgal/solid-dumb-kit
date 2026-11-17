@@ -119,4 +119,4 @@ configureImgproxy({
 
 ## Тесты
 
-Все четыре хелпера покрыты `vitest` — `pnpm test` (130 проверок, окружение `happy-dom` ради ZIP-части).
+Все четыре хелпера покрыты `vitest` — `bun run test` (130 проверок, окружение `happy-dom` ради ZIP-части).

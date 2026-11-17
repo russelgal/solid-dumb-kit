@@ -5,7 +5,7 @@
 // через Shiki и подменяет экспорт на { code, html }. Отсюда два требования: в
 // файле только строки и ни одного импорта.
 export default {
-  install: 'pnpm add @solid-dumb-kit/grid',
+  install: 'bun add @solid-dumb-kit/grid',
 
   nested: [
     "import { DumbGrid } from '@solid-dumb-kit/grid'",

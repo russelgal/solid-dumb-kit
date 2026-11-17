@@ -152,14 +152,14 @@ all:
 
 ## Trying it against a live store
 
-The showcase has this wired up — **for development only**. `pnpm demo` exposes
+The showcase has this wired up — **for development only**. `bun run demo` exposes
 `/api/s3/*` and `/api/sign` (the `playground/devS3.ts` plugin, `apply: 'serve'`),
 signed with keys from the root `.env`. The built showcase and Pages have no
 server, so that tab runs on an in-tab store with the same behaviour.
 
 ```bash
 cp .env.example .env      # S3_ENDPOINT, S3_BUCKET, the keys
-pnpm demo                 # prints «дев-подпись: <bucket> on <endpoint>, запись во весь бакет»
+bun run demo                 # prints «дев-подпись: <bucket> on <endpoint>, запись во весь бакет»
 ```
 
 **Writing goes anywhere in the bucket** — these are dev handles to your own
@@ -170,8 +170,8 @@ data), `S3_DEV_LOCK` in `.env` confines writing: `1` means the `dumb-kit-dev/`
 prefix, any other string is used as the prefix itself. Sweeping up:
 
 ```bash
-pnpm dev:s3:clean         # look
-pnpm dev:s3:clean --yes   # delete
+bun run dev:s3:clean         # look
+bun run dev:s3:clean --yes   # delete
 ```
 
 Verified against a live Garage: listing the whole tree with folder weights,

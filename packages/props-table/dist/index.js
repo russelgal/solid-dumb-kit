@@ -1,7 +1,7 @@
 import { createMemo, createComponent, Show, For, createRenderEffect, flatten } from 'solid-js';
 import { sharedConfig } from 'solid-js/internal';
 
-// ../../node_modules/.pnpm/@solidjs+web@2.0.0_solid-js@2.0.0/node_modules/@solidjs/web/dist/web.js
+// ../../node_modules/.bun/@solidjs+web@2.0.0+e8532bd141ce2f01/node_modules/@solidjs/web/dist/web.js
 var $$SLOT = /* @__PURE__ */ Symbol("slot");
 var $$INDEX = /* @__PURE__ */ Symbol("index");
 var transparentOptions = {

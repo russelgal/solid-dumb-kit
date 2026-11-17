@@ -21,7 +21,7 @@
 сборке нет ни атрибутов, ни браузерной половины.
 
 ```bash
-pnpm add -D @solid-dumb-kit/locator
+bun add -d @solid-dumb-kit/locator
 ```
 
 ## Установка в проект

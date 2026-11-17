@@ -6,7 +6,7 @@ Alt-клик по элементу открывает его разметку в
 компонентов для SolidJS, у которых за жест не бывает ни одного forced layout.
 
 ```bash
-pnpm add -D @solid-dumb-kit/locator
+bun add -d @solid-dumb-kit/locator
 ```
 
 Solid не нужен: пакет без фреймворка. Тянет за собой: `@babel/parser`.

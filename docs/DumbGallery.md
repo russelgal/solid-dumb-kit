@@ -124,15 +124,15 @@ transport.
 
 ```bash
 cp .env.example .env      # fill in S3_ENDPOINT, S3_BUCKET, the keys
-pnpm demo                 # the console prints «дев-подпись: <bucket> on <endpoint>»
+bun run demo                 # the console prints «дев-подпись: <bucket> on <endpoint>»
 ```
 
 Everything goes under the `dumb-kit-dev/` prefix so it can be told apart and
 swept away:
 
 ```bash
-pnpm dev:s3:clean         # look
-pnpm dev:s3:clean --yes   # delete
+bun run dev:s3:clean         # look
+bun run dev:s3:clean --yes   # delete
 ```
 
 The script touches **that prefix only** — it won't hurt anything else even if

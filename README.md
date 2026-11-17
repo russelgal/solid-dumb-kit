@@ -48,6 +48,8 @@ pnpm add solid-js
 
 The `#path:/packages/<name>` tail is all you need — it picks the package. Pinning a version is optional: pnpm records the resolved commit in the lockfile, so installs stay reproducible. A prebuilt `dist/` is committed, so nothing needs building on your side.
 
+The consumer side needs **pnpm**: npm and bun can't install a subdirectory of a git repo (bun 1.4 turns `#path:` into a ref and gets a 404). The kit itself is developed on bun — that's the repo's own business and doesn't affect your project.
+
 Packages update **one at a time** — that's the whole point of the split:
 
 ```bash

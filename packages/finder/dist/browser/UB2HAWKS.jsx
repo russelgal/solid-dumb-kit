@@ -1,4 +1,4 @@
-// ../../node_modules/.pnpm/fflate@0.8.3/node_modules/fflate/esm/browser.js
+// ../../node_modules/.bun/fflate@0.8.3/node_modules/fflate/esm/browser.js
 var ch2 = {};
 var wk = (function(c, id, msg, transfer, cb) {
   var w = new Worker(ch2[id] || (ch2[id] = URL.createObjectURL(new Blob([

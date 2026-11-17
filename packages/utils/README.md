@@ -6,7 +6,7 @@
 компонентов для SolidJS, у которых за жест не бывает ни одного forced layout.
 
 ```bash
-pnpm add @solid-dumb-kit/utils
+bun add @solid-dumb-kit/utils
 ```
 
 Solid не нужен: пакет без фреймворка. Тянет за собой: `fflate`, `slug`.

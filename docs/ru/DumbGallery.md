@@ -122,14 +122,14 @@ const s3 = new S3Client({
 
 ```bash
 cp .env.example .env      # заполнить S3_ENDPOINT, S3_BUCKET, ключи
-pnpm demo                 # в консоли: «дев-подпись: <бакет> на <эндпоинт>»
+bun run demo                 # в консоли: «дев-подпись: <бакет> на <эндпоинт>»
 ```
 
 Всё заливается под префикс `dumb-kit-dev/`, чтобы отличить и выгрести:
 
 ```bash
-pnpm dev:s3:clean         # посмотреть
-pnpm dev:s3:clean --yes   # удалить
+bun run dev:s3:clean         # посмотреть
+bun run dev:s3:clean --yes   # удалить
 ```
 
 Скрипт трогает **только этот префикс** — чужого не заденет, даже если в `.env`

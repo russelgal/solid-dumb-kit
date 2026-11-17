@@ -119,4 +119,4 @@ Graceful degradation:
 
 ## Tests
 
-All four helpers are covered by `vitest` — `pnpm test` (130 assertions, `happy-dom` environment for the ZIP part).
+All four helpers are covered by `vitest` — `bun run test` (130 assertions, `happy-dom` environment for the ZIP part).

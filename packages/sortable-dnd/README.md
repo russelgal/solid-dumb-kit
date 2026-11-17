@@ -6,7 +6,7 @@
 компонентов для SolidJS, у которых за жест не бывает ни одного forced layout.
 
 ```bash
-pnpm add @solid-dumb-kit/sortable-dnd
+bun add @solid-dumb-kit/sortable-dnd
 ```
 
 Пальцем не работает: нативного drag-and-drop на тачскрине не существует. Нужен

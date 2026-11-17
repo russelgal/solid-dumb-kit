@@ -5,7 +5,7 @@
 // через Shiki и подменяет экспорт на { code, html }. Отсюда два требования: в
 // файле только строки и ни одного импорта.
 export default {
-  install: 'pnpm add @solid-dumb-kit/selection',
+  install: 'bun add @solid-dumb-kit/selection',
 
   basic: [
     "import { createSignal, For } from 'solid-js'",

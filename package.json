@@ -8,24 +8,25 @@
     "type": "git",
     "url": "https://github.com/russelgal/solid-dumb-kit"
   },
+  "workspaces": ["packages/*"],
   "scripts": {
     "opus": "claude --model opus --dangerously-skip-permissions ",
     "fable": "claude --model fable --dangerously-skip-permissions ",
-    "build": "pnpm -r --filter './packages/*' run build",
+    "build": "bun run --filter \"./packages/*\" build",
     "demo": "vite playground",
     "demo:build": "vite build playground && cp playground/dist/index.html playground/dist/404.html",
-    "dev": "pnpm -r --parallel --filter './packages/*' run dev",
+    "dev": "bun run --filter \"./packages/*\" --parallel dev",
     "dev:s3:clean": "node scripts/dev-s3-clean.mjs",
-    "release": "pnpm build && node scripts/tag.mjs",
-    "check": "pnpm install --frozen-lockfile && pnpm test && pnpm build && node mcp/snapshot.mjs && pnpm demo:build",
+    "release": "bun run build && node scripts/tag.mjs",
+    "check": "bun install --frozen-lockfile && bun run test && bun run build && node mcp/snapshot.mjs && bun run demo:build",
     "test": "vitest run",
     "test:watch": "vitest",
-    "version": "changeset version && pnpm i --no-frozen-lockfile && git add ."
+    "version": "changeset version && bun install && git add ."
   },
-  "packageManager": "pnpm@10.30.1",
+  "packageManager": "bun@1.4.4",
   "engines": {
     "node": ">=20",
-    "pnpm": ">=10"
+    "bun": ">=1.3"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.1122.0",
@@ -75,5 +76,11 @@
     "typescript": "^7.0.2",
     "vite": "^8.2.2",
     "vitest": "^4.1.11"
-  }
+  },
+  "overrides": {
+    "babel-preset-solid": "2.0.0-rc.2"
+  },
+  "trustedDependencies": [
+    "esbuild"
+  ]
 }
