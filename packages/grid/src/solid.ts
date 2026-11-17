@@ -3,7 +3,7 @@
 // фреймворк (или Solid 2) переписывается только этот файл.
 
 import { createSignal, onCleanup } from 'solid-js'
-import { ownedRef } from '@solid-dumb-kit/shared'
+import { refCleanup } from '@solid-dumb-kit/shared'
 import { createGridEngine, type DumbGridOptions } from './gridCore'
 import { createGridGroupEngine, type GridGroupOptions, type GridZoneOptions } from './gridGroup'
 
@@ -41,10 +41,10 @@ export function createDumbGrid(opts: DumbGridOptions): DumbGridHandle {
   onCleanup(engine.destroy)
 
   return {
-    container: ownedRef((el) => onCleanup(engine.attachContainer(el))),
-    bind: (id) => ownedRef((el) => onCleanup(engine.attach(el, id))),
-    resize: (id) => ownedRef((el) => onCleanup(engine.attachResize(el, id))),
-    block: (id) => ownedRef((el) => onCleanup(engine.attachBlock(el, id))),
+    container: refCleanup((el) => engine.attachContainer(el)),
+    bind: (id) => refCleanup((el) => engine.attach(el, id)),
+    resize: (id) => refCleanup((el) => engine.attachResize(el, id)),
+    block: (id) => refCleanup((el) => engine.attachBlock(el, id)),
     press: (id) => (ev) => engine.press(id, ev),
     pressResize: (id) => (ev) =>
       engine.pressResize(id, ev.currentTarget as HTMLElement, ev),
@@ -79,10 +79,10 @@ export function createDumbGridGroup(opts: GridGroupOptions): DumbGridGroupHandle
     grid(name, zoneOpts) {
       const zone = engine.grid(name, zoneOpts)
       return {
-        container: ownedRef((el) => onCleanup(zone.attachContainer(el))),
-        bind: (id) => ownedRef((el) => onCleanup(zone.attach(el, id))),
-        resize: (id) => ownedRef((el) => onCleanup(zone.attachResize(el, id))),
-        block: (id) => ownedRef((el) => onCleanup(zone.attachBlock(el, id))),
+        container: refCleanup((el) => zone.attachContainer(el)),
+        bind: (id) => refCleanup((el) => zone.attach(el, id)),
+        resize: (id) => refCleanup((el) => zone.attachResize(el, id)),
+        block: (id) => refCleanup((el) => zone.attachBlock(el, id)),
         press: (id) => (ev) => zone.press(id, ev),
         pressResize: (id) => (ev) =>
           zone.pressResize(id, ev.currentTarget as HTMLElement, ev),

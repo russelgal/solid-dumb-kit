@@ -1,8 +1,8 @@
 // src/DumbToaster.tsx
-import { createEffect as createEffect2, createSignal as createSignal2, For, onCleanup, Show as Show2 } from "solid-js";
+import { createEffect as createEffect2, createSignal as createSignal2, For, onCleanup as onCleanup2, Show as Show2 } from "solid-js";
 
 // ../shared/dist/index.js
-import { getOwner, runWithOwner, createSignal, createEffect } from "solid-js";
+import { onCleanup, createSignal, createEffect } from "solid-js";
 function prefersReducedMotion() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -28,9 +28,13 @@ function resolveCloseSide(explicit) {
   if (!nav) return "left";
   return isApplePlatform() ? "left" : "right";
 }
-function ownedRef(fn) {
-  const owner = getOwner();
-  return (el) => runWithOwner(owner, () => fn(el));
+function refCleanup(attach) {
+  let release;
+  onCleanup(() => release?.());
+  return (el) => {
+    release?.();
+    release = attach(el);
+  };
 }
 var done = /* @__PURE__ */ new Set();
 function injectStyle(id, css) {
@@ -445,7 +449,7 @@ function DumbToaster(props) {
   let box;
   {
     const off = bus().subscribe(() => bump(0));
-    onCleanup(() => {
+    onCleanup2(() => {
       off();
       if (box?.matches(":popover-open")) box.hidePopover();
     });
@@ -488,11 +492,11 @@ function DumbToaster(props) {
       if (id && h) heights.set(id, h);
     }
   });
-  onCleanup(() => sizer?.disconnect());
+  onCleanup2(() => sizer?.disconnect());
   const hold = (id, el) => {
     els.set(id, el);
     sizer?.observe(el);
-    onCleanup(() => {
+    onCleanup2(() => {
       els.delete(id);
       sizer?.unobserve(el);
     });
@@ -568,7 +572,7 @@ function DumbToaster(props) {
     const track = (ev) => setPointer({ x: ev.clientX, y: ev.clientY });
     window.addEventListener("pointermove", track, { passive: true });
     window.addEventListener("pointerdown", track, { passive: true });
-    onCleanup(() => {
+    onCleanup2(() => {
       window.removeEventListener("pointermove", track);
       window.removeEventListener("pointerdown", track);
     });
@@ -628,7 +632,7 @@ function DumbToaster(props) {
     </div>;
   function AtToast(p) {
     let el;
-    const hold2 = ownedRef((node) => {
+    const hold2 = refCleanup((node) => {
       el = node;
       queueMicrotask(() => node.showPopover?.());
       const away = (ev) => {
@@ -641,11 +645,11 @@ function DumbToaster(props) {
       };
       window.addEventListener("pointerdown", away, true);
       window.addEventListener("keydown", onKey);
-      onCleanup(() => {
+      return () => {
         window.removeEventListener("pointerdown", away, true);
         window.removeEventListener("keydown", onKey);
         if (node.matches(":popover-open")) node.hidePopover();
-      });
+      };
     });
     const spot = spotOf(p.t);
     return <>
@@ -679,7 +683,7 @@ function DumbToaster(props) {
 }
 
 // src/DumbToastCenter.tsx
-import { createEffect as createEffect3, createSignal as createSignal3, For as For2, onCleanup as onCleanup2, Show as Show3 } from "solid-js";
+import { createEffect as createEffect3, createSignal as createSignal3, For as For2, onCleanup as onCleanup3, Show as Show3 } from "solid-js";
 var STYLES2 = `
   /* \u041F\u0430\u043D\u0435\u043B\u044C. \u0417\u0434\u0435\u0441\u044C \u0442\u043E\u043B\u044C\u043A\u043E \u0441\u0442\u0440\u0443\u043A\u0442\u0443\u0440\u0430 \u0438 \u043C\u0435\u0445\u0430\u043D\u0438\u043A\u0430: \u0432\u0438\u0434 \u2014 daisyUI \u0432 \u0440\u0430\u0437\u043C\u0435\u0442\u043A\u0435.
      popover \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E \u0446\u0435\u043D\u0442\u0440\u0438\u0440\u0443\u0435\u0442\u0441\u044F \u0438 \u0441\u0436\u0438\u043C\u0430\u0435\u0442\u0441\u044F \u043F\u043E \u0441\u043E\u0434\u0435\u0440\u0436\u0438\u043C\u043E\u043C\u0443 \u2014 \u0440\u0430\u0441\u0442\u044F\u0433\u0438\u0432\u0430\u0435\u043C
@@ -773,7 +777,7 @@ function DumbToastCenter(props) {
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("pointerdown", away, true);
-    onCleanup2(() => {
+    onCleanup3(() => {
       off();
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", away, true);

@@ -1,10 +1,14 @@
 import { ref, insert, effect, className, style, template } from '@solidjs/web';
-import { onCleanup, getOwner, runWithOwner } from 'solid-js';
+import { onCleanup, untrack } from 'solid-js';
 
 // src/SelectionArea.tsx
-function ownedRef(fn) {
-  const owner = getOwner();
-  return (el) => runWithOwner(owner, () => fn(el));
+function refCleanup(attach) {
+  let release;
+  onCleanup(() => release?.());
+  return (el) => {
+    release?.();
+    release = attach(el);
+  };
 }
 var EDGE = 48;
 var MAX_SPEED = 18;
@@ -369,9 +373,7 @@ function createSelectionArea(opts) {
   onCleanup(engine.destroy);
   return {
     /** повесить жест на контейнер; годится и как ref — owner захвачен здесь */
-    attach: ownedRef((el) => {
-      onCleanup(engine.attach(el));
-    })
+    attach: refCleanup((el) => engine.attach(el))
   };
 }
 
@@ -379,22 +381,22 @@ function createSelectionArea(opts) {
 var _tmpl$ = /* @__PURE__ */ template(`<div style=position:relative>`);
 function SelectionArea(props) {
   let containerRef;
-  const attach = ownedRef((el) => {
-    containerRef = el;
-    const area = createSelectionArea({
-      container: () => containerRef,
-      selectables: props.selectables,
-      keyAttr: props.keyAttr,
-      intersect: () => props.intersect ?? "touch",
-      threshold: props.threshold,
-      areaClass: props.areaClass,
-      current: () => props.selected(),
-      onBeforeStart: (ev) => props.onBeforeStart?.(ev),
-      onChange: (selected) => props.onChange(selected),
-      onStop: (selected) => props.onStop?.(selected)
-    });
-    area.attach(containerRef);
+  const area = createSelectionArea({
+    container: () => containerRef,
+    selectables: untrack(() => props.selectables),
+    keyAttr: untrack(() => props.keyAttr),
+    intersect: () => props.intersect ?? "touch",
+    threshold: untrack(() => props.threshold),
+    areaClass: untrack(() => props.areaClass),
+    current: () => props.selected(),
+    onBeforeStart: (ev) => props.onBeforeStart?.(ev),
+    onChange: (selected) => props.onChange(selected),
+    onStop: (selected) => props.onStop?.(selected)
   });
+  const attach = (el) => {
+    containerRef = el;
+    area.attach(el);
+  };
   var _el$ = _tmpl$();
   ref(() => attach, _el$);
   insert(_el$, () => props.children);

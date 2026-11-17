@@ -1,5 +1,5 @@
 import { delegateEvents, ref, insert, createComponent, memo, effect, className, setAttribute, setStyleProperty, template } from '@solidjs/web';
-import { createSignal, onCleanup, createEffect, For, Show, getOwner, runWithOwner } from 'solid-js';
+import { createSignal, onCleanup, createEffect, For, Show } from 'solid-js';
 
 // src/DumbToaster.tsx
 function prefersReducedMotion() {
@@ -27,9 +27,13 @@ function resolveCloseSide(explicit) {
   if (!nav) return "left";
   return isApplePlatform() ? "left" : "right";
 }
-function ownedRef(fn) {
-  const owner = getOwner();
-  return (el) => runWithOwner(owner, () => fn(el));
+function refCleanup(attach) {
+  let release;
+  onCleanup(() => release?.());
+  return (el) => {
+    release?.();
+    release = attach(el);
+  };
 }
 var done = /* @__PURE__ */ new Set();
 function injectStyle(id, css) {
@@ -722,7 +726,7 @@ function DumbToaster(props) {
   });
   return _el$2;
   function AtToast(p) {
-    const hold2 = ownedRef((node) => {
+    const hold2 = refCleanup((node) => {
       queueMicrotask(() => node.showPopover?.());
       const away = (ev) => {
         if (!node.contains(ev.target)) bus().dismiss(p.t.id);
@@ -734,11 +738,11 @@ function DumbToaster(props) {
       };
       window.addEventListener("pointerdown", away, true);
       window.addEventListener("keydown", onKey);
-      onCleanup(() => {
+      return () => {
         window.removeEventListener("pointerdown", away, true);
         window.removeEventListener("keydown", onKey);
         if (node.matches(":popover-open")) node.hidePopover();
-      });
+      };
     });
     const spot = spotOf(p.t);
     return [(() => {

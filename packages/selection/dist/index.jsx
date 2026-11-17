@@ -1,8 +1,18 @@
+// src/SelectionArea.tsx
+import { untrack } from "solid-js";
+
+// src/solid.ts
+import { onCleanup as onCleanup2 } from "solid-js";
+
 // ../shared/dist/index.js
-import { getOwner, runWithOwner, createSignal, createEffect } from "solid-js";
-function ownedRef(fn) {
-  const owner = getOwner();
-  return (el) => runWithOwner(owner, () => fn(el));
+import { onCleanup, createSignal, createEffect } from "solid-js";
+function refCleanup(attach) {
+  let release;
+  onCleanup(() => release?.());
+  return (el) => {
+    release?.();
+    release = attach(el);
+  };
 }
 var EDGE = 48;
 var MAX_SPEED = 18;
@@ -86,9 +96,6 @@ function restoreTextSelection() {
   s.userSelect = "";
   s.webkitUserSelect = "";
 }
-
-// src/solid.ts
-import { onCleanup } from "solid-js";
 
 // src/selectionMath.ts
 function areaFrom(x1, y1, x2, y2) {
@@ -368,34 +375,32 @@ function createSelectionEngine(opts) {
 // src/solid.ts
 function createSelectionArea(opts) {
   const engine = createSelectionEngine(opts);
-  onCleanup(engine.destroy);
+  onCleanup2(engine.destroy);
   return {
     /** повесить жест на контейнер; годится и как ref — owner захвачен здесь */
-    attach: ownedRef((el) => {
-      onCleanup(engine.attach(el));
-    })
+    attach: refCleanup((el) => engine.attach(el))
   };
 }
 
 // src/SelectionArea.tsx
 function SelectionArea(props) {
   let containerRef;
-  const attach = ownedRef((el) => {
-    containerRef = el;
-    const area = createSelectionArea({
-      container: () => containerRef,
-      selectables: props.selectables,
-      keyAttr: props.keyAttr,
-      intersect: () => props.intersect ?? "touch",
-      threshold: props.threshold,
-      areaClass: props.areaClass,
-      current: () => props.selected(),
-      onBeforeStart: (ev) => props.onBeforeStart?.(ev),
-      onChange: (selected) => props.onChange(selected),
-      onStop: (selected) => props.onStop?.(selected)
-    });
-    area.attach(containerRef);
+  const area = createSelectionArea({
+    container: () => containerRef,
+    selectables: untrack(() => props.selectables),
+    keyAttr: untrack(() => props.keyAttr),
+    intersect: () => props.intersect ?? "touch",
+    threshold: untrack(() => props.threshold),
+    areaClass: untrack(() => props.areaClass),
+    current: () => props.selected(),
+    onBeforeStart: (ev) => props.onBeforeStart?.(ev),
+    onChange: (selected) => props.onChange(selected),
+    onStop: (selected) => props.onStop?.(selected)
   });
+  const attach = (el) => {
+    containerRef = el;
+    area.attach(el);
+  };
   return <div ref={attach} class={props.class} style={{ position: "relative", ...props.style }}>
       {props.children}
     </div>;

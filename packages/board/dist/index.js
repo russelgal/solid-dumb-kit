@@ -1,5 +1,5 @@
 import { delegateEvents, ref, insert, createComponent, setAttribute, effect, style, memo, className, setStyleProperty, template } from '@solidjs/web';
-import { createMemo, createSignal, createEffect, onCleanup, For, Show, getOwner, runWithOwner } from 'solid-js';
+import { createMemo, createSignal, createEffect, onCleanup, For, Show } from 'solid-js';
 
 // src/DumbBoard.tsx
 function prefersReducedMotion() {
@@ -9,9 +9,13 @@ function shouldAnimate(explicit) {
   if (explicit !== void 0) return explicit;
   return !prefersReducedMotion();
 }
-function ownedRef(fn) {
-  const owner = getOwner();
-  return (el) => runWithOwner(owner, () => fn(el));
+function refCleanup(attach) {
+  let release;
+  onCleanup(() => release?.());
+  return (el) => {
+    release?.();
+    release = attach(el);
+  };
 }
 var done = /* @__PURE__ */ new Set();
 function injectStyle(id, css) {
@@ -668,7 +672,7 @@ function DumbBoard(props) {
     }
   }) : null;
   onCleanup(() => sizes?.disconnect());
-  const holdWrap = ownedRef((el) => {
+  const holdWrap = refCleanup((el) => {
     wrapEl = el;
     measure();
     if (!sizes) return;
@@ -682,7 +686,7 @@ function DumbBoard(props) {
       measure();
     });
     ro.observe(el);
-    onCleanup(() => ro.disconnect());
+    return () => ro.disconnect();
   });
   const cellsOf = createMemo(() => {
     const out = /* @__PURE__ */ new Map();

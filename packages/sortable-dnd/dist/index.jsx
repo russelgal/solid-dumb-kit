@@ -2,7 +2,7 @@
 import { createEffect as createEffect2, createMemo, For, untrack } from "solid-js";
 
 // ../shared/dist/index.js
-import { getOwner, runWithOwner, createSignal, createEffect } from "solid-js";
+import { onCleanup, createSignal, createEffect } from "solid-js";
 function prefersReducedMotion() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -10,9 +10,13 @@ function shouldAnimate(explicit) {
   if (explicit !== void 0) return explicit;
   return !prefersReducedMotion();
 }
-function ownedRef(fn) {
-  const owner = getOwner();
-  return (el) => runWithOwner(owner, () => fn(el));
+function refCleanup(attach) {
+  let release;
+  onCleanup(() => release?.());
+  return (el) => {
+    release?.();
+    release = attach(el);
+  };
 }
 function createStableOrder(id) {
   const seen = /* @__PURE__ */ new Map();
@@ -267,7 +271,7 @@ function createAutoScroller() {
 }
 
 // src/solid.ts
-import { createSignal as createSignal2, onCleanup } from "solid-js";
+import { createSignal as createSignal2, onCleanup as onCleanup2 } from "solid-js";
 
 // src/sortDndCore.ts
 function createSortDndEngine(opts) {
@@ -524,10 +528,10 @@ function createDumbSortableDnd(opts) {
       opts.onActive?.(id);
     }
   });
-  onCleanup(engine.destroy);
+  onCleanup2(engine.destroy);
   return {
-    container: ownedRef((el) => onCleanup(engine.attachContainer(el))),
-    bind: (id) => ownedRef((el) => onCleanup(engine.attach(el, id))),
+    container: refCleanup((el) => engine.attachContainer(el)),
+    bind: (id) => refCleanup((el) => engine.attach(el, id)),
     active
   };
 }

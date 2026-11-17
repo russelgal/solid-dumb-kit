@@ -1,5 +1,5 @@
 import { createComponent } from '@solidjs/web';
-import { onCleanup, untrack, For, getOwner, runWithOwner } from 'solid-js';
+import { onCleanup, untrack, For } from 'solid-js';
 
 // src/DumbSortable.tsx
 function prefersReducedMotion() {
@@ -9,9 +9,13 @@ function shouldAnimate(explicit) {
   if (explicit !== void 0) return explicit;
   return !prefersReducedMotion();
 }
-function ownedRef(fn) {
-  const owner = getOwner();
-  return (el) => runWithOwner(owner, () => fn(el));
+function refCleanup(attach) {
+  let release;
+  onCleanup(() => release?.());
+  return (el) => {
+    release?.();
+    release = attach(el);
+  };
 }
 var EDGE = 48;
 var MAX_SPEED = 18;
@@ -1045,9 +1049,9 @@ function createDumbSortable(opts) {
   const engine = createSortableEngine(opts);
   onCleanup(engine.destroy);
   return {
-    bind: (id) => ownedRef((el) => onCleanup(engine.attach(el, id))),
-    row: (id) => ownedRef((el) => onCleanup(engine.attachRow(el, id))),
-    handle: (id) => ownedRef((el) => onCleanup(engine.attachHandle(el, id))),
+    bind: (id) => refCleanup((el) => engine.attach(el, id)),
+    row: (id) => refCleanup((el) => engine.attachRow(el, id)),
+    handle: (id) => refCleanup((el) => engine.attachHandle(el, id)),
     press: (id) => (ev) => engine.press(id, ev),
     pressHandle: (id) => (ev) => engine.pressHandle(id, ev.currentTarget, ev)
   };
@@ -1059,9 +1063,9 @@ function createSortableGroup(opts) {
     list(name, listOpts) {
       const zone = engine.list(name, listOpts);
       return {
-        container: ownedRef((el) => onCleanup(zone.attachContainer(el))),
-        bind: (id) => ownedRef((el) => onCleanup(zone.attach(el, id))),
-        card: (id) => ownedRef((el) => onCleanup(zone.attachCard(el, id))),
+        container: refCleanup((el) => zone.attachContainer(el)),
+        bind: (id) => refCleanup((el) => zone.attach(el, id)),
+        card: (id) => refCleanup((el) => zone.attachCard(el, id)),
         press: (id) => (ev) => zone.press(id, ev)
       };
     },

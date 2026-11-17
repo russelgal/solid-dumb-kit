@@ -1,5 +1,5 @@
+import { untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { ownedRef } from '@solid-dumb-kit/shared'
 import { createSelectionArea } from './solid'
 import type { IntersectMode } from './selectionMath'
 
@@ -53,25 +53,26 @@ export type SelectionAreaProps = {
 export function SelectionArea(props: SelectionAreaProps) {
   let containerRef!: HTMLDivElement
 
-  // Движок цепляется в колбэк-ref — ровно тогда, когда элемент создан. Ref в
-  // Solid 2 вызывается без owner'а, поэтому ownedRef: без него onCleanup внутри
-  // фабрики не сработал бы никогда и движок пережил бы компонент.
-  const attach = ownedRef((el: HTMLDivElement) => {
-    containerRef = el
-    const area = createSelectionArea({
-      container: () => containerRef,
-      selectables: props.selectables,
-      keyAttr: props.keyAttr,
-      intersect: () => props.intersect ?? 'touch',
-      threshold: props.threshold,
-      areaClass: props.areaClass,
-      current: () => props.selected(),
-      onBeforeStart: (ev) => props.onBeforeStart?.(ev),
-      onChange: (selected) => props.onChange(selected),
-      onStop: (selected) => props.onStop?.(selected),
-    })
-    area.attach(containerRef)
+  // Движок заводится в теле компонента: в Solid 2.0 в ref-колбэке нельзя ни
+  // onCleanup, ни новых вычислений. Контейнер он читает геттером — к жесту
+  // элемент уже на месте, — а ref только цепляет движок к узлу. Настройки
+  // движок берёт один раз при создании — отсюда untrack.
+  const area = createSelectionArea({
+    container: () => containerRef,
+    selectables: untrack(() => props.selectables),
+    keyAttr: untrack(() => props.keyAttr),
+    intersect: () => props.intersect ?? 'touch',
+    threshold: untrack(() => props.threshold),
+    areaClass: untrack(() => props.areaClass),
+    current: () => props.selected(),
+    onBeforeStart: (ev) => props.onBeforeStart?.(ev),
+    onChange: (selected) => props.onChange(selected),
+    onStop: (selected) => props.onStop?.(selected),
   })
+  const attach = (el: HTMLDivElement) => {
+    containerRef = el
+    area.attach(el)
+  }
 
   return (
     <div ref={attach} class={props.class} style={{ position: 'relative', ...props.style }}>

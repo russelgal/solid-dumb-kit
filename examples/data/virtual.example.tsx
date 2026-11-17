@@ -21,7 +21,7 @@
 // распорка молча перестаёт расти, и полоса прокрутки начинает врать.
 // `createVirtualizer` зажимает её потолком и растягивает прокрутку сам.
 import { createEffect, createSignal, For, onCleanup, Show, untrack } from 'solid-js'
-import { createRowIndex, createVirtualizer, type RowIndex, type VirtualRange, ownedRef } from '@solid-dumb-kit/shared'
+import { createRowIndex, createVirtualizer, type RowIndex, type VirtualRange } from '@solid-dumb-kit/shared'
 import { fmtNum } from '@solid-dumb-kit/utils'
 import { Bar, Btn, Check, Note, Pick, Seg, Code, Doc, Props } from '../_controls'
 // Сниппеты доки живут отдельным файлом: их подсвечивает Shiki на сборке, и
@@ -183,41 +183,39 @@ export default function VirtualExample() {
   const step = () => (sideways() ? COL : ROW)
 
   /**
-   * Виртуализатор поднимается в колбэк-ref скроллера: элемент к этому моменту
-   * есть, а лишнего эффекта «просто чтобы дождаться монтирования» нет.
+   * Виртуализатор поднимается эффектом в теле: в Solid 2.0 ref-колбэк — не
+   * место для сигналов и эффектов. Эффект применяется после отрисовки, когда
+   * скроллер уже на месте, — ref только запоминает узел. Живой виртуализатор —
+   * в сигнале: эффект пересчёта ниже зависит и от него, а НЕ живёт внутри
+   * axis-эффекта — тело эффекта не owned-scope, вложенный createEffect там не
+   * привязывается (NO_OWNER_EFFECT).
    */
-  const holdScroller = ownedRef((el: HTMLDivElement) => {
-    scroller = el
-    // живой виртуализатор — в сигнале: эффект пересчёта ниже зависит и от него,
-    // а НЕ живёт внутри axis-эффекта — тело эффекта в Solid 2 не owned-scope,
-    // вложенный createEffect там не привязывается (NO_OWNER_EFFECT)
-    const [virt, setVirt] = createSignal<ReturnType<typeof createVirtualizer> | null>(null)
-    // ось движок берёт при создании (она решает, что читать — `scrollTop` или
-    // `scrollLeft`), поэтому на её смену виртуализатор пересоздаётся
-    createEffect(axis, (ax) => {
-      const v = createVirtualizer({
-        // движок читает вне tracking scope — untrack, чтобы strict-режим молчал
-        count: () => untrack(shown),
-        itemSize: () => (ax === 'x' ? COL : ROW),
-        axis: ax,
-        scroller: () => scroller,
-        // Запас — примерно экран в каждую сторону, а не пара рядов. Дырок при
-        // прокрутке нет и с тремя (проверено замером: кадры ровные, окно
-        // успевает обновиться в том же кадре), но брошенное колесо и рывок
-        // полосы уносят окно дальше, чем главный поток успевает посчитать, и
-        // тогда запас — единственное, что стоит на этом месте. Fast-grid
-        // держит в разметке около 236 строк при двух десятках видимых ровно
-        // по этой причине.
-        overscan: ax === 'x' ? SPARE_X : SPARE_Y,
-        onChange: setRange,
-      })
-      setVirt(v)
-      return () => v.destroy()
+  const [virt, setVirt] = createSignal<ReturnType<typeof createVirtualizer> | null>(null)
+  // ось движок берёт при создании (она решает, что читать — `scrollTop` или
+  // `scrollLeft`), поэтому на её смену виртуализатор пересоздаётся
+  createEffect(axis, (ax) => {
+    const v = createVirtualizer({
+      // движок читает вне tracking scope — untrack, чтобы strict-режим молчал
+      count: () => untrack(shown),
+      itemSize: () => (ax === 'x' ? COL : ROW),
+      axis: ax,
+      scroller: () => scroller,
+      // Запас — примерно экран в каждую сторону, а не пара рядов. Дырок при
+      // прокрутке нет и с тремя (проверено замером: кадры ровные, окно
+      // успевает обновиться в том же кадре), но брошенное колесо и рывок
+      // полосы уносят окно дальше, чем главный поток успевает посчитать, и
+      // тогда запас — единственное, что стоит на этом месте. Fast-grid
+      // держит в разметке около 236 строк при двух десятках видимых ровно
+      // по этой причине.
+      overscan: ax === 'x' ? SPARE_X : SPARE_Y,
+      onChange: setRange,
     })
-    // окно зависит от числа видимых строк и от режима — пересчитываем явно,
-    // а не опросом по таймеру
-    createEffect(() => [virt(), shown(), mode()] as const, ([v]) => { v?.refresh() })
+    setVirt(v)
+    return () => v.destroy()
   })
+  // окно зависит от числа видимых строк и от режима — пересчитываем явно,
+  // а не опросом по таймеру
+  createEffect(() => [virt(), shown(), mode()] as const, ([v]) => { v?.refresh() })
 
   // счётчик узлов тикает сам по себе — ни от ref, ни от сигналов не зависит
   {
@@ -442,7 +440,7 @@ export default function VirtualExample() {
       </Show>
 
       <div
-        ref={holdScroller}
+        ref={scroller}
         class={
           sideways()
             ? 'max-w-[92ch] overflow-x-auto overflow-y-hidden rounded-box border border-base-300'

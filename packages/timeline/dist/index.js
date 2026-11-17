@@ -1,10 +1,14 @@
 import { delegateEvents, ref, insert, createComponent, effect, className, setStyleProperty, setAttribute, memo, style, template } from '@solidjs/web';
-import { createMemo, createSignal, onCleanup, createEffect, Show, For, flush, getOwner, runWithOwner } from 'solid-js';
+import { createMemo, createSignal, onCleanup, createEffect, Show, For, flush } from 'solid-js';
 
 // src/DumbTimeline.tsx
-function ownedRef(fn) {
-  const owner = getOwner();
-  return (el) => runWithOwner(owner, () => fn(el));
+function refCleanup(attach) {
+  let release;
+  onCleanup(() => release?.());
+  return (el) => {
+    release?.();
+    release = attach(el);
+  };
 }
 var done = /* @__PURE__ */ new Set();
 function injectStyle(id, css) {
@@ -619,12 +623,12 @@ function DumbTimeline(props) {
     scrollToNow: () => api.scrollTo(props.now ?? Temporal.Now.plainDateTimeISO().toString().slice(0, 16)),
     visibleRange
   };
-  const holdViewport = ownedRef((el) => {
+  const holdViewport = refCleanup((el) => {
     viewport = el;
     const ro = new ResizeObserver((es) => setVpW(es[0]?.contentRect.width ?? 0));
     ro.observe(el);
-    onCleanup(() => ro.disconnect());
     props.ref?.(api);
+    return () => ro.disconnect();
   });
   createEffect(() => [scale(), vpW()], ([, width]) => {
     if (width > 0) props.onVisibleRange?.(visibleRange());

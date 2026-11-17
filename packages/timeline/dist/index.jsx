@@ -1,11 +1,15 @@
 // src/DumbTimeline.tsx
-import { createEffect as createEffect2, createMemo, createSignal as createSignal2, flush, For, onCleanup, Show } from "solid-js";
+import { createEffect as createEffect2, createMemo, createSignal as createSignal2, flush, For, onCleanup as onCleanup2, Show } from "solid-js";
 
 // ../shared/dist/index.js
-import { getOwner, runWithOwner, createSignal, createEffect } from "solid-js";
-function ownedRef(fn) {
-  const owner = getOwner();
-  return (el) => runWithOwner(owner, () => fn(el));
+import { onCleanup, createSignal, createEffect } from "solid-js";
+function refCleanup(attach) {
+  let release;
+  onCleanup(() => release?.());
+  return (el) => {
+    release?.();
+    release = attach(el);
+  };
 }
 var done = /* @__PURE__ */ new Set();
 function injectStyle(id, css) {
@@ -536,7 +540,7 @@ function DumbTimeline(props) {
   }
   const [pick, setPick] = createSignal2(null);
   let scrollRaf = 0;
-  onCleanup(() => scrollRaf && cancelAnimationFrame(scrollRaf));
+  onCleanup2(() => scrollRaf && cancelAnimationFrame(scrollRaf));
   const [hovered, setHovered] = createSignal2(null);
   const roomOf = (span) => {
     if (props.readonly || !props.showRoom) return null;
@@ -574,12 +578,12 @@ function DumbTimeline(props) {
     scrollToNow: () => api.scrollTo(props.now ?? Temporal.Now.plainDateTimeISO().toString().slice(0, 16)),
     visibleRange
   };
-  const holdViewport = ownedRef((el) => {
+  const holdViewport = refCleanup((el) => {
     viewport = el;
     const ro = new ResizeObserver((es) => setVpW(es[0]?.contentRect.width ?? 0));
     ro.observe(el);
-    onCleanup(() => ro.disconnect());
     props.ref?.(api);
+    return () => ro.disconnect();
   });
   createEffect2(
     () => [scale(), vpW()],
@@ -593,7 +597,7 @@ function DumbTimeline(props) {
     y: cy - origin.y + ((viewport?.scrollTop ?? 0) - origin.st)
   });
   const aborts = /* @__PURE__ */ new Set();
-  onCleanup(() => {
+  onCleanup2(() => {
     for (const abort of [...aborts]) abort();
   });
   function snapOrigin(then) {

@@ -1,7 +1,7 @@
 // Solid-обёртка: отписки движка на onCleanup, «кого тащат» — в сигнал.
 
 import { createSignal, onCleanup } from 'solid-js'
-import { ownedRef } from '@solid-dumb-kit/shared'
+import { refCleanup } from '@solid-dumb-kit/shared'
 import { createSortDndEngine, type SortDndOptions } from './sortDndCore'
 
 export type DumbSortableDndHandle = {
@@ -22,8 +22,8 @@ export function createDumbSortableDnd(opts: SortDndOptions): DumbSortableDndHand
   onCleanup(engine.destroy)
 
   return {
-    container: ownedRef((el) => onCleanup(engine.attachContainer(el))),
-    bind: (id) => ownedRef((el) => onCleanup(engine.attach(el, id))),
+    container: refCleanup((el) => engine.attachContainer(el)),
+    bind: (id) => refCleanup((el) => engine.attach(el, id)),
     active,
   }
 }

@@ -23,7 +23,7 @@ export {
   type CloseSideOption,
 } from './closeSide'
 
-export { ownedRef } from './ownedRef'
+export { refCleanup } from './refCleanup'
 export { createPersisted, type PersistedOptions } from './persisted'
 export { createFilePicker, pickedFrom, type FilePickerOptions, type PickedFile } from './filePicker'
 

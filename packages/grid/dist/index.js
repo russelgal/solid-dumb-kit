@@ -1,5 +1,5 @@
 import { delegateEvents, ref, insert, createComponent, effect, setStyleProperty, memo, addEvent, setAttribute, className, style, template } from '@solidjs/web';
-import { createSignal, onCleanup, untrack, createMemo, Show, For, getOwner, runWithOwner, createEffect } from 'solid-js';
+import { createSignal, onCleanup, untrack, createMemo, Show, For, createEffect } from 'solid-js';
 import * as v from 'valibot';
 
 // src/DumbGrid.tsx
@@ -10,9 +10,13 @@ function shouldAnimate(explicit) {
   if (explicit !== void 0) return explicit;
   return !prefersReducedMotion();
 }
-function ownedRef(fn) {
-  const owner = getOwner();
-  return (el) => runWithOwner(owner, () => fn(el));
+function refCleanup(attach) {
+  let release;
+  onCleanup(() => release?.());
+  return (el) => {
+    release?.();
+    release = attach(el);
+  };
 }
 function createPersisted(key, initial, opts = {}) {
   const store = opts.storage ?? safeStorage();
@@ -1446,10 +1450,10 @@ function createDumbGrid(opts) {
   });
   onCleanup(engine.destroy);
   return {
-    container: ownedRef((el) => onCleanup(engine.attachContainer(el))),
-    bind: (id) => ownedRef((el) => onCleanup(engine.attach(el, id))),
-    resize: (id) => ownedRef((el) => onCleanup(engine.attachResize(el, id))),
-    block: (id) => ownedRef((el) => onCleanup(engine.attachBlock(el, id))),
+    container: refCleanup((el) => engine.attachContainer(el)),
+    bind: (id) => refCleanup((el) => engine.attach(el, id)),
+    resize: (id) => refCleanup((el) => engine.attachResize(el, id)),
+    block: (id) => refCleanup((el) => engine.attachBlock(el, id)),
     press: (id) => (ev) => engine.press(id, ev),
     pressResize: (id) => (ev) => engine.pressResize(id, ev.currentTarget, ev),
     active
@@ -1474,10 +1478,10 @@ function createDumbGridGroup(opts) {
     grid(name, zoneOpts) {
       const zone = engine.grid(name, zoneOpts);
       return {
-        container: ownedRef((el) => onCleanup(zone.attachContainer(el))),
-        bind: (id) => ownedRef((el) => onCleanup(zone.attach(el, id))),
-        resize: (id) => ownedRef((el) => onCleanup(zone.attachResize(el, id))),
-        block: (id) => ownedRef((el) => onCleanup(zone.attachBlock(el, id))),
+        container: refCleanup((el) => zone.attachContainer(el)),
+        bind: (id) => refCleanup((el) => zone.attach(el, id)),
+        resize: (id) => refCleanup((el) => zone.attachResize(el, id)),
+        block: (id) => refCleanup((el) => zone.attachBlock(el, id)),
         press: (id) => (ev) => zone.press(id, ev),
         pressResize: (id) => (ev) => zone.pressResize(id, ev.currentTarget, ev),
         // «активен ли этот блок» — общий сигнал группы, суженный до своей сетки

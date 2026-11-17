@@ -5,7 +5,7 @@
 // поэтому под другой фреймворк (или Solid 2) переписывается только этот файл.
 
 import { onCleanup } from 'solid-js'
-import { ownedRef } from '@solid-dumb-kit/shared'
+import { refCleanup } from '@solid-dumb-kit/shared'
 import { createSortableEngine, type DumbSortableOptions } from './sortableCore'
 import {
   createSortableGroupEngine,
@@ -41,9 +41,9 @@ export function createDumbSortable(opts: DumbSortableOptions): DumbSortableHandl
   onCleanup(engine.destroy)
 
   return {
-    bind: (id) => ownedRef((el) => onCleanup(engine.attach(el, id))),
-    row: (id) => ownedRef((el) => onCleanup(engine.attachRow(el, id))),
-    handle: (id) => ownedRef((el) => onCleanup(engine.attachHandle(el, id))),
+    bind: (id) => refCleanup((el) => engine.attach(el, id)),
+    row: (id) => refCleanup((el) => engine.attachRow(el, id)),
+    handle: (id) => refCleanup((el) => engine.attachHandle(el, id)),
     press: (id) => (ev) => engine.press(id, ev),
     pressHandle: (id) => (ev) =>
       engine.pressHandle(id, ev.currentTarget as HTMLElement, ev),
@@ -78,9 +78,9 @@ export function createSortableGroup(opts: SortableGroupOptions): SortableGroupHa
     list(name, listOpts) {
       const zone = engine.list(name, listOpts)
       return {
-        container: ownedRef((el) => onCleanup(zone.attachContainer(el))),
-        bind: (id) => ownedRef((el) => onCleanup(zone.attach(el, id))),
-        card: (id) => ownedRef((el) => onCleanup(zone.attachCard(el, id))),
+        container: refCleanup((el) => zone.attachContainer(el)),
+        bind: (id) => refCleanup((el) => zone.attach(el, id)),
+        card: (id) => refCleanup((el) => zone.attachCard(el, id)),
         press: (id) => (ev) => zone.press(id, ev),
       }
     },

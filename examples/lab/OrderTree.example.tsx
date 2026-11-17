@@ -30,7 +30,7 @@
 //
 // Бросить ветку внутрь самой себя нельзя — её щели и строки исключаются из целей.
 import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js'
-import { createAutoScroller, createFlip, type Flip, ownedRef } from '@solid-dumb-kit/shared'
+import { createAutoScroller, createFlip, type Flip, refCleanup } from '@solid-dumb-kit/shared'
 
 type Node = { id: string; label: string; kind: string }
 
@@ -145,14 +145,14 @@ export default function OrderTreeExample() {
 
   // Наблюдатель вешается в колбэк-ref: элемент создан — можно смотреть.
   // Эффект тут не нужен, следить не за чем.
-  const holdRoot = ownedRef((el: HTMLElement) => {
+  const holdRoot = refCleanup((el: HTMLElement) => {
     root = el
     measure()
     if (typeof ResizeObserver !== 'function') return
     let first = true
     const ro = new ResizeObserver(() => { if (first) { first = false; return } measure() })
     ro.observe(el)
-    onCleanup(() => ro.disconnect())
+    return () => ro.disconnect()
   })
 
   /**
