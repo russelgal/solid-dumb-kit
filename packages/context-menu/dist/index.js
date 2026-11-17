@@ -50,7 +50,7 @@ var _tmpl$2 = /* @__PURE__ */ template(`<span>`);
 var _tmpl$3 = /* @__PURE__ */ template(`<span class="dumb-menu-hint text-xs opacity-90">`);
 var _tmpl$4 = /* @__PURE__ */ template(`<span class="dumb-menu-more text-sm"aria-hidden=true>\u25B8`);
 var _tmpl$5 = /* @__PURE__ */ template(`<li><button type=button role=menuitem><span class="dumb-menu-label flex-1 truncate"></span><!><!>`);
-var _tmpl$6 = /* @__PURE__ */ template(`<li class="dumb-menu-sep divider my-1"role=separator>`);
+var _tmpl$6 = /* @__PURE__ */ template(`<li class=dumb-menu-sep role=separator>`);
 var _tmpl$7 = /* @__PURE__ */ template(`<div class=dumb-menu-anchor>`);
 var STYLES = `
   /* \u044F\u043A\u043E\u0440\u044C: \u043F\u0438\u043A\u0441\u0435\u043B\u044C \u0432 \u0442\u043E\u0447\u043A\u0435 \u043A\u043B\u0438\u043A\u0430, \u043A \u043D\u0435\u043C\u0443 \u043F\u0440\u0438\u0432\u044F\u0437\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043C\u0435\u043D\u044E */
@@ -446,8 +446,12 @@ function DumbContextMenu(props) {
       else if (top.openSub()) queueMicrotask(() => deepest()?.move(1));
     }
   }
+  props.ref?.({
+    open: onContext,
+    close
+  });
   {
-    window.addEventListener("contextmenu", onContext);
+    if (!props.ref) window.addEventListener("contextmenu", onContext);
     window.addEventListener("keydown", onKey);
     const away = (ev) => {
       if (open() && !inside(ev.target)) close();

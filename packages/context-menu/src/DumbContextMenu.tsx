@@ -88,7 +88,18 @@ export type DumbContextMenuProps = {
   disabled?: () => boolean
   /** меню открылось/закрылось */
   onToggle?: (open: boolean) => void
+  /**
+   * Открывать самому — из своего `onContextMenu`. С `ref` меню окно не слушает
+   * (`target` не нужен): правый клик ловит тот, кому он положен, и зовёт `open`.
+   */
+  ref?: (api: ContextMenuApi) => void
   class?: string
+}
+
+export type ContextMenuApi = {
+  /** открыть в точке события; браузерное меню гасится */
+  open: (ev: MouseEvent) => void
+  close: () => void
 }
 
 const STYLES = `
@@ -347,7 +358,7 @@ function Panel(props: {
             {(it, i) => (
               <Show
                 when={isItem(it)}
-                fallback={<li class="dumb-menu-sep divider my-1" role="separator" />}
+                fallback={<li class="dumb-menu-sep" role="separator" />}
               >
                 <li>
                   <button
@@ -519,8 +530,9 @@ export function DumbContextMenu(props: DumbContextMenuProps) {
   // Слушатели вешаются один раз на окно, сразу в теле: меню открывается по
   // правому клику где угодно внутри цели, а цель может появиться позже. Ждать
   // монтирования незачем — окно есть всегда, DOM компонента тут ни при чём.
+  props.ref?.({ open: onContext, close })
   {
-    window.addEventListener('contextmenu', onContext)
+    if (!props.ref) window.addEventListener('contextmenu', onContext)
     window.addEventListener('keydown', onKey)
     // pointerdown, а не click: закрыть надо ДО того, как клик что-то нажмёт
     const away = (ev: PointerEvent) => {

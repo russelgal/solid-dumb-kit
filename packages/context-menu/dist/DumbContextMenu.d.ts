@@ -29,6 +29,16 @@ export type DumbContextMenuProps = {
     disabled?: () => boolean;
     /** меню открылось/закрылось */
     onToggle?: (open: boolean) => void;
+    /**
+     * Открывать самому — из своего `onContextMenu`. С `ref` меню окно не слушает
+     * (`target` не нужен): правый клик ловит тот, кому он положен, и зовёт `open`.
+     */
+    ref?: (api: ContextMenuApi) => void;
     class?: string;
+};
+export type ContextMenuApi = {
+    /** открыть в точке события; браузерное меню гасится */
+    open: (ev: MouseEvent) => void;
+    close: () => void;
 };
 export declare function DumbContextMenu(props: DumbContextMenuProps): JSX.Element;

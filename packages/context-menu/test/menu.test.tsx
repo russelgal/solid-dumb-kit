@@ -12,7 +12,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render } from 'solid-js/web'
-import { DumbContextMenu, type MenuItem } from '../src'
+import { DumbContextMenu, type ContextMenuApi, type MenuItem } from '../src'
 
 /* ── подпорка: happy-dom кидает на неизвестном псевдоклассе ─────────────── */
 
@@ -327,5 +327,32 @@ describe('жест', () => {
     expect(panel(0)).toBeNull()
     expect(runs.open).not.toHaveBeenCalled()
     expect(runs.remove).not.toHaveBeenCalled()
+  })
+})
+
+describe('ref: открывает сам потребитель', () => {
+  const items: Array<MenuItem> = [{ id: 'a', label: 'Первый' }, { kind: 'separator' }, { id: 'b', label: 'Второй' }]
+
+  it('с ref правый клик по окну меню не открывает; open — открывает, close — закрывает', async () => {
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    let api: ContextMenuApi | undefined
+    dispose = render(() => <DumbContextMenu items={() => items} ref={(a) => (api = a)} />, host)
+
+    rightClick()
+    await tick()
+    expect(panel(0)).toBeNull()
+
+    api!.open(new MouseEvent('contextmenu', { clientX: 10, clientY: 10 }))
+    await tick()
+    expect(buttons().map((b) => b.textContent?.trim())).toEqual(['Первый', 'Второй'])
+    // разделитель — пустой li: линию рисует daisyUI, своей высоты у него нет
+    const sep = panel(0)?.querySelector('[role="separator"]')
+    expect(sep?.className).toBe('dumb-menu-sep')
+    expect(sep?.childNodes.length).toBe(0)
+
+    api!.close()
+    await tick()
+    expect(panel(0)).toBeNull()
   })
 })

@@ -1,4 +1,4 @@
-export { DumbContextMenu, type DumbContextMenuProps, type MenuItem } from './DumbContextMenu'
+export { DumbContextMenu, type DumbContextMenuProps, type ContextMenuApi, type MenuItem } from './DumbContextMenu'
 
 /**
  * Карточка у точки: то же место в top layer и та же привязка якорем, что у

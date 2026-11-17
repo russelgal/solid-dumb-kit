@@ -213,7 +213,7 @@ function Panel(props) {
           <For each={props.items}>
             {(it, i) => <Show
     when={isItem(it)}
-    fallback={<li class="dumb-menu-sep divider my-1" role="separator" />}
+    fallback={<li class="dumb-menu-sep" role="separator" />}
   >
                 <li>
                   <button
@@ -346,8 +346,9 @@ function DumbContextMenu(props) {
       else if (top.openSub()) queueMicrotask(() => deepest()?.move(1));
     }
   }
+  props.ref?.({ open: onContext, close });
   {
-    window.addEventListener("contextmenu", onContext);
+    if (!props.ref) window.addEventListener("contextmenu", onContext);
     window.addEventListener("keydown", onKey);
     const away = (ev) => {
       if (open() && !inside(ev.target)) close();
