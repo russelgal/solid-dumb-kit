@@ -1,8 +1,8 @@
 // src/DumbContextMenu.tsx
-import { createSignal as createSignal2, For, onCleanup, Show } from "solid-js";
+import { createSignal as createSignal2, For, onCleanup as onCleanup2, Show } from "solid-js";
 
 // ../shared/dist/index.js
-import { getOwner, runWithOwner, createSignal, createEffect } from "solid-js";
+import { onCleanup, createSignal, createEffect } from "solid-js";
 var configured = "auto";
 var apple = null;
 function isApplePlatform() {
@@ -21,9 +21,13 @@ function resolveCloseSide(explicit) {
   if (!nav) return "left";
   return isApplePlatform() ? "left" : "right";
 }
-function ownedRef(fn) {
-  const owner = getOwner();
-  return (el) => runWithOwner(owner, () => fn(el));
+function refCleanup(attach) {
+  let release;
+  onCleanup(() => release?.());
+  return (el) => {
+    release?.();
+    release = attach(el);
+  };
 }
 var done = /* @__PURE__ */ new Set();
 function injectStyle(id, css) {
@@ -111,7 +115,7 @@ function Panel(props) {
     if (it && branch(it) && spread) setSub({ i, x, y });
     else setSub(null);
   };
-  const hold = ownedRef((node) => {
+  const hold = refCleanup((node) => {
     el = node;
     queueMicrotask(() => {
       if (!node.matches(":popover-open")) node.showPopover?.();
@@ -124,10 +128,10 @@ function Panel(props) {
       io.disconnect();
     });
     io.observe(node);
-    onCleanup(() => {
+    return () => {
       io.disconnect();
       if (node.matches(":popover-open")) node.hidePopover();
-    });
+    };
   });
   const side = () => {
     const b = box();
@@ -168,7 +172,7 @@ function Panel(props) {
         return true;
       }
     };
-    onCleanup(props.register(api));
+    onCleanup2(props.register(api));
   }
   const place = () => {
     const own = { "anchor-name": panelAnchor };
@@ -383,7 +387,7 @@ function DumbContextMenu(props) {
     window.addEventListener("scroll", bail, true);
     window.addEventListener("resize", bail);
     window.addEventListener("blur", bail);
-    onCleanup(() => {
+    onCleanup2(() => {
       window.removeEventListener("contextmenu", onContext);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", away, true);

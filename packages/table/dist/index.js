@@ -1,5 +1,5 @@
 import { delegateEvents, insert, createComponent, memo, effect, className, style, setStyleProperty, addEvent, ref, setAttribute, claimElement, template } from '@solidjs/web';
-import { createSignal, createMemo, Show, For, untrack, onCleanup, getOwner, runWithOwner } from 'solid-js';
+import { createSignal, createMemo, Show, For, untrack, onCleanup } from 'solid-js';
 
 // src/DumbTable.tsx
 function prefersReducedMotion() {
@@ -9,9 +9,13 @@ function shouldAnimate(explicit) {
   if (explicit !== void 0) return explicit;
   return !prefersReducedMotion();
 }
-function ownedRef(fn) {
-  const owner = getOwner();
-  return (el) => runWithOwner(owner, () => fn(el));
+function refCleanup(attach) {
+  let release;
+  onCleanup(() => release?.());
+  return (el) => {
+    release?.();
+    release = attach(el);
+  };
 }
 var EDGE = 48;
 var MAX_SPEED = 18;
@@ -557,9 +561,9 @@ function createDumbSortable(opts) {
   const engine = createSortableEngine(opts);
   onCleanup(engine.destroy);
   return {
-    bind: (id) => ownedRef((el) => onCleanup(engine.attach(el, id))),
-    row: (id) => ownedRef((el) => onCleanup(engine.attachRow(el, id))),
-    handle: (id) => ownedRef((el) => onCleanup(engine.attachHandle(el, id))),
+    bind: (id) => refCleanup((el) => engine.attach(el, id)),
+    row: (id) => refCleanup((el) => engine.attachRow(el, id)),
+    handle: (id) => refCleanup((el) => engine.attachHandle(el, id)),
     press: (id) => (ev) => engine.press(id, ev),
     pressHandle: (id) => (ev) => engine.pressHandle(id, ev.currentTarget, ev)
   };

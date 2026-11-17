@@ -3,7 +3,7 @@ import { For as For2, Show, createSignal as createSignal2, createMemo, untrack a
 
 // ../sortable/dist/index.js
 import { createComponent } from "@solidjs/web";
-import { onCleanup, untrack, For, getOwner, runWithOwner } from "solid-js";
+import { onCleanup, untrack, For } from "solid-js";
 function prefersReducedMotion() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -11,9 +11,13 @@ function shouldAnimate(explicit) {
   if (explicit !== void 0) return explicit;
   return !prefersReducedMotion();
 }
-function ownedRef(fn) {
-  const owner = getOwner();
-  return (el) => runWithOwner(owner, () => fn(el));
+function refCleanup(attach) {
+  let release;
+  onCleanup(() => release?.());
+  return (el) => {
+    release?.();
+    release = attach(el);
+  };
 }
 var EDGE = 48;
 var MAX_SPEED = 18;
@@ -559,16 +563,16 @@ function createDumbSortable(opts) {
   const engine = createSortableEngine(opts);
   onCleanup(engine.destroy);
   return {
-    bind: (id) => ownedRef((el) => onCleanup(engine.attach(el, id))),
-    row: (id) => ownedRef((el) => onCleanup(engine.attachRow(el, id))),
-    handle: (id) => ownedRef((el) => onCleanup(engine.attachHandle(el, id))),
+    bind: (id) => refCleanup((el) => engine.attach(el, id)),
+    row: (id) => refCleanup((el) => engine.attachRow(el, id)),
+    handle: (id) => refCleanup((el) => engine.attachHandle(el, id)),
     press: (id) => (ev) => engine.press(id, ev),
     pressHandle: (id) => (ev) => engine.pressHandle(id, ev.currentTarget, ev)
   };
 }
 
 // ../shared/dist/index.js
-import { getOwner as getOwner2, runWithOwner as runWithOwner2, createSignal, createEffect } from "solid-js";
+import { onCleanup as onCleanup2, createSignal, createEffect } from "solid-js";
 function prefersReducedMotion2() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }

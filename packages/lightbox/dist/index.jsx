@@ -1,8 +1,8 @@
 // src/DumbLightbox.tsx
-import { createEffect as createEffect2, createMemo, createSignal as createSignal2, onCleanup, Show } from "solid-js";
+import { createEffect as createEffect2, createMemo, createSignal as createSignal2, onCleanup as onCleanup2, Show } from "solid-js";
 
 // ../shared/dist/index.js
-import { getOwner, runWithOwner, createSignal, createEffect } from "solid-js";
+import { onCleanup, createSignal, createEffect } from "solid-js";
 function prefersReducedMotion() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -122,7 +122,7 @@ function DumbLightbox(props) {
     if (ev.key === "-") return setZoom((z) => Math.max(1, z / 1.25));
   }
   window.addEventListener("keydown", onKey);
-  onCleanup(() => window.removeEventListener("keydown", onKey));
+  onCleanup2(() => window.removeEventListener("keydown", onKey));
   function onWheel(ev) {
     ev.preventDefault();
     const k = ev.deltaY < 0 ? 1.12 : 1 / 1.12;

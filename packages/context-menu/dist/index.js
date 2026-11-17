@@ -1,5 +1,5 @@
 import { delegateEvents, createComponent, effect, setStyleProperty, ref, insert, className, style, setAttribute, template } from '@solidjs/web';
-import { createSignal, onCleanup, Show, createEffect, For, getOwner, runWithOwner } from 'solid-js';
+import { createSignal, onCleanup, Show, createEffect, For } from 'solid-js';
 
 // src/DumbContextMenu.tsx
 var configured = "auto";
@@ -20,9 +20,13 @@ function resolveCloseSide(explicit) {
   if (!nav) return "left";
   return isApplePlatform() ? "left" : "right";
 }
-function ownedRef(fn) {
-  const owner = getOwner();
-  return (el) => runWithOwner(owner, () => fn(el));
+function refCleanup(attach) {
+  let release;
+  onCleanup(() => release?.());
+  return (el) => {
+    release?.();
+    release = attach(el);
+  };
 }
 var done = /* @__PURE__ */ new Set();
 function injectStyle(id, css) {
@@ -126,7 +130,7 @@ function Panel(props) {
     });
     else setSub(null);
   };
-  const hold = ownedRef((node) => {
+  const hold = refCleanup((node) => {
     el = node;
     queueMicrotask(() => {
       if (!node.matches(":popover-open")) node.showPopover?.();
@@ -142,10 +146,10 @@ function Panel(props) {
       io.disconnect();
     });
     io.observe(node);
-    onCleanup(() => {
+    return () => {
       io.disconnect();
       if (node.matches(":popover-open")) node.hidePopover();
-    });
+    };
   });
   const side = () => {
     const b = box();

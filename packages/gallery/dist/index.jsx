@@ -1,9 +1,9 @@
 // src/DumbGallery.tsx
-import { Show, createMemo as createMemo2, createSignal as createSignal3, onCleanup as onCleanup2, untrack as untrack2 } from "solid-js";
+import { Show, createMemo as createMemo2, createSignal as createSignal3, onCleanup as onCleanup3, untrack as untrack2 } from "solid-js";
 
 // ../sortable-dnd/dist/index.js
 import { ref, insert, createComponent, effect, className, style, template } from "@solidjs/web";
-import { createSignal, onCleanup, untrack, createMemo, createEffect, For, getOwner, runWithOwner } from "solid-js";
+import { createSignal, onCleanup, untrack, createMemo, createEffect, For } from "solid-js";
 function prefersReducedMotion() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -11,9 +11,13 @@ function shouldAnimate(explicit) {
   if (explicit !== void 0) return explicit;
   return !prefersReducedMotion();
 }
-function ownedRef(fn) {
-  const owner = getOwner();
-  return (el) => runWithOwner(owner, () => fn(el));
+function refCleanup(attach) {
+  let release;
+  onCleanup(() => release?.());
+  return (el) => {
+    release?.();
+    release = attach(el);
+  };
 }
 function createStableOrder(id) {
   const seen = /* @__PURE__ */ new Map();
@@ -520,8 +524,8 @@ function createDumbSortableDnd(opts) {
   });
   onCleanup(engine.destroy);
   return {
-    container: ownedRef((el) => onCleanup(engine.attachContainer(el))),
-    bind: (id) => ownedRef((el) => onCleanup(engine.attach(el, id))),
+    container: refCleanup((el) => engine.attachContainer(el)),
+    bind: (id) => refCleanup((el) => engine.attach(el, id)),
     active
   };
 }
@@ -585,7 +589,7 @@ function DumbSortableDnd(props) {
 }
 
 // ../shared/dist/index.js
-import { getOwner as getOwner2, runWithOwner as runWithOwner2, createSignal as createSignal2, createEffect as createEffect2 } from "solid-js";
+import { onCleanup as onCleanup2, createSignal as createSignal2, createEffect as createEffect2 } from "solid-js";
 var toPicked = (file) => ({
   file,
   name: file.name,
@@ -830,7 +834,7 @@ function DumbGallery(props) {
     // разовое untracked-чтение: очередь создаётся один раз
     untrack2(() => props.concurrency) ?? 3
   );
-  onCleanup2(() => queue.destroy());
+  onCleanup3(() => queue.destroy());
   const room = () => props.max === void 0 ? Infinity : props.max - props.items.length;
   function accepted(files) {
     if (!editable()) return;
@@ -874,7 +878,7 @@ function DumbGallery(props) {
     if (item.preview) URL.revokeObjectURL(item.preview);
     props.setItems(props.items.filter((it) => it.id !== item.id));
   }
-  onCleanup2(() => {
+  onCleanup3(() => {
     for (const it of props.items) if (it.preview) URL.revokeObjectURL(it.preview);
   });
   const stats = createMemo2(() => {

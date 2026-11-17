@@ -3,7 +3,7 @@ import { createEffect as createEffect2, createMemo, createSignal as createSignal
 import { Dynamic } from "@solidjs/web";
 
 // ../shared/dist/index.js
-import { getOwner, runWithOwner, createSignal, createEffect } from "solid-js";
+import { onCleanup, createSignal, createEffect } from "solid-js";
 var done = /* @__PURE__ */ new Set();
 function injectStyle(id, css) {
   if (typeof document === "undefined") return;

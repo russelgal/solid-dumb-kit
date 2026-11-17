@@ -1,8 +1,8 @@
 // src/DumbModal.tsx
-import { createEffect as createEffect2, onCleanup, Show } from "solid-js";
+import { createEffect as createEffect2, onCleanup as onCleanup2, Show } from "solid-js";
 
 // ../shared/dist/index.js
-import { getOwner, runWithOwner, createSignal, createEffect } from "solid-js";
+import { onCleanup, createSignal, createEffect } from "solid-js";
 function prefersReducedMotion() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -100,7 +100,7 @@ function DumbModal(props) {
       }
     }
   );
-  onCleanup(() => {
+  onCleanup2(() => {
     if (dialog?.open) dialog.close();
   });
   return <dialog
@@ -144,7 +144,7 @@ function DumbModal(props) {
 }
 
 // src/DumbModalHost.tsx
-import { createSignal as createSignal2, For, onCleanup as onCleanup2 } from "solid-js";
+import { createSignal as createSignal2, For, onCleanup as onCleanup3 } from "solid-js";
 
 // src/modalBus.ts
 function createModalBus() {
@@ -217,7 +217,7 @@ var actionClass = (kind) => kind === "primary" ? "btn btn-sm btn-neutral" : kind
 function DumbModalHost(props) {
   const bus = () => props.bus ?? modal;
   const [tick, bump] = createSignal2(0, { equals: false });
-  onCleanup2(bus().subscribe(() => bump(0)));
+  onCleanup3(bus().subscribe(() => bump(0)));
   const cur = () => (tick(), bus().current());
   const ask = () => cur();
   const answer = (value) => {

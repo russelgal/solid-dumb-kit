@@ -1,5 +1,20 @@
 # @solid-dumb-kit/timeline
 
+## 0.3.1
+
+### Patch Changes
+
+- 784bf85: Кит работает на Solid 2.0.0. Там `onCleanup` внутри ref-колбэка бросает
+  `CLEANUP_IN_FORBIDDEN_SCOPE` и роняет реактивность всего экрана — падали
+  `DumbTable` с перетаскиванием, шахматка, доска, меню, тосты.
+  
+  `ownedRef` из `shared` снят, вместо него `refCleanup(attach)`: фабрика ref
+  регистрирует уборку в своём скоупе, а `attach(el)` возвращает отписку —
+  `ref={refCleanup((el) => engine.attach(el))}`. Все обёртки движков и
+  компоненты переведены; `SelectionArea` заводит движок в теле компонента, а не
+  в ref.
+- 2dd1752: Полифил Temporal грузится только там, где своего Temporal нет (Safari): раньше он попадал в бандл всем браузерам — около 50 КБ сжатого кода, который Chrome, Brave и Firefox не исполняют.
+
 ## 0.3.0
 
 ### Minor Changes

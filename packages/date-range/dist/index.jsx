@@ -1,8 +1,8 @@
 // src/DumbDateRange.tsx
-import { For, Show, createMemo, createSignal as createSignal2, onCleanup, untrack } from "solid-js";
+import { For, Show, createMemo, createSignal as createSignal2, onCleanup as onCleanup2, untrack } from "solid-js";
 
 // ../shared/dist/index.js
-import { getOwner, runWithOwner, createSignal, createEffect } from "solid-js";
+import { onCleanup, createSignal, createEffect } from "solid-js";
 var done = /* @__PURE__ */ new Set();
 function injectStyle(id, css) {
   if (typeof document === "undefined") return;
@@ -186,7 +186,7 @@ function DumbDateRange(props) {
   let hitX = 0;
   let hitY = 0;
   let endDrag = null;
-  onCleanup(() => endDrag?.());
+  onCleanup2(() => endDrag?.());
   const dayAt = (x, y) => {
     const el = document.elementFromPoint(x, y);
     const btn = el?.closest("[data-day]");
@@ -334,7 +334,7 @@ function DumbDateRange(props) {
 }
 
 // src/DumbDateTimeRange.tsx
-import { createEffect as createEffect2, createMemo as createMemo3, createSignal as createSignal3, For as For3, onCleanup as onCleanup2, Show as Show3, untrack as untrack2 } from "solid-js";
+import { createEffect as createEffect2, createMemo as createMemo3, createSignal as createSignal3, For as For3, onCleanup as onCleanup3, Show as Show3, untrack as untrack2 } from "solid-js";
 
 // src/DumbTimeSelect.tsx
 import { For as For2, Show as Show2, createMemo as createMemo2 } from "solid-js";
@@ -620,7 +620,7 @@ function DumbDateTimeRange(props) {
   const [dragTo, setDragTo] = createSignal3(null);
   let hitRaf = 0;
   let endDrag = null;
-  onCleanup2(() => endDrag?.());
+  onCleanup3(() => endDrag?.());
   let hitX = 0;
   let hitY = 0;
   const slotAt = (x, y) => {

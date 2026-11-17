@@ -1,6 +1,6 @@
 {
   "name": "@solid-dumb-kit/modal",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Модальное окно на нативном dialog: top layer, Esc, возврат фокуса",
   "license": "MIT",
   "type": "module",

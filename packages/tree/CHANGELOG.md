@@ -1,5 +1,13 @@
 # @solid-dumb-kit/tree
 
+## 0.7.1
+
+### Patch Changes
+
+- Пересобраны на `refCleanup` из `shared`: их сборка встраивает `shared` и
+  `selection`, и старая копия `ownedRef` внутри падала на Solid 2.0.0 с
+  `CLEANUP_IN_FORBIDDEN_SCOPE`.
+
 ## 0.7.0
 
 ### Minor Changes

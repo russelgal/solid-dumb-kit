@@ -1,5 +1,5 @@
 import { delegateEvents, insert, createComponent, effect, setStyleProperty, className, setAttribute, memo, style, ref, template } from '@solidjs/web';
-import { createSignal, untrack, onCleanup, createMemo, Show, createEffect, For, getOwner, runWithOwner } from 'solid-js';
+import { createSignal, untrack, onCleanup, createMemo, Show, createEffect, For } from 'solid-js';
 
 // src/DumbGallery.tsx
 function prefersReducedMotion() {
@@ -9,9 +9,13 @@ function shouldAnimate(explicit) {
   if (explicit !== void 0) return explicit;
   return !prefersReducedMotion();
 }
-function ownedRef(fn) {
-  const owner = getOwner();
-  return (el) => runWithOwner(owner, () => fn(el));
+function refCleanup(attach) {
+  let release;
+  onCleanup(() => release?.());
+  return (el) => {
+    release?.();
+    release = attach(el);
+  };
 }
 function createStableOrder(id) {
   const seen = /* @__PURE__ */ new Map();
@@ -518,8 +522,8 @@ function createDumbSortableDnd(opts) {
   });
   onCleanup(engine.destroy);
   return {
-    container: ownedRef((el) => onCleanup(engine.attachContainer(el))),
-    bind: (id) => ownedRef((el) => onCleanup(engine.attach(el, id))),
+    container: refCleanup((el) => engine.attachContainer(el)),
+    bind: (id) => refCleanup((el) => engine.attach(el, id)),
     active
   };
 }
