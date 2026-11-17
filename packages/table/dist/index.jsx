@@ -666,7 +666,8 @@ function DumbTable(props) {
       <Show when={visibleRows().length} fallback={props.empty}>
         <table class={`table ${props.tableClass ?? ""}`}>
           <thead class={props.headClass}>
-            <tr>
+            {props.head}
+            <tr onContextMenu={(ev) => props.onHeadContextMenu?.(ev)}>
               <Show when={props.onReorder && withHandle()}>
                 <th class="w-px" />
               </Show>

@@ -82,6 +82,29 @@ describe('DumbTable — колонки', () => {
   })
 })
 
+describe('DumbTable — шапка', () => {
+  it('head встаёт строкой над подписями колонок, правый клик по подписям уходит наверх', () => {
+    const onHeadContextMenu = vi.fn()
+    const host = mount(() => (
+      <DumbTable
+        rows={ROWS}
+        columns={COLS}
+        head={<tr><th colSpan={COLS.length}>Заголовок таблицы</th></tr>}
+        onHeadContextMenu={onHeadContextMenu}
+      />
+    ))
+    const rows = host.querySelectorAll('thead tr')
+    expect(rows.length).toBe(2)
+    expect(rows[0].textContent).toBe('Заголовок таблицы')
+    expect(rows[1].querySelectorAll('th').length).toBe(COLS.length)
+
+    rows[0].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }))
+    expect(onHeadContextMenu).not.toHaveBeenCalled()
+    rows[1].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }))
+    expect(onHeadContextMenu).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('DumbTable — клиентская сортировка', () => {
   it('текстовая колонка начинает с asc, второй клик разворачивает', () => {
     const host = mount(() => <DumbTable rows={ROWS} columns={COLS} rowId={(r) => r.id} />)

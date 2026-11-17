@@ -97,6 +97,10 @@ export type DumbTableProps<T> = {
   class?: string
   tableClass?: string
   headClass?: string
+  /** строки `<tr>` в `<thead>` над подписями колонок — заголовок таблицы, кнопки вида */
+  head?: JSX.Element
+  /** правый клик по строке подписей колонок — например меню выбора колонок */
+  onHeadContextMenu?: (ev: MouseEvent) => void
   rowClass?: (row: T, index: number) => string | undefined
   /** стиль на строку — например уникальный `view-transition-name` */
   rowStyle?: (row: T, index: number) => JSX.CSSProperties | undefined
@@ -248,7 +252,8 @@ export function DumbTable<T extends Record<string, unknown>>(props: DumbTablePro
       <Show when={visibleRows().length} fallback={props.empty}>
         <table class={`table ${props.tableClass ?? ''}`}>
           <thead class={props.headClass}>
-            <tr>
+            {props.head}
+            <tr onContextMenu={(ev) => props.onHeadContextMenu?.(ev)}>
               <Show when={props.onReorder && withHandle()}>
                 <th class="w-px" />
               </Show>

@@ -70,6 +70,10 @@ export type DumbTableProps<T> = {
     class?: string;
     tableClass?: string;
     headClass?: string;
+    /** строки `<tr>` в `<thead>` над подписями колонок — заголовок таблицы, кнопки вида */
+    head?: JSX.Element;
+    /** правый клик по строке подписей колонок — например меню выбора колонок */
+    onHeadContextMenu?: (ev: MouseEvent) => void;
     rowClass?: (row: T, index: number) => string | undefined;
     /** стиль на строку — например уникальный `view-transition-name` */
     rowStyle?: (row: T, index: number) => JSX.CSSProperties | undefined;

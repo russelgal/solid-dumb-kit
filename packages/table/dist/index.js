@@ -703,6 +703,8 @@ function DumbTable(props) {
     },
     get children() {
       var _el$4 = _tmpl$6(), _el$5 = _el$4.firstChild, _el$6 = _el$5.firstChild, _el$8 = _el$6.firstChild, _el$9 = _el$8.nextSibling, _el$0 = _el$5.nextSibling, _el$11 = _el$0.firstChild, _el$12 = _el$11.nextSibling, _el$13 = _el$12.nextSibling;
+      insert(_el$5, () => props.head, _el$6);
+      _el$6.$$contextmenu = (ev) => props.onHeadContextMenu?.(ev);
       insert(_el$6, createComponent(Show, {
         get when() {
           return memo(() => !!props.onReorder)() ? withHandle() : props.onReorder;
@@ -866,7 +868,7 @@ function DumbTable(props) {
   });
   return _el$2;
 }
-delegateEvents(["click", "pointerdown"]);
+delegateEvents(["contextmenu", "click", "pointerdown"]);
 var _tmpl$10 = /* @__PURE__ */ template(`<button>`);
 var _tmpl$22 = /* @__PURE__ */ template(`<a>`);
 var _tmpl$32 = /* @__PURE__ */ template(`<span>`);
