@@ -41,7 +41,9 @@ function mount(start: number | null = 0) {
 }
 
 const dialog = () => document.querySelector<HTMLDialogElement>('.dumb-lightbox')!
-const img = () => document.querySelector<HTMLImageElement>('.dumb-lightbox-img')
+// в DOM лежит вся лента кадров — нужен тот, что сейчас открыт
+const img = () =>
+  document.querySelector<HTMLImageElement>('.dumb-lightbox-slide[data-active="1"] .dumb-lightbox-img')
 const stage = () => document.querySelector<HTMLElement>('.dumb-lightbox-stage')!
 const key = (k: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k }))
 const tick = () => new Promise((r) => setTimeout(r, 0))
