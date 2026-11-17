@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module'
 import { defineConfig } from 'vitest/config'
-import solid from 'vite-plugin-solid'
+import solid from '@solidjs/vite-plugin'
 
 /** какая линия Solid стоит в репе: от неё зависит адрес рендера */
 const solid2 = createRequire(import.meta.url)('solid-js/package.json').version.startsWith('2.')

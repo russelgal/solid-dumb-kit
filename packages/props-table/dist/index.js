@@ -1,150 +1,148 @@
-import { createMemo, createComponent, Show, For, getOwner, runWithOwner, createRenderEffect, flatten, sharedConfig } from 'solid-js';
+import { createMemo, createComponent, Show, For, createRenderEffect, flatten } from 'solid-js';
+import { sharedConfig } from 'solid-js/internal';
 
-// ../../node_modules/.pnpm/@solidjs+web@2.0.0-rc.4_solid-js@2.0.0-rc.4/node_modules/@solidjs/web/dist/web.js
+// ../../node_modules/.pnpm/@solidjs+web@2.0.0_solid-js@2.0.0/node_modules/@solidjs/web/dist/web.js
 var $$SLOT = /* @__PURE__ */ Symbol("slot");
+var $$INDEX = /* @__PURE__ */ Symbol("index");
 var transparentOptions = {
   transparent: true,
   sync: true
 };
 function effect(fn, effectFn, options) {
-  createRenderEffect(fn, effectFn, options ? {
+  const nodeOptions = options ? {
     sync: true,
     ...options,
     transparent: !options.scope
-  } : transparentOptions);
+  } : transparentOptions;
+  createRenderEffect(fn, effectFn, nodeOptions);
 }
 function reconcileArrays(parentNode, a, b, marker) {
-  let bLength = b.length, aEnd = a.length, bEnd = bLength, aStart = 0, bStart = 0, tail = a[aEnd - 1], tailTag = tail[$$SLOT], after = tail.parentNode === parentNode && (!tailTag || tailTag === marker) ? tail.nextSibling : marker || null, map = null, anchor, anchorTag;
-  const isLive = (n) => {
-    if (!n) return false;
-    const tag = n[$$SLOT];
-    return n.parentNode === parentNode && (!tag || tag === marker);
+  let bLength = b.length, aEnd = a.length, bEnd = bLength, aStart = 0, bStart = 0, stamped, after, index, anchor;
+  while (aStart < aEnd && a[aStart] === b[bStart]) {
+    aStart++;
+    bStart++;
+  }
+  if (aStart === aEnd && bStart === bEnd) return;
+  const mv = parentNode.moveBefore && parentNode.isConnected;
+  const slot = marker || parentNode;
+  const insert2 = (n, ref2) => {
+    mv && n.isConnected ? parentNode.moveBefore(n, ref2) : parentNode.insertBefore(n, ref2);
+    if (marker || n[$$SLOT]) n[$$SLOT] = slot;
   };
+  if (!aEnd) {
+    for (const n of b) insert2(n, marker);
+    return;
+  }
+  const isLive = (n) => n && n.parentNode === parentNode && (!(n = n[$$SLOT]) || n === slot);
+  const ref = (k) => {
+    while (k < bLength && !isLive(b[k])) k++;
+    return b[k] || (after && after.parentNode !== parentNode ? marker || null : after);
+  };
+  after = isLive(anchor = a[aEnd - 1]) ? anchor.nextSibling : marker || null;
   while (aStart < aEnd || bStart < bEnd) {
-    if (a[aStart] === b[bStart] && isLive(a[aStart])) {
+    if (a[aStart] === b[bStart]) {
       aStart++;
       bStart++;
       continue;
     }
-    while (a[aEnd - 1] === b[bEnd - 1] && isLive(a[aEnd - 1])) {
+    while (aEnd > aStart && bEnd > bStart && a[aEnd - 1] === b[bEnd - 1]) {
       aEnd--;
       bEnd--;
     }
     if (aEnd === aStart) {
-      let node;
-      if (bEnd < bLength) {
-        if (bStart) {
-          const prev = b[bStart - 1];
-          const prevTag = prev[$$SLOT];
-          node = prev.parentNode === parentNode && (!prevTag || prevTag === marker) ? prev.nextSibling : after;
-        } else node = b[bEnd - bStart];
-      } else node = after;
-      while (bStart < bEnd) {
-        const n = b[bStart++];
-        parentNode.insertBefore(n, node);
-        if (marker) n[$$SLOT] = marker;
-      }
-    } else if (bEnd === bStart) {
-      while (aStart < aEnd) {
-        const n = a[aStart++];
-        if (!map || !map.has(n)) {
-          const tag = n[$$SLOT];
-          if (n.parentNode === parentNode && (!tag || tag === marker)) n.remove();
-        }
-      }
-    } else if ((anchor = a[aStart]) === b[bEnd - 1] && b[bStart] === a[aEnd - 1] && anchor.parentNode === parentNode && (!(anchorTag = anchor[$$SLOT]) || anchorTag === marker)) {
-      if (marker) {
-        do {
-          const n = a[--aEnd];
-          parentNode.insertBefore(n, anchor);
-          n[$$SLOT] = marker;
-          bStart++;
-          if (aStart >= aEnd - 1 || bStart >= bEnd) break;
-        } while (a[aStart] === b[bEnd - 1] && b[bStart] === a[aEnd - 1]);
-      } else {
-        do {
-          parentNode.insertBefore(a[--aEnd], anchor);
-          bStart++;
-          if (aStart >= aEnd - 1 || bStart >= bEnd) break;
-        } while (a[aStart] === b[bEnd - 1] && b[bStart] === a[aEnd - 1]);
-      }
+      anchor = ref(bEnd);
+      while (bStart < bEnd) insert2(b[bStart++], anchor);
+    } else if (!isLive(anchor = a[aStart])) aStart++;
+    else if (b[bStart] === a[aEnd - 1] && (anchor === b[bEnd - 1] || !stamped && anchor === b[bStart + 1] && a[aStart + 1] === b[bStart + 2])) {
+      do {
+        insert2(a[--aEnd], anchor);
+        bStart++;
+      } while (aStart < aEnd - 1 && bStart < bEnd && anchor === b[bEnd - 1] && b[bStart] === a[aEnd - 1]);
+    } else if (bStart < bEnd && anchor === b[bEnd - 1] && a[aStart + 1] !== b[bEnd - 2] && isLive(b[bStart]) && isLive(a[aEnd - 1])) {
+      insert2(anchor, ref(bEnd));
+      aStart++;
+      bEnd--;
     } else {
-      if (!map) {
-        map = /* @__PURE__ */ new Map();
-        let i = bStart;
-        while (i < bEnd) map.set(b[i], i++);
+      if (!stamped) {
+        stamped = 1;
+        for (index = bStart; index < bEnd; ) b[index][$$INDEX] = index++;
       }
-      const index = map.get(a[aStart]);
-      if (index != null) {
+      if ((index = anchor[$$INDEX]) >= 0 && b[index] === anchor) {
         if (bStart < index && index < bEnd) {
-          let i = aStart, sequence = 1, t;
-          while (++i < aEnd && i < bEnd) {
-            if ((t = map.get(a[i])) == null || t !== index + sequence) break;
-            sequence++;
-          }
+          let i = aStart, sequence = 1;
+          while (++i < aEnd && i < bEnd && a[i] === b[index + sequence]) sequence++;
           if (sequence > index - bStart) {
-            const head = a[aStart];
-            const headTag = head[$$SLOT];
-            const node = head.parentNode === parentNode && (!headTag || headTag === marker) ? head : after;
-            while (bStart < index) {
-              const n = b[bStart++];
-              parentNode.insertBefore(n, node);
-              if (marker) n[$$SLOT] = marker;
-            }
+            while (bStart < index) insert2(b[bStart++], anchor);
           } else {
-            const oldNode = a[aStart++];
             const newNode = b[bStart++];
-            const oldTag = oldNode[$$SLOT];
-            if (oldNode.parentNode === parentNode && (!oldTag || oldTag === marker)) {
-              parentNode.replaceChild(newNode, oldNode);
-            } else {
-              parentNode.insertBefore(newNode, after);
-            }
-            if (marker) newNode[$$SLOT] = marker;
+            aStart++;
+            mv ? insert2(newNode, anchor) : parentNode.replaceChild(newNode, anchor);
+            if (marker || newNode[$$SLOT]) newNode[$$SLOT] = slot;
           }
         } else aStart++;
       } else {
-        const n = a[aStart++];
-        const nTag = n[$$SLOT];
-        if (n.parentNode === parentNode && (!nTag || nTag === marker)) n.remove();
+        anchor.remove();
+        aStart++;
       }
     }
   }
 }
-var listDriver;
 var INNER_OWNED = {};
+var policy;
 function create(html, bypassGuard, flag) {
   const t = document.createElement("template");
-  t.innerHTML = html;
-  return flag === 2 ? t.content.firstChild.firstChild : t.content.firstChild;
+  t.innerHTML = policy ? policy.createHTML(html) : html;
+  const node = t.content.firstChild;
+  return flag === 2 ? node.firstChild : node;
 }
 function template(html, flag) {
   let node;
-  const fn = (bypassGuard) => (node || (node = create(html, bypassGuard, flag))).cloneNode(true);
+  const fn = (bypassGuard) => (node || (node = create(html, bypassGuard, flag)), node.cloneNode(true));
   return fn;
+}
+var claimHandlers = null;
+var claimAttributeSets = [];
+function runClaimHandlers(handlers, node) {
+  for (let i = 0; i < handlers.length; i++) handlers[i](node);
+}
+function reclaimAttribute(node, name) {
+  if (claimHandlers !== null && node._$claimed && claimAttributeSets.some((set) => set.includes(name.slice(name.indexOf(":") + 1)))) runClaimHandlers(claimHandlers, node);
 }
 function setAttribute(node, name, value) {
   if (isHydrating(node)) return;
   if (value == null || value === false) node.removeAttribute(name);
-  else node.setAttribute(name, value === true ? "" : value);
+  else {
+    node.setAttribute(name, value === true ? "" : value);
+  }
+  reclaimAttribute(node, name);
 }
 function className(node, value, prev) {
-  if (isHydrating(node)) return;
+  if (typeof value === "number") value = "" + value;
+  if (typeof prev === "number") prev = "" + prev;
+  if (isHydrating(node)) {
+    node._$classes = value && typeof value === "object" ? classListToObject(value) : void 0;
+    return;
+  }
   if (value == null || value === false) {
-    prev && node.removeAttribute("class");
+    if (prev || node._$classes) {
+      node.removeAttribute("class");
+      node._$classes = void 0;
+    }
     return;
   }
   if (typeof value === "string") {
+    if (node._$classes) node._$classes = void 0;
     value !== prev && node.setAttribute("class", value);
     return;
   }
+  let applied;
   if (typeof prev === "string") {
-    prev = {};
+    applied = {};
     node.removeAttribute("class");
-  } else prev = classListToObject(prev || {});
+  } else applied = node._$classes || classListToObject(prev || {});
   value = classListToObject(value);
-  const classKeys = Object.keys(value || {});
-  const prevKeys = Object.keys(prev);
+  const classKeys = Object.keys(value);
+  const prevKeys = Object.keys(applied);
   let i, len;
   for (i = 0, len = prevKeys.length; i < len; i++) {
     const key = prevKeys[i];
@@ -153,50 +151,51 @@ function className(node, value, prev) {
   }
   for (i = 0, len = classKeys.length; i < len; i++) {
     const key = classKeys[i], classValue = !!value[key];
-    if (!key || key === "undefined" || prev[key] === classValue || !classValue) continue;
+    if (!key || key === "undefined" || applied[key] === classValue || !classValue) continue;
     node.classList.add(key);
   }
+  node._$classes = value;
 }
 function setStyleProperty(node, name, value) {
+  if (isHydrating(node)) return;
   value != null ? node.style.setProperty(name, value) : node.style.removeProperty(name);
 }
 var SCOPE_OPTIONS = {
   scope: true
 };
 var hydrationRt = null;
-function insert(parent, accessor, marker, initial, options) {
+var selectInsert = null;
+function insert(parent, accessor, marker, current, options) {
   const multi = marker !== void 0;
-  if (multi && !initial) initial = [];
-  if (hydrationRt !== null) initial = hydrationRt.claimInitial(parent, multi, initial);
-  if (listDriver !== void 0 && typeof accessor === "function" && accessor.$ll !== void 0) {
-    const listAccessor = accessor;
-    const owner = getOwner();
-    if (listDriver(parent, accessor, marker, () => runWithOwner(owner, () => insert(parent, () => listAccessor(), marker, marker !== void 0 ? [] : void 0, options)))) return;
-  }
+  if (multi && !current) current = [];
+  if (hydrationRt !== null) current = hydrationRt.claimInitial(parent, multi, current);
   if (typeof accessor !== "function") {
-    accessor = normalize(accessor, initial, multi, true);
+    accessor = normalize(accessor, current, multi, true);
     if (typeof accessor !== "function") {
-      insertExpression(parent, accessor, initial, marker);
+      insertExpression(parent, accessor, current, marker);
       return;
     }
   }
-  if (multi && initial.length === 0) {
+  if (multi && current.length === 0) {
     const placeholder = document.createTextNode("");
     parent.insertBefore(placeholder, marker);
-    initial = [placeholder];
+    current = [placeholder];
   }
-  let current = initial;
+  let ran = false;
   effect(
-    (prev) => {
+    () => {
       if (hydrationRt !== null) current = hydrationRt.reclaimRegion(current, parent, marker);
       const value = normalize(accessor(), current, multi, true);
+      const again = ran;
+      ran = true;
       if (typeof value !== "function") return value;
-      effect(() => (hydrationRt !== null && (current = hydrationRt.reclaimRegion(current, parent, marker)), normalize(value, current, multi)), (inner) => {
-        current = insertExpression(parent, inner, current, marker);
-      }, prev !== void 0 && true ? {
+      const innerOptions = again && true ? {
         ...options,
         schedule: true
-      } : options);
+      } : options;
+      effect(() => (hydrationRt !== null && (current = hydrationRt.reclaimRegion(current, parent, marker)), normalize(value, current, multi)), (inner) => {
+        current = insertExpression(parent, inner, current, marker);
+      }, innerOptions);
       return INNER_OWNED;
     },
     (value) => {
@@ -208,15 +207,11 @@ function insert(parent, accessor, marker, initial, options) {
 }
 function isHydrating(node) {
   if (!sharedConfig.hydrating) return false;
+  if (sharedConfig.isClaiming && !sharedConfig.isClaiming()) return false;
   if (!node || node.isConnected) return true;
-  const roots = sharedConfig.claimRoots;
-  if (roots) {
-    for (let i = 0; i < roots.length; i++) {
-      if (roots[i].contains(node)) return true;
-    }
-  }
-  return false;
+  return serverComponentClaims !== null && serverComponentClaims.claimed(node);
 }
+var serverComponentClaims = null;
 function classListToObject(classList) {
   if (Array.isArray(classList)) {
     const result = {};
@@ -240,7 +235,7 @@ function flattenClassList(list, result) {
     const item = list[i];
     if (Array.isArray(item)) flattenClassList(item, result);
     else if (typeof item === "object" && item != null) Object.assign(result, item);
-    else if (item || item === 0) result[item] = true;
+    else if (typeof item !== "boolean" && (item || item === 0)) result[item] = true;
   }
 }
 function insertExpression(parent, value, current, marker) {
@@ -258,7 +253,11 @@ function insertExpression(parent, value, current, marker) {
     return value;
   }
   if (value === current) return value;
-  const t = typeof value, multi = marker !== void 0;
+  if (hydrationRt !== null && sharedConfig.hydrating && value && value.length !== 0) {
+    const tracked = [].concat(current ?? []);
+    if ([].concat(value).every((n) => (n === tracked[0] && tracked.shift(), n?.parentNode === parent)) && !tracked.length) return value;
+  }
+  const t = typeof value;
   if (t === "string" || t === "number") {
     const tc = typeof current;
     if (tc === "string" || tc === "number") {
@@ -274,23 +273,24 @@ function insertExpression(parent, value, current, marker) {
     cleanChildren(parent, current, marker);
   } else if (value.nodeType) {
     if (Array.isArray(current)) {
-      cleanChildren(parent, current, multi ? marker : null, value);
-    } else if (current && current.nodeType) {
+      cleanChildren(parent, current, marker ?? null, value);
+    } else if (current != null && current.nodeType) {
       current.parentNode === parent ? parent.replaceChild(value, current) : parent.appendChild(value);
-    } else if (current && parent.firstChild) {
+    } else if (current != null && parent.firstChild) {
       parent.replaceChild(value, parent.firstChild);
     } else {
       parent.appendChild(value);
     }
-    if (marker) value[$$SLOT] = marker;
+    if (marker || value[$$SLOT]) value[$$SLOT] = marker || parent;
   } else if (Array.isArray(value)) {
-    const currentArray = current && Array.isArray(current);
+    const currentArray = Array.isArray(current);
     for (let i = 0, len = value.length; i < len; i++) {
       const item = value[i], t2 = typeof item;
       if (t2 === "string" || t2 === "number") {
         const prev = currentArray ? current[i] : void 0;
         if (prev && prev.nodeType === 3) {
-          if (prev.data !== "" + item) prev.data = item;
+          const last = prev._$d;
+          if (last !== item && (last !== void 0 || prev.data !== "" + item)) prev.data = prev._$d = item;
           value[i] = prev;
         } else value[i] = document.createTextNode(item);
       }
@@ -298,14 +298,13 @@ function insertExpression(parent, value, current, marker) {
     if (value.length === 0) {
       cleanChildren(parent, current, marker);
     } else if (currentArray) {
-      if (current.length === 0) {
-        appendNodes(parent, value, marker);
-      } else reconcileArrays(parent, current, value, marker);
+      reconcileArrays(parent, current, value, marker);
     } else {
-      current && cleanChildren(parent, current);
-      appendNodes(parent, value);
+      if (current != null) cleanChildren(parent, current);
+      reconcileArrays(parent, [], value);
     }
   } else ;
+  selectInsert && selectInsert(parent);
   return value;
 }
 function normalize(value, current, multi, doNotUnwrap) {
@@ -315,20 +314,13 @@ function normalize(value, current, multi, doNotUnwrap) {
   });
   if (doNotUnwrap && typeof value === "function") return value;
   if (multi && !Array.isArray(value)) value = [value != null ? value : ""];
-  if (sharedConfig.hydrating && Array.isArray(value)) {
+  if (hydrationRt !== null && sharedConfig.hydrating && Array.isArray(value)) {
     for (let i = 0, len = value.length; i < len; i++) {
       const item = value[i], prev = current && current[i], t = typeof item;
-      if ((t === "string" || t === "number") && prev && prev.nodeType === 3) value[i] = prev;
+      if ((t === "string" || t === "number") && prev && prev.nodeType === 3 && isHydrating(prev)) value[i] = prev;
     }
   }
   return value;
-}
-function appendNodes(parent, array, marker = null) {
-  for (let i = 0, len = array.length; i < len; i++) {
-    const n = array[i];
-    parent.insertBefore(n, marker);
-    if (marker) n[$$SLOT] = marker;
-  }
 }
 function ownsAllChildren(parent, current) {
   if (current == null) return true;
@@ -364,13 +356,13 @@ function cleanChildren(parent, current, marker, replacement) {
       const el = current[i];
       if (replacement !== el) {
         const tag = el[$$SLOT];
-        const owns = el.parentNode === parent && (!tag || tag === marker);
+        const owns = el.parentNode === parent && (!tag || tag === (marker || parent));
         if (replacement && !inserted && !i) owns ? parent.replaceChild(replacement, el) : parent.insertBefore(replacement, marker);
         else if (owns) el.remove();
       } else inserted = true;
     }
   } else if (replacement) parent.insertBefore(replacement, marker);
-  if (replacement && marker) replacement[$$SLOT] = marker;
+  if (replacement && (marker || replacement[$$SLOT])) replacement[$$SLOT] = marker || parent;
 }
 
 // src/propsDump.ts

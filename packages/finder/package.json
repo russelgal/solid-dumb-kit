@@ -45,6 +45,6 @@
     "@solid-dumb-kit/selection": "workspace:*",
     "@solid-dumb-kit/shared": "workspace:*",
     "@solid-dumb-kit/utils": "workspace:*",
-    "@solidjs/web": "2.0.0-rc.0"
+    "@solidjs/web": "2.0.0"
   }
 }

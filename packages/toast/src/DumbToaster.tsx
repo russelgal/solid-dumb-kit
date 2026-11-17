@@ -268,14 +268,16 @@ export function DumbToaster(props: DumbToasterProps) {
       })
   onCleanup(() => sizer?.disconnect())
 
-  const hold = (id: number, el: HTMLElement) => {
-    els.set(id, el)
-    sizer?.observe(el)
-    onCleanup(() => {
-      els.delete(id)
-      sizer?.unobserve(el)
+  /** ref плашки: фабрика зовётся в скоупе строки, уборка — её же */
+  const hold = (id: number) =>
+    refCleanup((el: HTMLElement) => {
+      els.set(id, el)
+      sizer?.observe(el)
+      return () => {
+        els.delete(id)
+        sizer?.unobserve(el)
+      }
     })
-  }
 
   /**
    * Кто где стоял в прошлый раз — в порядке DOM. Улетающие идут первыми, они и
@@ -414,7 +416,7 @@ export function DumbToaster(props: DumbToasterProps) {
         {(t) =>
           props.children?.(t, () => bus().dismiss(t.id)) ?? (
             <div
-              ref={(el) => hold(t.id, el)}
+              ref={hold(t.id)}
               class={`dumb-toast ${cardClass} ${isLeaving(t) ? 'dumb-toast-leave' : ''}`}
               data-toast-id={t.id}
               data-kind={t.kind}

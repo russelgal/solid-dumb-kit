@@ -493,14 +493,14 @@ function DumbToaster(props) {
     }
   });
   onCleanup2(() => sizer?.disconnect());
-  const hold = (id, el) => {
+  const hold = (id) => refCleanup((el) => {
     els.set(id, el);
     sizer?.observe(el);
-    onCleanup2(() => {
+    return () => {
       els.delete(id);
       sizer?.unobserve(el);
-    });
-  };
+    };
+  });
   let prevRows = [];
   createEffect2(rows, (now) => {
     const alive = new Set(now.map((t) => t.id));
@@ -589,7 +589,7 @@ function DumbToaster(props) {
   >
       <For each={rows()}>
         {(t) => props.children?.(t, () => bus().dismiss(t.id)) ?? <div
-    ref={(el) => hold(t.id, el)}
+    ref={hold(t.id)}
     class={`dumb-toast ${cardClass} ${isLeaving(t) ? "dumb-toast-leave" : ""}`}
     data-toast-id={t.id}
     data-kind={t.kind}

@@ -517,14 +517,14 @@ function DumbToaster(props) {
     }
   });
   onCleanup(() => sizer?.disconnect());
-  const hold = (id, el) => {
+  const hold = (id) => refCleanup((el) => {
     els.set(id, el);
     sizer?.observe(el);
-    onCleanup(() => {
+    return () => {
       els.delete(id);
       sizer?.unobserve(el);
-    });
-  };
+    };
+  });
   let prevRows = [];
   createEffect(rows, (now) => {
     const alive = new Set(now.map((t) => t.id));
@@ -633,7 +633,8 @@ function DumbToaster(props) {
       _el$10.$$pointerup = () => drop(t);
       _el$10.$$pointermove = (ev) => drag(t, ev);
       _el$10.$$pointerdown = (ev) => !isLeaving(t) && grab(t, ev);
-      ref(() => (el) => hold(t.id, el), _el$10);
+      var _ref$2 = hold(t.id);
+      (typeof _ref$2 === "function" || Array.isArray(_ref$2)) && ref(() => _ref$2, _el$10);
       insert(_el$10, createComponent(Show, {
         get when() {
           return memo(() => !!t.closable)() ? !isLeaving(t) : t.closable;
