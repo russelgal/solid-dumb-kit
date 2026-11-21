@@ -1,5 +1,19 @@
 # @solid-dumb-kit/context-menu
 
+## 0.4.0
+
+### Minor Changes
+
+- 7346662: `ref` отдаёт `{ open(ev), close() }` — меню открывается из своего `onContextMenu`,
+  а не слушает окно с отбором по `target`.
+
+### Patch Changes
+
+- 7346662: Разделитель меню — просто пустой `li`: daisyUI 5 рисует пустой `li` внутри
+  `menu` линией в 1px сам (`.menu :where(li:empty)`), а класс `divider` поверх
+  него задавал высоту 1rem — выходила серая плашка вместо черты (wizard,
+  07.11.2026).
+
 ## 0.3.1
 
 ### Patch Changes
