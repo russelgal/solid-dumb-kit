@@ -186,6 +186,7 @@ function DumbDateRange(props) {
   let hitY = 0;
   let endDrag = null;
   onCleanup(() => endDrag?.());
+  let swallowClick = false;
   const dayAt = (x, y) => {
     const el = document.elementFromPoint(x, y);
     const btn = el?.closest("[data-day]");
@@ -198,6 +199,7 @@ function DumbDateRange(props) {
   function onDayDown(day, ev) {
     if (ev.button !== 0 || props.single) return;
     suppressTextSelection();
+    const before = pending();
     setPending(day);
     setHover(day);
     let moved = false;
@@ -229,7 +231,11 @@ function DumbDateRange(props) {
     const up = () => {
       const end = hover();
       stop();
-      if (!moved || !end || end === day) return;
+      if (!moved || !end || end === day) {
+        if (before) setPending(before);
+        else swallowClick = true;
+        return;
+      }
       pick(end);
     };
     window.addEventListener("pointermove", move);
@@ -340,7 +346,10 @@ function DumbDateRange(props) {
           };
           const blocked = () => isBusy(day) || beyond() || !!props.min && diffDays(props.min, day) < 0 || !!props.max && diffDays(day, props.max) < 0;
           var _el$14 = _tmpl$8(), _el$16 = _el$14.firstChild, _el$17 = _el$16.nextSibling;
-          _el$14.$$click = () => pick(day);
+          _el$14.$$click = () => {
+            if (swallowClick) swallowClick = false;
+            else pick(day);
+          };
           _el$14.$$pointerdown = (ev) => onDayDown(day, ev);
           _el$14.addEventListener("mouseenter", () => setHover(day));
           setAttribute(_el$14, "data-day", day);

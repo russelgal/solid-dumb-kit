@@ -181,6 +181,12 @@ export function DumbDateRange(props: DumbDateRangeProps) {
    */
   let endDrag: (() => void) | null = null
   onCleanup(() => endDrag?.())
+  /**
+   * Короткое нажатие уже поставило начало — `click`, который браузер шлёт
+   * следом, его не закрывает. Без этого первый же клик давал период «день —
+   * тот же день», и выбрать двумя кликами было нельзя (22.11.2026).
+   */
+  let swallowClick = false
 
   const dayAt = (x: number, y: number): { day: Day; blocked: boolean } | null => {
     const el = document.elementFromPoint(x, y) as HTMLElement | null
@@ -192,6 +198,9 @@ export function DumbDateRange(props: DumbDateRangeProps) {
   function onDayDown(day: Day, ev: PointerEvent) {
     if (ev.button !== 0 || props.single) return
     suppressTextSelection()
+    // Начало уже стояло (это второй клик) — после короткого нажатия его надо
+    // вернуть: период закроет `click` этого же нажатия.
+    const before = pending()
     // начало ставим сразу: предпросмотр периода тянется за курсором как обычно
     setPending(day)
     setHover(day)
@@ -228,10 +237,16 @@ export function DumbDateRange(props: DumbDateRangeProps) {
     const up = () => {
       const end = hover()
       stop()
-      // Отпустили там же, где нажали, — это КЛИК: оставляем начало висеть и
-      // ждём второго клика, как было всегда. Иначе это протяжка, и период
-      // закрывается сразу.
-      if (!moved || !end || end === day) return
+      // Отпустили там же, где нажали, — это КЛИК. Первый клик: начало висит,
+      // ждём второго, а `click` следом глотаем. Второй клик: возвращаем
+      // прежнее начало, период закроет `click`. Иначе это протяжка, и период
+      // закрывается сразу; `click` у неё браузер дню не шлёт — нажали и
+      // отпустили на разных днях.
+      if (!moved || !end || end === day) {
+        if (before) setPending(before)
+        else swallowClick = true
+        return
+      }
       pick(end)
     }
 
@@ -376,7 +391,10 @@ export function DumbDateRange(props: DumbDateRangeProps) {
                       }
                       onMouseEnter={() => setHover(day)}
                       onPointerDown={(ev) => onDayDown(day, ev)}
-                      onClick={() => pick(day)}
+                      onClick={() => {
+                        if (swallowClick) swallowClick = false
+                        else pick(day)
+                      }}
                     >
                       {Number(day.slice(8, 10))}
                       <Show when={props.dayExtra}>

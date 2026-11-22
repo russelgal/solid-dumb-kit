@@ -67,6 +67,13 @@ const move = (x: number) =>
   window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: 0 }))
 const up = () => window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
 const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
+/** Клик мышью как в браузере: нажатие, отпускание на том же дне и `click` следом. */
+const tap = async (day: Day) => {
+  down(cell(day), xOf(day))
+  await frame()
+  up()
+  cell(day).click()
+}
 
 describe('протяжка по дням', () => {
   it('нажал, повёл на три дня вперёд, отпустил — период встал', async () => {
@@ -101,15 +108,44 @@ describe('протяжка по дням', () => {
     const { onChange } = mount()
     stubHit()
 
-    down(cell(T), xOf(T))
-    await frame()
-    up()
-
+    await tap(T)
     expect(onChange).not.toHaveBeenCalled()
 
     // второй клик по другому дню закрывает период — старый сценарий цел
-    cell(addDays(T, 2)).click()
+    await tap(addDays(T, 2))
+    expect(onChange).toHaveBeenCalledTimes(1)
     expect(onChange).toHaveBeenCalledWith({ from: T, to: addDays(T, 2) })
+  })
+
+  it('два настоящих клика: click следом за первым нажатием период «день — тот же день» не закрывает', async () => {
+    const { onChange } = mount()
+    stubHit()
+
+    await tap(addDays(T, 4))
+    await tap(addDays(T, 1))
+    expect(onChange.mock.calls).toEqual([[{ from: addDays(T, 1), to: addDays(T, 4) }]])
+  })
+
+  it('клик без указателя (Enter, экранный диктор) — тоже два клика', () => {
+    const { onChange } = mount()
+    cell(T).click()
+    expect(onChange).not.toHaveBeenCalled()
+    cell(addDays(T, 3)).click()
+    expect(onChange).toHaveBeenCalledWith({ from: T, to: addDays(T, 3) })
+  })
+
+  it('после протяжки следующий клик не теряется', async () => {
+    const { onChange } = mount()
+    stubHit()
+    down(cell(T), xOf(T))
+    move(xOf(addDays(T, 2)))
+    await frame()
+    up()
+    expect(onChange).toHaveBeenLastCalledWith({ from: T, to: addDays(T, 2) })
+
+    await tap(addDays(T, 6))
+    await tap(addDays(T, 8))
+    expect(onChange).toHaveBeenLastCalledWith({ from: addDays(T, 6), to: addDays(T, 8) })
   })
 
   it('протяжка не идёт сквозь занятое, а прилипает к его границе', async () => {
