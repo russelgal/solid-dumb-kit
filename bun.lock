@@ -149,7 +149,7 @@
     },
     "packages/lightbox": {
       "name": "@solid-dumb-kit/lightbox",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "devDependencies": {
         "@solid-dumb-kit/shared": "workspace:*",
         "@solidjs/web": "2.0.0",

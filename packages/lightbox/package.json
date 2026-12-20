@@ -1,6 +1,6 @@
 {
   "name": "@solid-dumb-kit/lightbox",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Просмотрщик картинок: клавиши, зум, соседние по списку",
   "license": "MIT",
   "type": "module",
