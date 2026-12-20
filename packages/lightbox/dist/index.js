@@ -245,7 +245,9 @@ function DumbLightbox(props) {
     }, 900) : null;
     if (!on) setFree(false);
   };
-  onCleanup(() => settle(false));
+  onCleanup(() => {
+    if (settling) clearTimeout(settling);
+  });
   const io = new IntersectionObserver((entries) => {
     if (untrack(at) === null || settling) return;
     for (const e of entries) {

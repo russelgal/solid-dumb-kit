@@ -250,7 +250,11 @@ export function DumbLightbox(props: DumbLightboxProps) {
       : null
     if (!on) setFree(false)
   }
-  onCleanup(() => settle(false))
+  // Только погасить таймер: запись в сигнал из onCleanup — ошибка dev с Solid 2.0.5
+  // (REACTIVE_WRITE_IN_OWNED_SCOPE), да и некому читать `free` у снятого лайтбокса.
+  onCleanup(() => {
+    if (settling) clearTimeout(settling)
+  })
 
   /**
    * Где мы сейчас — говорит наблюдатель, а не арифметика по scrollLeft: кадр
