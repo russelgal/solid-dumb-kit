@@ -4,11 +4,11 @@
 // стоит она, пока мышь не ушла вглубь страницы, — сколько бы мышь ни пробыла
 // снаружи. На телефоне её ведёт прокрутка: вниз — уходит, вверх — возвращается. Булавка закрепляет; где это помнить, решает потребитель.
 import { createMemo, createSignal, For } from 'solid-js'
+import { DumbDock, type DumbDockGroup } from '@solid-dumb-kit/dock'
 import { DumbEdgePanel, type EdgeSide } from '@solid-dumb-kit/edge-panel'
 import { Code, Props, Seg } from '../_controls'
 import { createUrlChoice } from '../_url'
 import { EdgeStage, EdgeTiming, type Choice, type View } from './EdgeStage'
-import { DOCK_DEEP, MacDock } from './MacDock'
 import SNIP from './DumbEdgePanel.snippets'
 
 const SIDES: Array<{ value: Choice }> = [{ value: 'bottom' }, { value: 'top' }, { value: 'left' }, { value: 'right' }, { value: 'all' }]
@@ -25,6 +25,21 @@ const PROPS = [
   { name: 'showDelay, hideDelay', type: 'number', def: '120, 450', about: 'Сколько ждать до показа и до ухода, мс.' },
   { name: 'showDuration, hideDuration', type: 'number', def: '260, 260', about: 'Скорость: за сколько выезжает и уезжает, мс.' },
   { name: 'icons, labels', type: '{ pin, unpin }', about: 'Классы значков и подписи булавки.' },
+]
+/** Полоса, в которой док держит мышь: выросший значок с подписью выше обычной панели */
+const DOCK_DEEP = 192
+const APPS: DumbDockGroup[] = [
+  {
+    id: 'apps',
+    items: [
+      { id: 'files', label: 'Файлы', icon: 'icon-[ph--folder-fill]', tone: 'bg-info text-info-content' },
+      { id: 'mail', label: 'Почта', icon: 'icon-[ph--envelope-fill]', tone: 'bg-primary text-primary-content' },
+      { id: 'days', label: 'Календарь', icon: 'icon-[ph--calendar-dots-fill]', tone: 'bg-error text-error-content' },
+      { id: 'cart', label: 'Заказы', icon: 'icon-[ph--shopping-cart-fill]', tone: 'bg-success text-success-content' },
+      { id: 'bank', label: 'Банк', icon: 'icon-[ph--bank-fill]', tone: 'bg-secondary text-secondary-content' },
+      { id: 'setup', label: 'Настройки', icon: 'icon-[ph--gear-fill]', tone: 'bg-neutral text-neutral-content' },
+    ],
+  },
 ]
 /** У каждого края своя панель: содержимое, место и булавка — порознь */
 const PANELS: Array<{ side: EdgeSide; label: string; items: Array<{ name: string; icon?: string }> }> = [
@@ -119,7 +134,20 @@ export default function DumbEdgePanelExample() {
             >
               {(api) =>
                 view() === 'dock' ? (
-                  <MacDock side={panel.side} api={api} />
+                  <DumbDock
+                    side={panel.side}
+                    groups={APPS}
+                    aria-label={panel.label}
+                    tools={[
+                      {
+                        id: 'pin',
+                        label: api.pinned() ? 'Открепить' : 'Закрепить',
+                        icon: api.pinned() ? 'icon-[ph--push-pin-slash]' : 'icon-[ph--push-pin]',
+                        pressed: api.pinned(),
+                        onClick: api.toggle,
+                      },
+                    ]}
+                  />
                 ) : (
                   <For each={panel.items}>
                     {(item) => (

@@ -19,6 +19,7 @@
 - **[DumbDateTimeRange](docs/ru/DumbDateTimeRange.md)** — тот же период, но с временем: лента слотов обводится протяжкой, занятый слот заштрихован, а касание концами — не пересечение: выезд в 12:00 и заезд в 16:00 делят день, как это и бывает.
 - **[DumbModal](docs/ru/DumbModal.md)** · **[DumbLightbox](docs/ru/DumbLightbox.md)** · **[DumbContextMenu](docs/ru/DumbContextMenu.md)** · **[DumbToast](docs/ru/DumbToast.md)** — семейство top layer: нативный `<dialog>` и Popover API с anchor positioning, поэтому никто не спорит за `z-index`.
 - **[DumbEdgePanel](docs/ru/DumbEdgePanel.md)** — панель у края окна, как Dock macOS: выезжает к мыши, без мыши её ведёт прокрутка, булавка закрепляет.
+- **[DumbDock](docs/ru/DumbDock.md)** — док открытых окон, как в macOS: группы, рост к мыши, плавная сортировка, вытащил — закрыл, закрепление; значками или плашками.
 - **[DumbPropsTable](docs/ru/DumbPropsTable.md)** — отладочная таблица пропсов: имя, тип и значение, включая функции и `undefined`, — то есть ровно то, что `JSON.stringify` молча выбрасывает.
 - **[DumbUserManager](docs/ru/DumbUserManager.md)** — экран администратора: выдать доступ, сменить роль, заблокировать, задать пароль, выкинуть из сессий. Кто стоит за ним, компонент не знает — каждый колбэк необязателен, поэтому один и тот же экран годится и администратору, и тому, кому можно только смотреть.
 - **[Длинные списки](docs/ru/Virtual.md)** — `createVirtualizer`: окно списка считается арифметикой по заявленному размеру строки, элементы не измеряются ни разу. Рядом `createRowIndex` — сортировка и фильтр миллиона строк в воркере, порциями и с отменой устаревшего запроса.
@@ -98,6 +99,7 @@ pnpm add "github:russelgal/solid-dumb-kit#table@0.5.0&path:/packages/table"
 | `@solid-dumb-kit/context-menu` | `DumbContextMenu`, `DumbPopover` — правый клик и карточки у точки | — |
 | `@solid-dumb-kit/toast` | `DumbToaster`, `toast` — сообщения и вопросы | — |
 | `@solid-dumb-kit/edge-panel` | `DumbEdgePanel` — панель у края окна, как Dock macOS | — |
+| `@solid-dumb-kit/dock` | `DumbDock` — док, как в macOS: группы, сортировка, закрепление, вытащил — закрыл | — |
 | `@solid-dumb-kit/finder` | `DumbFinder` — файлы в хранилище: папки, выделение, заливка, перенос | — |
 | `@solid-dumb-kit/user-manager` | `DumbUserManager` — доступ сотрудников: роли, блокировки, пароли, сессии | — |
 | `@solid-dumb-kit/props-table` | `DumbPropsTable` — таблица пропсов прямо из типа | — |

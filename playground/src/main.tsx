@@ -108,6 +108,13 @@ const GROUPS: Array<Group> = [
         file: "examples/pointer/DumbEdgePanel.example.tsx",
       },
       {
+        id: "dock",
+        label: "DumbDock",
+        pkg: "dock",
+        hint: "док macOS и плашки окон",
+        file: "examples/pointer/DumbDock.example.tsx",
+      },
+      {
         id: "toast",
         label: "DumbToast",
         pkg: "toast",

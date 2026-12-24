@@ -1,0 +1,48 @@
+{
+  "name": "@solid-dumb-kit/dock",
+  "version": "0.1.0",
+  "description": "Док, как в macOS: группы, рост к мыши, плавная сортировка, вытащил — закрыл; значками или плашками",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/russelgal/solid-dumb-kit",
+    "directory": "packages/dock"
+  },
+  "homepage": "https://github.com/russelgal/solid-dumb-kit#readme",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "solid-dumb-kit-source": "./src/index.tsx",
+      "solid": "./dist/index.jsx",
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsup --config ../../configs/tsup.ts && tsc -p tsconfig.json --emitDeclarationOnly --declaration --outDir dist",
+    "dev": "tsup --config ../../configs/tsup.ts --watch"
+  },
+  "peerDependencies": {
+    "@solidjs/web": ">=2.0.0-rc.0",
+    "solid-js": ">=2.0.0-rc.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@solid-dumb-kit/edge-panel": "workspace:*",
+    "@solid-dumb-kit/shared": "workspace:*",
+    "@solidjs/web": "2.0.0"
+  }
+}

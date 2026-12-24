@@ -22,6 +22,7 @@ import DumbLightboxExample from '../pointer/DumbLightbox.example'
 import ContextMenuExample from '../pointer/ContextMenu.example'
 import DumbTimelineExample from '../pointer/DumbTimeline.example'
 import DumbModalExample from '../pointer/DumbModal.example'
+import DumbDockExample from '../pointer/DumbDock.example'
 import DumbEdgePanelExample from '../pointer/DumbEdgePanel.example'
 import DumbToastExample from '../pointer/DumbToast.example'
 import DumbDateRangeExample from '../pointer/DumbDateRange.example'
@@ -90,6 +91,7 @@ const EXAMPLES = [
   ['ContextMenu', ContextMenuExample],
   ['DumbTimeline', DumbTimelineExample],
   ['DumbModal', DumbModalExample],
+  ['DumbDock', DumbDockExample],
   ['DumbEdgePanel', DumbEdgePanelExample],
   ['DumbToast', DumbToastExample],
   ['DumbDateRange', DumbDateRangeExample],

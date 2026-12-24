@@ -39,6 +39,7 @@
     "@solid-dumb-kit/board": "workspace:*",
     "@solid-dumb-kit/context-menu": "workspace:*",
     "@solid-dumb-kit/date-range": "workspace:*",
+    "@solid-dumb-kit/dock": "workspace:*",
     "@solid-dumb-kit/edge-panel": "workspace:*",
     "@solid-dumb-kit/finder": "workspace:*",
     "@solid-dumb-kit/gallery": "workspace:*",
