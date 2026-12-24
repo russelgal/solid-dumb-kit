@@ -37,6 +37,19 @@ describe('DumbEdgePanel', () => {
     expect(away()).toBe(true)
   })
 
+  it('скорость показа и ухода — порознь, меняется на ходу; не задана — решает стиль', () => {
+    const [ms, setMs] = createSignal<number | undefined>()
+    dispose = render(() => <DumbEdgePanel showDuration={ms()} hideDuration={0} style={{ color: 'red' }}>окна</DumbEdgePanel>, host)
+    const read = (name: string) => panel().style.getPropertyValue(name)
+    expect([read('--dumb-edge-show'), read('--dumb-edge-hide'), read('color')]).toEqual(['', '0ms', 'red'])
+    setMs(700)
+    flush()
+    expect(read('--dumb-edge-show')).toBe('700ms')
+    setMs(undefined)
+    flush()
+    expect(read('--dumb-edge-show')).toBe('')
+  })
+
   it('без onPinnedChange булавки нет; дети функцией видят состояние', () => {
     dispose = render(() => <DumbEdgePanel side="top">{(api) => <i>{api.shown() ? 'видна' : 'спрятана'}</i>}</DumbEdgePanel>, host)
     expect(host.querySelector('.dumb-edge-pin')).toBeNull()

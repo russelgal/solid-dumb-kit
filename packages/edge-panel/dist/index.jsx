@@ -181,12 +181,14 @@ var STYLES = `
   :where(.dumb-edge[data-side=bottom]) { inset: auto 0 0 }
   :where(.dumb-edge[data-side=left]) { inset: 0 auto 0 0 }
   :where(.dumb-edge[data-side=right]) { inset: 0 0 0 auto }
-  .dumb-edge[data-animate] { transition: transform .26s cubic-bezier(.16, 1, .3, 1) }
+  .dumb-edge[data-animate] { transition: transform var(--dumb-edge-show, 260ms) cubic-bezier(.16, 1, .3, 1) }
+  .dumb-edge[data-animate][data-away] { transition-duration: var(--dumb-edge-hide, 260ms) }
   .dumb-edge[data-away][data-side=top] { transform: translateY(calc(-100% - var(--dumb-edge-away, 3.5rem))) }
   .dumb-edge[data-away][data-side=bottom] { transform: translateY(calc(100% + var(--dumb-edge-away, 3.5rem))) }
   .dumb-edge[data-away][data-side=left] { transform: translateX(calc(-100% - var(--dumb-edge-away, 3.5rem))) }
   .dumb-edge[data-away][data-side=right] { transform: translateX(calc(100% + var(--dumb-edge-away, 3.5rem))) }
 `;
+var ms = (value) => value === void 0 ? void 0 : `${value}ms`;
 function DumbEdgePanel(props) {
   injectStyle("edge-panel", STYLES);
   const side = () => props.side ?? "bottom";
@@ -219,7 +221,7 @@ function DumbEdgePanel(props) {
     role={props.role}
     aria-label={props["aria-label"]}
     class={["dumb-edge", props.class]}
-    style={props.style}
+    style={{ "--dumb-edge-show": ms(props.showDuration), "--dumb-edge-hide": ms(props.hideDuration), ...props.style }}
     data-side={side()}
     data-pinned={pinned() ? "" : void 0}
     data-away={shown() ? void 0 : ""}

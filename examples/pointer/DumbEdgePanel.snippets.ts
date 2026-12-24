@@ -19,4 +19,21 @@ export default {
     '  …',
     '</DumbEdgePanel>',
   ].join('\n'),
+
+  all: [
+    '// у каждого края своя панель и своя булавка',
+    'const [pins, setPins] = createSignal<Partial<Record<EdgeSide, boolean>>>({})',
+    '',
+    "<For each={['top', 'bottom', 'left', 'right'] as const}>",
+    '  {(side) => (',
+    '    <DumbEdgePanel',
+    '      side={side}',
+    '      pinned={!!pins()[side]}',
+    '      onPinnedChange={(on) => setPins((was) => ({ ...was, [side]: on }))}',
+    '    >',
+    '      …',
+    '    </DumbEdgePanel>',
+    '  )}',
+    '</For>',
+  ].join('\n'),
 }

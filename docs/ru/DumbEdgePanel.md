@@ -66,7 +66,8 @@ const [pinned, setPinned] = createSignal(false)
 | `busy` | `() => boolean` | не прятать, даже если мышь ушла |
 | `onToggle` | `(shown: boolean) => void` | незакреплённая панель выехала или спряталась |
 | `deep` | `number` | дальше скольких px от края — «вглубь»; 96 |
-| `showDelay`, `hideDelay` | `number` | задержки, мс; 120 и 450 |
+| `showDelay`, `hideDelay` | `number` | сколько ждать до показа и до ухода, мс; 120 и 450 |
+| `showDuration`, `hideDuration` | `number` | за сколько выезжает и уезжает, мс; 260 и 260 |
 | `animate` | `boolean` | `false` — без движения; не задан — по `prefers-reduced-motion` |
 | `icons`, `labels` | `{ pin, unpin }` | классы значков и подписи булавки |
 | `children` | `JSX.Element \| (api) => JSX.Element` | функция получает `shown`, `pinned`, `toggle` |
