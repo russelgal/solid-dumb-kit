@@ -6,6 +6,7 @@
 import { createMemo, createSignal, For } from 'solid-js'
 import { DumbEdgePanel, type EdgeSide } from '@solid-dumb-kit/edge-panel'
 import { Bar, Code, Doc, Note, Props, Seg } from '../_controls'
+import { createUrlChoice } from '../_url'
 import { DOCK_DEEP, MacDock } from './MacDock'
 import SNIP from './DumbEdgePanel.snippets'
 
@@ -69,9 +70,9 @@ function Ms(props: { label: string; max: number; value: number; onChange: (v: nu
 }
 
 export default function DumbEdgePanelExample() {
-  const [side, setSide] = createSignal<Choice>('bottom')
+  const [side, setSide] = createUrlChoice('side', SIDES)
   const [pins, setPins] = createSignal<Partial<Record<EdgeSide, boolean>>>({})
-  const [view, setView] = createSignal<View>('panel')
+  const [view, setView] = createUrlChoice('view', VIEWS)
   const [showDuration, setShowDuration] = createSignal(700)
   const [hideDuration, setHideDuration] = createSignal(600)
   const [showDelay, setShowDelay] = createSignal(120)
@@ -80,8 +81,8 @@ export default function DumbEdgePanelExample() {
   return (
     <div>
       <Bar>
-        <Seg label="Край" value={side()} options={SIDES} onChange={(v) => setSide(v as Choice)} />
-        <Seg label="Вид" value={view()} options={VIEWS} onChange={(v) => setView(v as View)} />
+        <Seg label="Край" value={side()} options={SIDES} onChange={setSide} />
+        <Seg label="Вид" value={view()} options={VIEWS} onChange={setView} />
       </Bar>
       <Bar>
         <b>Скорость</b>
