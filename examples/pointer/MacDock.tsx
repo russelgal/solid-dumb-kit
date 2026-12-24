@@ -176,7 +176,7 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
     const lift = () => `${look().out * (scale() - 1) * SIZE}px`
     return (
       <li
-        class={['group absolute transition-transform duration-100 ease-out', look().tile]}
+        class={['group absolute transition-transform duration-300 ease-out', look().tile]}
         style={{
           [upright() ? 'top' : 'left']: `${centerOf(tile.i) - SIZE / 2}px`,
           transform: upright() ? `translateY(${shift()})` : `translateX(${shift()})`,
@@ -184,7 +184,7 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
       >
         <span
           class={[
-            'pointer-events-none absolute z-10 rounded-field border border-base-300 bg-base-100 px-2.5 py-1 text-sm whitespace-nowrap text-base-content shadow-md group-has-focus-visible:opacity-100',
+            'pointer-events-none absolute z-10 rounded-field border border-base-300 bg-base-100 px-2.5 py-1 text-sm whitespace-nowrap text-base-content shadow-md transition-[opacity,transform] duration-300 ease-out group-has-focus-visible:opacity-100',
             look().label,
             active() === tile.i ? 'opacity-100' : 'opacity-0',
           ]}
@@ -196,7 +196,7 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
         <button
           type="button"
           class={[
-            'relative grid size-12 cursor-pointer place-items-center rounded-xl shadow transition-transform duration-100 ease-out before:absolute focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-content',
+            'relative grid size-12 cursor-pointer place-items-center rounded-xl shadow transition-transform duration-300 ease-out before:absolute focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-content',
             look().button,
             tile.tone,
           ]}
@@ -216,7 +216,7 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
       {/* подложка тянется за крайними значками */}
       <li
         class={[
-          'absolute rounded-2xl border border-base-300 bg-base-100/85 shadow-lg backdrop-blur transition-[inset] duration-100 ease-out',
+          'absolute rounded-2xl border border-base-300 bg-base-100/85 shadow-lg backdrop-blur transition-[inset] duration-300 ease-out',
           look().plate,
         ]}
         style={{
