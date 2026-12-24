@@ -3,19 +3,23 @@
 // Что видно только вживую: рывок мыши ЗА край окна тоже показывает панель, и
 // стоит она, пока мышь не ушла вглубь страницы, — сколько бы мышь ни пробыла
 // снаружи. На телефоне её ведёт прокрутка: вниз — уходит, вверх — возвращается. Булавка закрепляет; где это помнить, решает потребитель.
-import { createMemo, createSignal, For, Show } from 'solid-js'
+import { createMemo, createSignal, For } from 'solid-js'
 import { DumbEdgePanel, type EdgeSide } from '@solid-dumb-kit/edge-panel'
 import { Bar, Code, Doc, Note, Props, Seg } from '../_controls'
-import { MacDock } from './MacDock'
+import { DOCK_DEEP, MacDock } from './MacDock'
 import SNIP from './DumbEdgePanel.snippets'
 
-type Choice = EdgeSide | 'all' | 'dock'
+type Choice = EdgeSide | 'all'
 const SIDES: Array<{ value: Choice; label: string }> = [
   { value: 'bottom', label: 'снизу' },
   { value: 'top', label: 'сверху' },
   { value: 'left', label: 'слева' },
   { value: 'right', label: 'справа' },
   { value: 'all', label: 'со всех сторон' },
+]
+type View = 'panel' | 'dock'
+const VIEWS: Array<{ value: View; label: string }> = [
+  { value: 'panel', label: 'панель' },
   { value: 'dock', label: 'Dock macOS' },
 ]
 const PROPS = [
@@ -67,7 +71,7 @@ function Ms(props: { label: string; max: number; value: number; onChange: (v: nu
 export default function DumbEdgePanelExample() {
   const [side, setSide] = createSignal<Choice>('bottom')
   const [pins, setPins] = createSignal<Partial<Record<EdgeSide, boolean>>>({})
-  const [dockPinned, setDockPinned] = createSignal(false)
+  const [view, setView] = createSignal<View>('panel')
   const [showDuration, setShowDuration] = createSignal(260)
   const [hideDuration, setHideDuration] = createSignal(260)
   const [showDelay, setShowDelay] = createSignal(120)
@@ -77,6 +81,7 @@ export default function DumbEdgePanelExample() {
     <div>
       <Bar>
         <Seg label="Край" value={side()} options={SIDES} onChange={(v) => setSide(v as Choice)} />
+        <Seg label="Вид" value={view()} options={VIEWS} onChange={(v) => setView(v as View)} />
       </Bar>
       <Bar>
         <b>Скорость</b>
@@ -106,41 +111,34 @@ export default function DumbEdgePanelExample() {
               role="navigation"
               aria-label={panel.label}
               icons={{ pin: 'icon-[ph--push-pin]', unpin: 'icon-[ph--push-pin-slash]' }}
+              // выросший значок с подписью выше обычной панели
+              deep={view() === 'dock' ? DOCK_DEEP : undefined}
               // по содержимому и посередине края: у четырёх панелей разом углы остаются свободны
               class={[
-                'flex items-center justify-center gap-1 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg',
-                upright ? 'mx-2 my-auto h-fit flex-col' : 'mx-auto my-2 w-fit',
+                upright ? 'mx-2 my-auto h-fit' : 'mx-auto my-2 w-fit',
+                view() === 'dock'
+                  ? // булавка у дока своя — последним значком
+                    '[&>.dumb-edge-pin]:hidden'
+                  : ['flex items-center justify-center gap-1 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg', { 'flex-col': upright }],
               ]}
             >
-              <For each={panel.items}>
-                {(item) => (
-                  <button type="button" class={['btn btn-ghost btn-sm', { 'btn-square': !!item.icon }]} title={item.name} aria-label={item.name}>
-                    {item.icon ? <span class={['size-5', item.icon]} aria-hidden="true" /> : item.name}
-                  </button>
-                )}
-              </For>
+              {(api) =>
+                view() === 'dock' ? (
+                  <MacDock side={panel.side} api={api} />
+                ) : (
+                  <For each={panel.items}>
+                    {(item) => (
+                      <button type="button" class={['btn btn-ghost btn-sm', { 'btn-square': !!item.icon }]} title={item.name} aria-label={item.name}>
+                        {item.icon ? <span class={['size-5', item.icon]} aria-hidden="true" /> : item.name}
+                      </button>
+                    )}
+                  </For>
+                )
+              }
             </DumbEdgePanel>
           )
         }}
       </For>
-      <Show when={side() === 'dock'}>
-        <DumbEdgePanel
-          pinned={dockPinned()}
-          onPinnedChange={setDockPinned}
-          showDuration={showDuration()}
-          hideDuration={hideDuration()}
-          showDelay={showDelay()}
-          hideDelay={hideDelay()}
-          // выросший значок с подписью выше обычной панели
-          deep={150}
-          role="navigation"
-          aria-label="Dock"
-          // булавка у дока своя — последним значком
-          class="mx-auto my-2 w-fit [&>.dumb-edge-pin]:hidden"
-        >
-          {(api) => <MacDock api={api} />}
-        </DumbEdgePanel>
-      </Show>
 
       <Doc title="Как подключить">
         <p>

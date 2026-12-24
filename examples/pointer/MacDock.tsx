@@ -4,22 +4,30 @@
 // grow(d) раз, а стоит там, куда его сдвинула сумма ростов между ним и мышью, —
 // это интеграл grow, spread(d). Точка под мышью при этом неподвижна, и значок не
 // убегает из-под неё. Layout не читается: место дока снимает IntersectionObserver,
-// когда мышь вошла, размеры значков известны, двигает их `transform`.
-import { createMemo, createSignal, For } from 'solid-js'
-import type { EdgePanelApi } from '@solid-dumb-kit/edge-panel'
+// когда мышь подошла к краю, размеры значков известны, двигает их `transform`.
+//
+// Мышь слушаем на всём окне, а не на доке: док отзывается и на курсор рядом — в
+// полоске между ним и краем окна, сбоку, чуть дальше от края, — и за этим краем.
+import { createMemo, createSignal, For, onSettled } from 'solid-js'
+import { refCleanup } from '@solid-dumb-kit/shared'
+import type { EdgePanelApi, EdgeSide } from '@solid-dumb-kit/edge-panel'
 
 const SIZE = 48
 const GAP = 8
 const PAD = 8
 /** во сколько раз растёт значок под мышью */
 const ZOOM = 1.9
-/** докуда от мыши доходит увеличение, px */
+/** докуда вдоль дока доходит увеличение, px */
 const REACH = (SIZE + GAP) * 2.5
+/** от края окна: до верха выросшего значка — в полную силу, дальше сходит на нет */
+const FULL = 8 + PAD + SIZE * ZOOM
+export const DOCK_DEEP = 160
 
-const grow = (d: number) => (Math.abs(d) >= REACH ? 1 : 1 + ((ZOOM - 1) * (1 + Math.cos((Math.PI * d) / REACH))) / 2)
+/** прибавка роста и её сумма на пути d — для полной силы */
+const grow = (d: number) => (Math.abs(d) >= REACH ? 0 : ((ZOOM - 1) * (1 + Math.cos((Math.PI * d) / REACH))) / 2)
 const spread = (d: number) => {
   const near = Math.max(-REACH, Math.min(REACH, d))
-  return d + ((ZOOM - 1) * (near + (REACH / Math.PI) * Math.sin((Math.PI * near) / REACH))) / 2
+  return ((ZOOM - 1) * (near + (REACH / Math.PI) * Math.sin((Math.PI * near) / REACH))) / 2
 }
 
 const APPS = [
@@ -33,48 +41,154 @@ const APPS = [
   { name: 'Настройки', icon: 'icon-[ph--gear-fill]', tone: 'bg-neutral text-neutral-content' },
 ]
 /** значки и булавка последней */
-const WIDTH = PAD * 2 + (APPS.length + 1) * (SIZE + GAP) - GAP
+const COUNT = APPS.length + 1
+const LENGTH = PAD * 2 + COUNT * (SIZE + GAP) - GAP
 const centerOf = (i: number) => PAD + i * (SIZE + GAP) + SIZE / 2
 
-export function MacDock(props: { api: EdgePanelApi }) {
-  const [left, setLeft] = createSignal<number | undefined>()
+/** Что у каждого края своё: где стоит значок, откуда растёт, куда смотрит подпись.
+ *  `before:` тянет кнопку до края окна: мышь, упёртая в край, попадает по значку */
+const LOOK: Record<EdgeSide, { list: string; plate: string; tile: string; button: string; label: string; out: 1 | -1 }> = {
+  bottom: {
+    list: 'h-16',
+    plate: 'inset-y-0',
+    tile: 'bottom-2',
+    button: 'origin-bottom before:inset-x-0 before:top-full before:h-4',
+    label: 'bottom-full left-1/2 mb-2',
+    out: -1,
+  },
+  top: {
+    list: 'h-16',
+    plate: 'inset-y-0',
+    tile: 'top-2',
+    button: 'origin-top before:inset-x-0 before:bottom-full before:h-4',
+    label: 'top-full left-1/2 mt-2',
+    out: 1,
+  },
+  left: {
+    list: 'w-16',
+    plate: 'inset-x-0',
+    tile: 'left-2',
+    button: 'origin-left before:inset-y-0 before:right-full before:w-4',
+    label: 'left-full top-1/2 ml-2',
+    out: 1,
+  },
+  right: {
+    list: 'w-16',
+    plate: 'inset-x-0',
+    tile: 'right-2',
+    button: 'origin-right before:inset-y-0 before:left-full before:w-4',
+    label: 'right-full top-1/2 mr-2',
+    out: -1,
+  },
+}
+
+export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
+  const look = () => LOOK[props.side]
+  const upright = () => props.side === 'left' || props.side === 'right'
+  const [from, setFrom] = createSignal<number | undefined>()
   const [mouse, setMouse] = createSignal<number | undefined>()
-  /** мышь от левого края дока; пока место не снято или мыши нет — увеличивать нечего */
+  /** сила увеличения, 0…1: гаснет, когда мышь отходит от края */
+  const [force, setForce] = createSignal(0)
+  /** мышь от начала дока; место не снято или мыши рядом нет — увеличивать нечего */
   const at = createMemo(() => {
     const x = mouse()
-    const from = left()
-    return x === undefined || from === undefined ? undefined : x - from
+    const start = from()
+    return x === undefined || start === undefined ? undefined : x - start
   })
-  /** куда уехала точка дока, стоявшая в x */
+  /** куда уехала точка дока, стоявшая в x. Мышь сбоку — на месте стоит ближний к ней конец дока */
   const moved = (x: number) => {
     const m = at()
-    return m === undefined ? x : m + spread(x - m)
+    if (m === undefined) return x
+    const still = Math.max(0, Math.min(LENGTH, m))
+    return x + force() * (spread(x - m) - spread(still - m))
   }
-  const track = (e: PointerEvent) => {
-    if (e.pointerType === 'mouse' && !matchMedia('(prefers-reduced-motion: reduce)').matches) setMouse(e.clientX)
-  }
-  const enter = (e: PointerEvent & { currentTarget: HTMLElement }) => {
-    const seen = new IntersectionObserver(([entry]) => {
-      seen.disconnect()
-      if (entry) setLeft(entry.boundingClientRect.left)
-    })
-    seen.observe(e.currentTarget)
-    track(e)
-  }
+  /** над каким значком подпись: ближний к мыши, и когда она у самого края окна */
+  const active = createMemo(() => {
+    const m = at()
+    if (m === undefined || m < 0 || m > LENGTH || force() < 1) return -1
+    return Math.max(0, Math.min(COUNT - 1, Math.round((m - PAD - SIZE / 2) / (SIZE + GAP))))
+  })
+
+  let list: HTMLElement | undefined
+  let seen: IntersectionObserver | undefined
+  const attach = refCleanup((el: HTMLElement) => {
+    list = el
+    return () => {
+      seen?.disconnect()
+      list = undefined
+    }
+  })
+  onSettled(() => {
+    let width = window.innerWidth
+    let height = window.innerHeight
+    const calm = matchMedia('(prefers-reduced-motion: reduce)')
+    let near = false
+    const depthOf = (e: PointerEvent) =>
+      ({ top: e.clientY, bottom: height - e.clientY, left: e.clientX, right: width - e.clientX })[props.side]
+    const away = () => {
+      near = false
+      setMouse(undefined)
+      setForce(0)
+    }
+    const track = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return
+      const depth = depthOf(e)
+      if (depth >= DOCK_DEEP) {
+        if (near) away()
+        return
+      }
+      if (!near && list) {
+        near = true
+        seen?.disconnect()
+        seen = new IntersectionObserver(([entry], self) => {
+          self.disconnect()
+          if (entry) setFrom(upright() ? entry.boundingClientRect.top : entry.boundingClientRect.left)
+        })
+        seen.observe(list)
+      }
+      setMouse(upright() ? e.clientY : e.clientX)
+      setForce(calm.matches ? 0 : Math.min(1, (DOCK_DEEP - depth) / (DOCK_DEEP - FULL)))
+    }
+    // Вышла за край дока — он стоит увеличенным, как в macOS у края экрана; за другой край — успокаивается
+    const leave = (e: PointerEvent) => (depthOf(e) <= 8 ? track(e) : away())
+    const resize = () => {
+      width = window.innerWidth
+      height = window.innerHeight
+      away()
+    }
+    const page = document.documentElement
+    page.addEventListener('pointermove', track, { passive: true })
+    page.addEventListener('pointerleave', leave)
+    window.addEventListener('resize', resize)
+    return () => {
+      page.removeEventListener('pointermove', track)
+      page.removeEventListener('pointerleave', leave)
+      window.removeEventListener('resize', resize)
+    }
+  })
 
   const Tile = (tile: { i: number; name: string; icon: string; tone: string; pressed?: boolean; onClick?: () => void }) => {
     const scale = () => {
       const m = at()
-      return m === undefined ? 1 : grow(centerOf(tile.i) - m)
+      return m === undefined ? 1 : 1 + force() * grow(centerOf(tile.i) - m)
     }
+    const shift = () => `${moved(centerOf(tile.i)) - centerOf(tile.i)}px`
+    const lift = () => `${look().out * (scale() - 1) * SIZE}px`
     return (
       <li
-        class="group absolute bottom-2 transition-transform duration-100 ease-out"
-        style={{ left: `${centerOf(tile.i) - SIZE / 2}px`, transform: `translateX(${moved(centerOf(tile.i)) - centerOf(tile.i)}px)` }}
+        class={['group absolute transition-transform duration-100 ease-out', look().tile]}
+        style={{
+          [upright() ? 'top' : 'left']: `${centerOf(tile.i) - SIZE / 2}px`,
+          transform: upright() ? `translateY(${shift()})` : `translateX(${shift()})`,
+        }}
       >
         <span
-          class="pointer-events-none absolute bottom-full left-1/2 mb-2 rounded-field border border-base-300 bg-base-100 px-2.5 py-1 text-sm whitespace-nowrap text-base-content opacity-0 shadow-md group-hover:opacity-100 group-has-focus-visible:opacity-100"
-          style={{ transform: `translate(-50%, ${-(scale() - 1) * SIZE}px)` }}
+          class={[
+            'pointer-events-none absolute z-10 rounded-field border border-base-300 bg-base-100 px-2.5 py-1 text-sm whitespace-nowrap text-base-content shadow-md group-has-focus-visible:opacity-100',
+            look().label,
+            active() === tile.i ? 'opacity-100' : 'opacity-0',
+          ]}
+          style={{ transform: upright() ? `translate(${lift()}, -50%)` : `translate(-50%, ${lift()})` }}
           aria-hidden="true"
         >
           {tile.name}
@@ -82,7 +196,8 @@ export function MacDock(props: { api: EdgePanelApi }) {
         <button
           type="button"
           class={[
-            'grid size-12 origin-bottom cursor-pointer place-items-center rounded-xl shadow transition-transform duration-100 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-content',
+            'relative grid size-12 cursor-pointer place-items-center rounded-xl shadow transition-transform duration-100 ease-out before:absolute focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-content',
+            look().button,
             tile.tone,
           ]}
           style={{ transform: `scale(${scale()})` }}
@@ -97,17 +212,17 @@ export function MacDock(props: { api: EdgePanelApi }) {
   }
 
   return (
-    <ul
-      class="relative h-16"
-      style={{ width: `${WIDTH}px` }}
-      onPointerEnter={enter}
-      onPointerMove={track}
-      onPointerLeave={() => setMouse(undefined)}
-    >
+    <ul ref={attach} class={['relative', look().list]} style={{ [upright() ? 'height' : 'width']: `${LENGTH}px` }}>
       {/* подложка тянется за крайними значками */}
       <li
-        class="absolute inset-y-0 rounded-2xl border border-base-300 bg-base-100/85 shadow-lg backdrop-blur transition-[left,right] duration-100 ease-out"
-        style={{ left: `${moved(0)}px`, right: `${WIDTH - moved(WIDTH)}px` }}
+        class={[
+          'absolute rounded-2xl border border-base-300 bg-base-100/85 shadow-lg backdrop-blur transition-[inset] duration-100 ease-out',
+          look().plate,
+        ]}
+        style={{
+          [upright() ? 'top' : 'left']: `${moved(0)}px`,
+          [upright() ? 'bottom' : 'right']: `${LENGTH - moved(LENGTH)}px`,
+        }}
         aria-hidden="true"
       />
       <For each={APPS}>{(app, i) => <Tile i={i()} name={app.name} icon={app.icon} tone={app.tone} />}</For>
