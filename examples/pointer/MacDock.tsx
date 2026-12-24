@@ -6,8 +6,10 @@
 // убегает из-под неё. Layout не читается: место дока снимает IntersectionObserver,
 // когда мышь подошла к краю, размеры значков известны, двигает их `transform`.
 //
-// Мышь слушаем на всём окне, а не на доке: док отзывается и на курсор рядом — в
-// полоске между ним и краем окна, сбоку, чуть дальше от края, — и за этим краем.
+// Мышь слушаем на всём окне, а не на доке, и считаем одну координату — вдоль дока.
+// Выше курсор, ниже или за краем окна — всё равно; сбоку от дока растёт крайний
+// значок. Поперёк проверяем только, что мышь в полосе у своего края: закреплённый
+// док не должен шевелиться, пока работают в середине страницы.
 //
 // За мышью док идёт сразу, без CSS-переходов: с ними волна отстаёт от курсора, и
 // растёт не тот значок, что под ним. Плавно меняется одна сила увеличения —
@@ -23,8 +25,7 @@ const PAD = 8
 const ZOOM = 1.9
 /** докуда вдоль дока доходит увеличение, px */
 const REACH = (SIZE + GAP) * 2.5
-/** от края окна: до верха выросшего значка — в полную силу, дальше сходит на нет */
-const FULL = 8 + PAD + SIZE * ZOOM
+/** полоса у края окна, в которой док следит за мышью, px */
 export const DOCK_DEEP = 160
 /** за сколько мс сила проходит две трети пути; до конца — втрое дольше */
 const EASE = 110
@@ -95,26 +96,23 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
   const [mouse, setMouse] = createSignal<number | undefined>()
   /** сила увеличения, 0…1: гаснет, когда мышь отходит от края */
   const [force, setForce] = createSignal(0)
-  /** мышь у самого дока, а не на подходе: подпись показываем только тогда */
+  /** мышь в полосе дока: подпись показываем только тогда, а не пока значки опадают */
   const [close, setClose] = createSignal(false)
-  /** мышь от начала дока; место не снято или мыши рядом нет — увеличивать нечего */
+  /** мышь вдоль дока, не дальше середины крайних значков; места или мыши нет — увеличивать нечего */
   const at = createMemo(() => {
     const x = mouse()
     const start = from()
-    return x === undefined || start === undefined ? undefined : x - start
+    return x === undefined || start === undefined ? undefined : Math.max(centerOf(0), Math.min(centerOf(COUNT - 1), x - start))
   })
-  /** куда уехала точка дока, стоявшая в x. Мышь сбоку — на месте стоит ближний к ней конец дока */
+  /** куда уехала точка дока, стоявшая в x */
   const moved = (x: number) => {
     const m = at()
-    if (m === undefined) return x
-    const still = Math.max(0, Math.min(LENGTH, m))
-    return x + force() * (spread(x - m) - spread(still - m))
+    return m === undefined ? x : x + force() * spread(x - m)
   }
   /** над каким значком подпись: ближний к мыши, и когда она у самого края окна */
   const active = createMemo(() => {
     const m = at()
-    if (m === undefined || m < 0 || m > LENGTH || !close()) return -1
-    return Math.max(0, Math.min(COUNT - 1, Math.round((m - PAD - SIZE / 2) / (SIZE + GAP))))
+    return m === undefined || !close() ? -1 : Math.round((m - centerOf(0)) / (SIZE + GAP))
   })
 
   let list: HTMLElement | undefined
@@ -174,11 +172,9 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
         seen.observe(list)
       }
       setMouse(upright() ? e.clientY : e.clientX)
-      setClose(depth <= FULL)
-      aim(calm.matches ? 0 : Math.min(1, (DOCK_DEEP - depth) / (DOCK_DEEP - FULL)))
+      setClose(true)
+      aim(calm.matches ? 0 : 1)
     }
-    // Вышла за край дока — он стоит увеличенным, как в macOS у края экрана; за другой край — успокаивается
-    const leave = (e: PointerEvent) => (depthOf(e) <= 8 ? track(e) : away())
     const resize = () => {
       width = window.innerWidth
       height = window.innerHeight
@@ -186,12 +182,13 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
     }
     const page = document.documentElement
     page.addEventListener('pointermove', track, { passive: true })
-    page.addEventListener('pointerleave', leave)
+    // вышла из окна — последнее место в полосе остаётся в силе, как у края экрана в macOS
+    page.addEventListener('pointerleave', track)
     window.addEventListener('resize', resize)
     return () => {
       cancelAnimationFrame(frame)
       page.removeEventListener('pointermove', track)
-      page.removeEventListener('pointerleave', leave)
+      page.removeEventListener('pointerleave', track)
       window.removeEventListener('resize', resize)
     }
   })
