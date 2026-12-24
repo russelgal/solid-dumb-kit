@@ -1,5 +1,11 @@
 # @solid-dumb-kit/edge-panel
 
+## 0.2.0
+
+### Minor Changes
+
+- e80a26c: `showDuration` и `hideDuration` — скорость показа и ухода панели, мс; по умолчанию 260.
+
 ## 0.1.0
 
 ### Minor Changes
