@@ -38,6 +38,8 @@ const MODULES: Record<string, Loader> = {
     import("../../examples/pointer/DumbLightbox.example"),
   "examples/pointer/ContextMenu.example.tsx": () =>
     import("../../examples/pointer/ContextMenu.example"),
+  "examples/pointer/DumbEdgePanel.example.tsx": () =>
+    import("../../examples/pointer/DumbEdgePanel.example"),
   "examples/pointer/DumbModal.example.tsx": () =>
     import("../../examples/pointer/DumbModal.example"),
   "examples/pointer/DumbToast.example.tsx": () =>

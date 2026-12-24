@@ -1,0 +1,47 @@
+{
+  "name": "@solid-dumb-kit/edge-panel",
+  "version": "0.0.0",
+  "description": "Панель у края окна: прячется и выезжает к мыши, как Dock macOS, булавка закрепляет",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/russelgal/solid-dumb-kit",
+    "directory": "packages/edge-panel"
+  },
+  "homepage": "https://github.com/russelgal/solid-dumb-kit#readme",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "solid-dumb-kit-source": "./src/index.tsx",
+      "solid": "./dist/index.jsx",
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsup --config ../../configs/tsup.ts && tsc -p tsconfig.json --emitDeclarationOnly --declaration --outDir dist",
+    "dev": "tsup --config ../../configs/tsup.ts --watch"
+  },
+  "peerDependencies": {
+    "@solidjs/web": ">=2.0.0-rc.0",
+    "solid-js": ">=2.0.0-rc.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@solid-dumb-kit/shared": "workspace:*",
+    "@solidjs/web": "2.0.0"
+  }
+}

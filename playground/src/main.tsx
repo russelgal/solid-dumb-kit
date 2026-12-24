@@ -101,6 +101,13 @@ const GROUPS: Array<Group> = [
         file: "examples/pointer/DumbModal.example.tsx",
       },
       {
+        id: "edge",
+        label: "DumbEdgePanel",
+        pkg: "edge-panel",
+        hint: "панель у края, как Dock",
+        file: "examples/pointer/DumbEdgePanel.example.tsx",
+      },
+      {
         id: "toast",
         label: "DumbToast",
         pkg: "toast",
