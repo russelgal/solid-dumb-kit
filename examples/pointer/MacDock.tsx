@@ -8,6 +8,10 @@
 //
 // Мышь слушаем на всём окне, а не на доке: док отзывается и на курсор рядом — в
 // полоске между ним и краем окна, сбоку, чуть дальше от края, — и за этим краем.
+//
+// За мышью док идёт сразу, без CSS-переходов: с ними волна отстаёт от курсора, и
+// растёт не тот значок, что под ним. Плавно меняется одна сила увеличения —
+// поэтому плавны подход и уход, а не само слежение.
 import { createMemo, createSignal, For, onSettled } from 'solid-js'
 import { refCleanup } from '@solid-dumb-kit/shared'
 import type { EdgePanelApi, EdgeSide } from '@solid-dumb-kit/edge-panel'
@@ -22,6 +26,8 @@ const REACH = (SIZE + GAP) * 2.5
 /** от края окна: до верха выросшего значка — в полную силу, дальше сходит на нет */
 const FULL = 8 + PAD + SIZE * ZOOM
 export const DOCK_DEEP = 160
+/** за сколько мс сила проходит две трети пути; до конца — втрое дольше */
+const EASE = 110
 
 /** прибавка роста и её сумма на пути d — для полной силы */
 const grow = (d: number) => (Math.abs(d) >= REACH ? 0 : ((ZOOM - 1) * (1 + Math.cos((Math.PI * d) / REACH))) / 2)
@@ -89,6 +95,8 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
   const [mouse, setMouse] = createSignal<number | undefined>()
   /** сила увеличения, 0…1: гаснет, когда мышь отходит от края */
   const [force, setForce] = createSignal(0)
+  /** мышь у самого дока, а не на подходе: подпись показываем только тогда */
+  const [close, setClose] = createSignal(false)
   /** мышь от начала дока; место не снято или мыши рядом нет — увеличивать нечего */
   const at = createMemo(() => {
     const x = mouse()
@@ -105,7 +113,7 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
   /** над каким значком подпись: ближний к мыши, и когда она у самого края окна */
   const active = createMemo(() => {
     const m = at()
-    if (m === undefined || m < 0 || m > LENGTH || force() < 1) return -1
+    if (m === undefined || m < 0 || m > LENGTH || !close()) return -1
     return Math.max(0, Math.min(COUNT - 1, Math.round((m - PAD - SIZE / 2) / (SIZE + GAP))))
   })
 
@@ -125,10 +133,29 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
     let near = false
     const depthOf = (e: PointerEvent) =>
       ({ top: e.clientY, bottom: height - e.clientY, left: e.clientX, right: width - e.clientX })[props.side]
+    // Сила догоняет цель покадрово; место мыши при уходе держим, пока значки не опали
+    let now = 0
+    let goal = 0
+    let frame = 0
+    let last = 0
+    const step = (time: number) => {
+      now += (goal - now) * (1 - Math.exp(-Math.min(50, time - last) / EASE))
+      last = time
+      if (Math.abs(goal - now) < 0.004) now = goal
+      setForce(now)
+      frame = now === goal ? 0 : requestAnimationFrame(step)
+      if (!frame && !near) setMouse(undefined)
+    }
+    const aim = (value: number) => {
+      goal = value
+      if (frame || (now === goal && near)) return
+      last = performance.now()
+      frame = requestAnimationFrame(step)
+    }
     const away = () => {
       near = false
-      setMouse(undefined)
-      setForce(0)
+      setClose(false)
+      aim(0)
     }
     const track = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
@@ -147,7 +174,8 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
         seen.observe(list)
       }
       setMouse(upright() ? e.clientY : e.clientX)
-      setForce(calm.matches ? 0 : Math.min(1, (DOCK_DEEP - depth) / (DOCK_DEEP - FULL)))
+      setClose(depth <= FULL)
+      aim(calm.matches ? 0 : Math.min(1, (DOCK_DEEP - depth) / (DOCK_DEEP - FULL)))
     }
     // Вышла за край дока — он стоит увеличенным, как в macOS у края экрана; за другой край — успокаивается
     const leave = (e: PointerEvent) => (depthOf(e) <= 8 ? track(e) : away())
@@ -161,6 +189,7 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
     page.addEventListener('pointerleave', leave)
     window.addEventListener('resize', resize)
     return () => {
+      cancelAnimationFrame(frame)
       page.removeEventListener('pointermove', track)
       page.removeEventListener('pointerleave', leave)
       window.removeEventListener('resize', resize)
@@ -176,7 +205,7 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
     const lift = () => `${look().out * (scale() - 1) * SIZE}px`
     return (
       <li
-        class={['group absolute transition-transform duration-300 ease-out', look().tile]}
+        class={['group absolute', look().tile]}
         style={{
           [upright() ? 'top' : 'left']: `${centerOf(tile.i) - SIZE / 2}px`,
           transform: upright() ? `translateY(${shift()})` : `translateX(${shift()})`,
@@ -184,7 +213,7 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
       >
         <span
           class={[
-            'pointer-events-none absolute z-10 rounded-field border border-base-300 bg-base-100 px-2.5 py-1 text-sm whitespace-nowrap text-base-content shadow-md transition-[opacity,transform] duration-300 ease-out group-has-focus-visible:opacity-100',
+            'pointer-events-none absolute z-10 rounded-field border border-base-300 bg-base-100 px-2.5 py-1 text-sm whitespace-nowrap text-base-content shadow-md transition-opacity duration-200 group-has-focus-visible:opacity-100',
             look().label,
             active() === tile.i ? 'opacity-100' : 'opacity-0',
           ]}
@@ -196,7 +225,7 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
         <button
           type="button"
           class={[
-            'relative grid size-12 cursor-pointer place-items-center rounded-xl bg-linear-to-b from-white/25 to-black/10 shadow-md transition-transform duration-300 ease-out before:absolute focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-content',
+            'relative grid size-12 cursor-pointer place-items-center rounded-xl bg-linear-to-b from-white/25 to-black/10 shadow-md before:absolute focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-content',
             look().button,
             tile.tone,
           ]}
@@ -216,7 +245,7 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
       {/* подложка тянется за крайними значками */}
       <li
         class={[
-          'absolute rounded-2xl border border-base-300 bg-base-100/85 shadow-lg backdrop-blur transition-[inset] duration-300 ease-out',
+          'absolute rounded-2xl border border-base-300 bg-base-100/85 shadow-lg backdrop-blur',
           look().plate,
         ]}
         style={{
