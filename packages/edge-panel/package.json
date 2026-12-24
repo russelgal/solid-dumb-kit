@@ -1,6 +1,6 @@
 {
   "name": "@solid-dumb-kit/edge-panel",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Панель у края окна: прячется и выезжает к мыши, как Dock macOS, булавка закрепляет",
   "license": "MIT",
   "type": "module",
