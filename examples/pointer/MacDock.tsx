@@ -196,7 +196,7 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
         <button
           type="button"
           class={[
-            'relative grid size-12 cursor-pointer place-items-center rounded-xl shadow transition-transform duration-300 ease-out before:absolute focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-content',
+            'relative grid size-12 cursor-pointer place-items-center rounded-xl bg-linear-to-b from-white/25 to-black/10 shadow-md transition-transform duration-300 ease-out before:absolute focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-content',
             look().button,
             tile.tone,
           ]}

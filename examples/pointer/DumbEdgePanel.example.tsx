@@ -5,20 +5,13 @@
 // снаружи. На телефоне её ведёт прокрутка: вниз — уходит, вверх — возвращается. Булавка закрепляет; где это помнить, решает потребитель.
 import { createMemo, createSignal, For } from 'solid-js'
 import { DumbEdgePanel, type EdgeSide } from '@solid-dumb-kit/edge-panel'
-import { Bar, Code, Doc, Note, Props, Seg } from '../_controls'
+import { Code, Props, Seg } from '../_controls'
 import { createUrlChoice } from '../_url'
+import { EdgeStage, EdgeTiming, type Choice, type View } from './EdgeStage'
 import { DOCK_DEEP, MacDock } from './MacDock'
 import SNIP from './DumbEdgePanel.snippets'
 
-type Choice = EdgeSide | 'all'
-const SIDES: Array<{ value: Choice; label: string }> = [
-  { value: 'bottom', label: 'снизу' },
-  { value: 'top', label: 'сверху' },
-  { value: 'left', label: 'слева' },
-  { value: 'right', label: 'справа' },
-  { value: 'all', label: 'со всех сторон' },
-]
-type View = 'panel' | 'dock'
+const SIDES: Array<{ value: Choice }> = [{ value: 'bottom' }, { value: 'top' }, { value: 'left' }, { value: 'right' }, { value: 'all' }]
 const VIEWS: Array<{ value: View; label: string }> = [
   { value: 'panel', label: 'панель' },
   { value: 'dock', label: 'Dock macOS' },
@@ -50,25 +43,6 @@ const PANELS: Array<{ side: EdgeSide; label: string; items: Array<{ name: string
   { side: 'right', label: 'Свойства', items: [{ name: 'Цвет' }, { name: 'Размер' }, { name: 'Слои' }, { name: 'История' }] },
 ]
 
-/** Ползунок в миллисекундах */
-function Ms(props: { label: string; max: number; value: number; onChange: (v: number) => void }) {
-  return (
-    <label class="inline-flex items-center gap-2">
-      {props.label}
-      <input
-        class="range range-xs range-primary w-32"
-        type="range"
-        min={0}
-        max={props.max}
-        step={10}
-        value={props.value}
-        onInput={(e) => props.onChange(Number(e.currentTarget.value))}
-      />
-      <span class="w-16 whitespace-nowrap tabular-nums">{props.value} мс</span>
-    </label>
-  )
-}
-
 export default function DumbEdgePanelExample() {
   const [side, setSide] = createUrlChoice('side', SIDES)
   const [pins, setPins] = createSignal<Partial<Record<EdgeSide, boolean>>>({})
@@ -77,26 +51,45 @@ export default function DumbEdgePanelExample() {
   const [hideDuration, setHideDuration] = createSignal(600)
   const [showDelay, setShowDelay] = createSignal(120)
   const [hideDelay, setHideDelay] = createSignal(450)
+  /** какие панели выехали: схема окна ходит вместе с настоящими. Без мыши они начинают видимыми */
+  const [out, setOut] = createSignal<Partial<Record<EdgeSide, boolean>>>({})
+  const touch = typeof matchMedia === 'function' && matchMedia('(hover: none)').matches
+  const shown = (at: EdgeSide) => !!pins()[at] || (out()[at] ?? touch)
+  const pick = (next: string) => {
+    setOut({})
+    setSide(next)
+  }
+  const scale = createMemo(() => Math.max(1200, showDelay() + showDuration(), hideDelay() + hideDuration()))
   const panels = createMemo(() => PANELS.filter((p) => side() === 'all' || p.side === side()))
   return (
-    <div>
-      <Bar>
-        <Seg label="Край" value={side()} options={SIDES} onChange={setSide} />
-        <Seg label="Вид" value={view()} options={VIEWS} onChange={setView} />
-      </Bar>
-      <Bar>
-        <b>Скорость</b>
-        <Ms label="показа" max={1500} value={showDuration()} onChange={setShowDuration} />
-        <Ms label="скрытия" max={1500} value={hideDuration()} onChange={setHideDuration} />
-      </Bar>
-      <Bar>
-        <b>Задержка</b>
-        <Ms label="до показа" max={1000} value={showDelay()} onChange={setShowDelay} />
-        <Ms label="до скрытия" max={2000} value={hideDelay()} onChange={setHideDelay} />
-      </Bar>
-      <Bar>
-        <Note>Подведи мышь к краю окна или выйди за него. Уйдёшь вглубь страницы — панель спрячется. На телефоне листай: вниз — уходит, вверх — возвращается.</Note>
-      </Bar>
+    <div class="mx-auto max-w-7xl px-4 py-6 lg:px-8">
+      <h2 class="text-3xl font-semibold tracking-tight text-balance">Панель у края окна</h2>
+      <p class="mt-2 max-w-[65ch] text-base text-pretty [@media(hover:none)]:hidden">
+        Подведи мышь к краю окна или выйди за него — панель выедет. Уйдёшь вглубь страницы — спрячется. Булавка закрепляет.
+      </p>
+      <p class="mt-2 hidden max-w-[65ch] text-base text-pretty [@media(hover:none)]:block">
+        Листай вниз — панель уйдёт, вверх — вернётся. Булавка закрепляет.
+      </p>
+
+      <div class="mt-8 grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <EdgeStage side={side()} view={view()} shown={shown} showDuration={showDuration()} hideDuration={hideDuration()} onPick={pick} />
+        <div class="flex flex-col gap-8">
+          <Seg label={<span class="mr-2 text-base font-semibold">Вид</span>} value={view()} options={VIEWS} onChange={setView} />
+          <EdgeTiming
+            title="Показ"
+            scale={scale()}
+            wait={{ label: 'ждёт у края', value: showDelay(), max: 1000, onChange: setShowDelay }}
+            move={{ label: 'выезжает', value: showDuration(), max: 1500, onChange: setShowDuration }}
+          />
+          <EdgeTiming
+            title="Скрытие"
+            scale={scale()}
+            wait={{ label: 'ждёт возврата', value: hideDelay(), max: 2000, onChange: setHideDelay }}
+            move={{ label: 'уезжает', value: hideDuration(), max: 1500, onChange: setHideDuration }}
+          />
+        </div>
+      </div>
+
       <For each={panels()}>
         {(panel) => {
           const upright = panel.side === 'left' || panel.side === 'right'
@@ -105,6 +98,7 @@ export default function DumbEdgePanelExample() {
               side={panel.side}
               pinned={!!pins()[panel.side]}
               onPinnedChange={(on) => setPins((was) => ({ ...was, [panel.side]: on }))}
+              onToggle={(on) => setOut((was) => ({ ...was, [panel.side]: on }))}
               showDuration={showDuration()}
               hideDuration={hideDuration()}
               showDelay={showDelay()}
@@ -141,16 +135,26 @@ export default function DumbEdgePanelExample() {
         }}
       </For>
 
-      <Doc title="Как подключить">
-        <p>
-          Где помнить закрепление, решает потребитель: <code>pinned</code> приходит снаружи. Закреплённая панель стоит поверх страницы —
-          место под неё отводят отступом.
+      <section class="mt-16">
+        <h3 class="text-xl font-semibold">Как подключить</h3>
+        <p class="mt-1 max-w-[70ch] text-pretty">
+          Где помнить закрепление, решаешь ты: <code>pinned</code> приходит снаружи. Закреплённая панель стоит поверх страницы, место под
+          неё отведи отступом.
         </p>
-      </Doc>
-      <Code title="Установка" code={SNIP.install} />
-      <Code title="Панель снизу" code={SNIP.basic} />
-      <Code title="Со всех сторон" code={SNIP.all} />
-      <Props rows={PROPS} />
+        <div class="mt-4 grid items-start gap-x-6 lg:grid-cols-2">
+          <div>
+            <Code title="Установка" code={SNIP.install} />
+            <Code title="Панель снизу" code={SNIP.basic} />
+          </div>
+          <Code title="Со всех сторон" code={SNIP.all} />
+        </div>
+      </section>
+      <section class="mt-12 pb-24">
+        <h3 class="text-xl font-semibold">Свойства</h3>
+        <div class="[&>div]:max-w-none">
+          <Props rows={PROPS} />
+        </div>
+      </section>
     </div>
   )
 }
