@@ -385,7 +385,6 @@ function DumbContextMenu(props) {
     };
     window.addEventListener("pointermove", track, true);
     const bail = () => close();
-    window.addEventListener("scroll", bail, true);
     window.addEventListener("resize", bail);
     window.addEventListener("blur", bail);
     onCleanup2(() => {
@@ -395,7 +394,6 @@ function DumbContextMenu(props) {
       window.removeEventListener("pointerup", release, true);
       window.removeEventListener("pointermove", track, true);
       if (hitRaf) cancelAnimationFrame(hitRaf);
-      window.removeEventListener("scroll", bail, true);
       window.removeEventListener("resize", bail);
       window.removeEventListener("blur", bail);
     });

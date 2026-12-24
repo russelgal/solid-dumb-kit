@@ -71,7 +71,7 @@
     },
     "packages/context-menu": {
       "name": "@solid-dumb-kit/context-menu",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "devDependencies": {
         "@solid-dumb-kit/shared": "workspace:*",
         "@solidjs/web": "2.0.0",

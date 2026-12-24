@@ -61,6 +61,8 @@ closes, focus moves into the menu and returns afterwards.
 Over an input the menu is **not intercepted**: the browser's own, with "paste",
 is better there.
 
+Scrolling does **not** close the menu: it stays where it was opened, waiting for a choice.
+
 ## Submenus
 
 An item with `items` is a branch: it opens a panel to the side and does nothing

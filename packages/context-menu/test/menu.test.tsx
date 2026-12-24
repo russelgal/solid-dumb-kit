@@ -120,13 +120,14 @@ describe('открытие', () => {
     expect(panel(0)).toBeNull()
   })
 
-  it('скролл закрывает меню: точка клика привязана к прежней раскладке', async () => {
+  it('прокрутка меню не закрывает — ни страницы, ни его самого', async () => {
     mount(nested())
     rightClick()
     await tick()
     window.dispatchEvent(new Event('scroll'))
+    panel(0)!.dispatchEvent(new Event('scroll'))
     await tick()
-    expect(panel(0)).toBeNull()
+    expect(panel(0)).toBeTruthy()
   })
 })
 

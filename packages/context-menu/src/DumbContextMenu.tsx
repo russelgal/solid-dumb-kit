@@ -597,12 +597,12 @@ export function DumbContextMenu(props: DumbContextMenuProps) {
       if (!hitRaf) hitRaf = requestAnimationFrame(hitTest)
     }
     window.addEventListener('pointermove', track, true)
-    // Прокрутка, смена размера окна и уход со страницы — меню становится не к
-    // месту. Ресайз тут не косметика: точка клика привязана к прежней раскладке,
+    // Смена размера окна и уход со страницы — меню становится не к месту.
+    // Прокрутка его НЕ закрывает: меню стоит там, где открыли, и ждёт выбора.
+    // Ресайз тут не косметика: точка клика привязана к прежней раскладке,
     // и запасной путь (браузеры без anchor positioning) считает место по
     // размерам окна, которые только что поменялись.
     const bail = () => close()
-    window.addEventListener('scroll', bail, true)
     window.addEventListener('resize', bail)
     window.addEventListener('blur', bail)
 
@@ -613,7 +613,6 @@ export function DumbContextMenu(props: DumbContextMenuProps) {
       window.removeEventListener('pointerup', release, true)
       window.removeEventListener('pointermove', track, true)
       if (hitRaf) cancelAnimationFrame(hitRaf)
-      window.removeEventListener('scroll', bail, true)
       window.removeEventListener('resize', bail)
       window.removeEventListener('blur', bail)
     })
