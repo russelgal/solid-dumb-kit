@@ -61,7 +61,8 @@ closes, focus moves into the menu and returns afterwards.
 Over an input the menu is **not intercepted**: the browser's own, with "paste",
 is better there.
 
-Scrolling does **not** close the menu: it stays where it was opened, waiting for a choice.
+While the menu is open the page underneath does **not** scroll, as in macOS: the menu
+waits for a choice, and what was clicked stays in place.
 
 ## Submenus
 

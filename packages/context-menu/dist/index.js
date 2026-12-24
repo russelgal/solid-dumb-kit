@@ -1,5 +1,5 @@
 import { delegateEvents, createComponent, effect, setStyleProperty, ref, insert, className, style, setAttribute, template } from '@solidjs/web';
-import { createSignal, onCleanup, Show, createEffect, For } from 'solid-js';
+import { createSignal, createEffect, onCleanup, Show, For } from 'solid-js';
 
 // src/DumbContextMenu.tsx
 var configured = "auto";
@@ -62,6 +62,8 @@ var STYLES = `
   .dumb-menu { position: fixed; margin: 0; min-width: 190px;
                /* \u0432 top layer: \u043D\u0438 z-index, \u043D\u0438 overflow \u043F\u0440\u0435\u0434\u043A\u043E\u0432 \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u0432\u0430\u0436\u043D\u044B */
                overflow: visible;
+               /* \u043B\u0438\u0441\u0442\u0430\u044E\u0442 \u0434\u043B\u0438\u043D\u043D\u043E\u0435 \u043C\u0435\u043D\u044E \u2014 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u043F\u043E\u0434 \u043D\u0438\u043C \u0441\u0442\u043E\u0438\u0442 */
+               overscroll-behavior: contain;
                /* \u0421\u0411\u0420\u041E\u0421 UA-\u0421\u0422\u0418\u041B\u042F POPOVER. \u0411\u0440\u0430\u0443\u0437\u0435\u0440 \u0434\u0430\u0451\u0442 [popover] inset: 0, \u0438
                   right/bottom \u043E\u0441\u0442\u0430\u044E\u0442\u0441\u044F \u043D\u0443\u043B\u044F\u043C\u0438, \u0434\u0430\u0436\u0435 \u043A\u043E\u0433\u0434\u0430 \u043C\u044B \u0437\u0430\u0434\u0430\u043B\u0438 top/left.
                   \u041F\u043E\u043A\u0430 \u043C\u0435\u043D\u044E \u0440\u0430\u0441\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0432\u043F\u0440\u0430\u0432\u043E-\u0432\u043D\u0438\u0437, \u044D\u0442\u043E \u043D\u0435\u0437\u0430\u043C\u0435\u0442\u043D\u043E (\u0432 \u0441\u043F\u043E\u0440\u0435
@@ -440,12 +442,35 @@ function DumbContextMenu(props) {
       if (top.depth > 0) stack[stack.length - 2]?.closeSub();
       return;
     }
+    if (["PageUp", "PageDown", "Home", "End"].includes(ev.key)) {
+      ev.preventDefault();
+      return;
+    }
     if (ev.key === "Enter" || ev.key === " ") {
       ev.preventDefault();
       if (top.runActive()) close();
       else if (top.openSub()) queueMicrotask(() => deepest()?.move(1));
     }
   }
+  createEffect(open, (shown) => {
+    if (!shown) return;
+    const hold = (ev) => {
+      if (ev.ctrlKey) return;
+      const own = stack.find((p) => p.el?.contains(ev.target))?.el;
+      if (own && /auto|scroll/.test(getComputedStyle(own).overflowY)) return;
+      ev.preventDefault();
+    };
+    const opts = {
+      capture: true,
+      passive: false
+    };
+    window.addEventListener("wheel", hold, opts);
+    window.addEventListener("touchmove", hold, opts);
+    return () => {
+      window.removeEventListener("wheel", hold, opts);
+      window.removeEventListener("touchmove", hold, opts);
+    };
+  });
   props.ref?.({
     open: onContext,
     close

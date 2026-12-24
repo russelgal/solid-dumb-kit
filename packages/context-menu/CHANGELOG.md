@@ -1,5 +1,11 @@
 # @solid-dumb-kit/context-menu
 
+## 0.6.0
+
+### Minor Changes
+
+- Пока меню открыто, страница под ним не листается — как в macOS.
+
 ## 0.5.0
 
 ### Minor Changes

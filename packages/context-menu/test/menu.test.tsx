@@ -129,6 +129,30 @@ describe('открытие', () => {
     await tick()
     expect(panel(0)).toBeTruthy()
   })
+
+  it('пока меню открыто, колесо страницу не листает; закрыли — листает', async () => {
+    mount(nested())
+    const wheel = (ctrlKey = false) => {
+      const ev = new Event('wheel', { bubbles: true, cancelable: true })
+      Object.defineProperty(ev, 'ctrlKey', { value: ctrlKey })
+      host.dispatchEvent(ev)
+      return ev.defaultPrevented
+    }
+    expect(wheel()).toBe(false)
+    rightClick()
+    await tick()
+    expect(wheel()).toBe(true)
+    // длинное меню листается само
+    const own = new Event('wheel', { bubbles: true, cancelable: true })
+    ;(panel(0) as HTMLElement).style.overflowY = 'auto'
+    panel(0)!.dispatchEvent(own)
+    expect(own.defaultPrevented).toBe(false)
+    // масштаб остаётся рабочим
+    expect(wheel(true)).toBe(false)
+    key('Escape')
+    await tick()
+    expect(wheel()).toBe(false)
+  })
 })
 
 /* ── подменю ────────────────────────────────────────────────────────────── */

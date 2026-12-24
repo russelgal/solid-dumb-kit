@@ -112,6 +112,8 @@ const STYLES = `
   .dumb-menu { position: fixed; margin: 0; min-width: 190px;
                /* в top layer: ни z-index, ни overflow предков больше не важны */
                overflow: visible;
+               /* листают длинное меню — страница под ним стоит */
+               overscroll-behavior: contain;
                /* СБРОС UA-СТИЛЯ POPOVER. Браузер даёт [popover] inset: 0, и
                   right/bottom остаются нулями, даже когда мы задали top/left.
                   Пока меню раскрывается вправо-вниз, это незаметно (в споре
@@ -519,6 +521,11 @@ export function DumbContextMenu(props: DumbContextMenuProps) {
       if (top.depth > 0) stack[stack.length - 2]?.closeSub()
       return
     }
+    // клавишами страницу под меню тоже не листают
+    if (['PageUp', 'PageDown', 'Home', 'End'].includes(ev.key)) {
+      ev.preventDefault()
+      return
+    }
     if (ev.key === 'Enter' || ev.key === ' ') {
       ev.preventDefault()
       // на ветке Enter раскрывает её, на обычном пункте — выполняет и закрывает
@@ -526,6 +533,31 @@ export function DumbContextMenu(props: DumbContextMenuProps) {
       else if (top.openSub()) queueMicrotask(() => deepest()?.move(1))
     }
   }
+
+  // Пока меню открыто, под ним ничего не листается — как в macOS: меню ждёт
+  // выбора, а то, по чему щёлкнули, остаётся на месте. Глушим само колесо, а не
+  // ставим странице `overflow: hidden`: тот убрал бы полосу прокрутки и дёрнул
+  // раскладку. Слушатель не пассивный, поэтому живёт только при открытом меню —
+  // закрытое обычную прокрутку не тормозит.
+  createEffect(open, (shown) => {
+    if (!shown) return
+    const hold = (ev: Event) => {
+      // Ctrl+колесо и щипок — это масштаб, а не прокрутка
+      if ((ev as WheelEvent).ctrlKey) return
+      // длинное меню с `overflow-y-auto` листают само; дальше его края
+      // прокрутка не уходит — `overscroll-behavior` в стилях
+      const own = stack.find((p) => p.el?.contains(ev.target as Node))?.el
+      if (own && /auto|scroll/.test(getComputedStyle(own).overflowY)) return
+      ev.preventDefault()
+    }
+    const opts = { capture: true, passive: false }
+    window.addEventListener('wheel', hold, opts)
+    window.addEventListener('touchmove', hold, opts)
+    return () => {
+      window.removeEventListener('wheel', hold, opts)
+      window.removeEventListener('touchmove', hold, opts)
+    }
+  })
 
   // Слушатели вешаются один раз на окно, сразу в теле: меню открывается по
   // правому клику где угодно внутри цели, а цель может появиться позже. Ждать
@@ -598,7 +630,6 @@ export function DumbContextMenu(props: DumbContextMenuProps) {
     }
     window.addEventListener('pointermove', track, true)
     // Смена размера окна и уход со страницы — меню становится не к месту.
-    // Прокрутка его НЕ закрывает: меню стоит там, где открыли, и ждёт выбора.
     // Ресайз тут не косметика: точка клика привязана к прежней раскладке,
     // и запасной путь (браузеры без anchor positioning) считает место по
     // размерам окна, которые только что поменялись.
