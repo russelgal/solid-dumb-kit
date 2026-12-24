@@ -108,7 +108,7 @@ export function Seg<T extends string | number>(props: {
             <button
               type="button"
               class={on(o.value) ? 'btn btn-sm join-item btn-primary' : 'btn btn-sm join-item'}
-              aria-pressed={on(o.value)}
+              aria-pressed={on(o.value) ? 'true' : 'false'}
               onClick={() => props.onChange(String(o.value))}
             >
               {o.label ?? String(o.value)}

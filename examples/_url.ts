@@ -9,16 +9,16 @@ import { createSignal } from 'solid-js'
  * заменяется, а не добавляется: «назад» уводит с примера, а не щёлкает вкладки.
  */
 export function createUrlChoice<T extends string>(key: string, options: ReadonlyArray<{ value: T }>) {
-  const known = (raw: string | null) => (options.find((o) => o.value === raw) ?? options[0]).value
-  const [value, setValue] = createSignal<string>(known(new URLSearchParams(location.search).get(key)))
+  const known = (raw: string | null) => options.find((o) => o.value === raw) ?? options[0]
+  const [picked, setPicked] = createSignal(known(new URLSearchParams(location.search).get(key)))
   const choose = (raw: string) => {
     const next = known(raw)
-    setValue(next)
+    setPicked(next)
     const url = new URL(location.href)
-    if (next === options[0].value) url.searchParams.delete(key)
-    else url.searchParams.set(key, next)
+    if (next === options[0]) url.searchParams.delete(key)
+    else url.searchParams.set(key, next.value)
     // состояние записи принадлежит роутеру витрины — возвращаем его как было
     history.replaceState(history.state, '', url)
   }
-  return [value as () => T, choose] as const
+  return [() => picked().value, choose] as const
 }
