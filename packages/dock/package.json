@@ -1,6 +1,6 @@
 {
   "name": "@solid-dumb-kit/dock",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Док, как в macOS: группы, рост к мыши, плавная сортировка, вытащил — закрыл; значками или плашками",
   "license": "MIT",
   "type": "module",

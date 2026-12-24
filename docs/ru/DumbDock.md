@@ -34,7 +34,7 @@ import { DumbDock } from '@solid-dumb-kit/dock'
 
 - `fixed` — стоит намертво и не закрывается, другие его не сдвигают (Finder в macOS);
 - `closable: false` — ни крестика, ни вытаскивания;
-- `pinned` — закреплён: остаётся в доке и закрытым, у плашки виден один значок;
+- `pinned` — закреплён: остаётся в доке и закрытым; с `compactPinned` у плашки виден один значок;
 - `open` — точка под значком: запущено. Не задано — точка у `active`.
 
 **Закрепление** — это группа с `accepts: true`: перетащили в неё, пришёл `onMove`, где
@@ -77,6 +77,7 @@ import { DumbDock } from '@solid-dumb-kit/dock'
 | `tools` | `DumbDockTool[]` | служебное в конце ряда |
 | `more` | `false \| (hidden) => JSX.Element` | своя кнопка непоместившегося |
 | `size`, `gap`, `zoom` | `number` | 48, 8 и 1.85 (у плашек рост 1) |
+| `compactPinned` | `boolean` | закреплённая плашка — один значок без названия |
 | `room` | `number` | сколько места у дока, px; по умолчанию — окно без полей |
 | `still` | `boolean` | не увеличивать: рядом открыто меню |
 | `animate` | `boolean` | `false` — без движения; не задан — по `prefers-reduced-motion` |

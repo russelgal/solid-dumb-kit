@@ -1005,7 +1005,7 @@ function DumbDock(props) {
           get children() {
             return createComponent(Show, {
               get when() {
-                return !p.item.pinned || !p.item.icon;
+                return !props.compactPinned || !p.item.pinned || !p.item.icon;
               },
               get fallback() {
                 return p.item.caption;

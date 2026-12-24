@@ -154,9 +154,13 @@ describe('без мыши и вид', () => {
     expect(tile('b').getAttribute('aria-current')).toBe('page')
   })
 
-  it('плашки: название видно, у закреплённой — один значок', () => {
+  it('плашки: название видно; compactPinned — у закреплённой один значок', () => {
     const groups = [{ id: 'g', items: [item('a', { icon: 'i' }), item('m', { icon: 'i', pinned: true })] }]
-    dispose = render(() => <DumbDock groups={groups} view="labels" room={2000} />, host)
+    const [compact, setCompact] = createSignal(false)
+    dispose = render(() => <DumbDock groups={groups} view="labels" room={2000} compactPinned={compact()} />, host)
+    flush()
+    expect(tile('m').querySelector('.dumb-dock-face')!.textContent).toBe('M')
+    setCompact(true)
     flush()
     expect(tile('a').querySelector('.dumb-dock-face')!.textContent).toBe('A')
     expect(tile('m').querySelector('.dumb-dock-face')!.textContent).toBe('')

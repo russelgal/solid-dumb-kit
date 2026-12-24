@@ -34,7 +34,7 @@ So does each item:
 
 - `fixed` — never moves or closes and is never pushed aside (Finder in macOS);
 - `closable: false` — no cross, cannot be dragged out;
-- `pinned` — stays in the dock when closed; a labelled tile shrinks to its icon;
+- `pinned` — stays in the dock when closed; with `compactPinned` its tile shrinks to the icon;
 - `open` — the dot under the icon: running. When not set, the dot marks `active`.
 
 **Pinning** is a group with `accepts: true`: dropping an item there calls `onMove` with
@@ -78,6 +78,7 @@ Keep the dock centred: it grows both ways.
 | `tools` | `DumbDockTool[]` | service tiles at the end |
 | `more` | `false \| (hidden) => JSX.Element` | your own overflow button |
 | `size`, `gap`, `zoom` | `number` | 48, 8 and 1.85 (tiles do not grow) |
+| `compactPinned` | `boolean` | a pinned tile shows only its icon |
 | `room` | `number` | space for the dock, px; the window minus margins by default |
 | `still` | `boolean` | no magnification: a menu is open nearby |
 | `animate` | `boolean` | `false` — no motion; follows `prefers-reduced-motion` when not set |

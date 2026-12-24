@@ -31,7 +31,7 @@ export type DumbDockItem = {
   open?: boolean
   /** Не двигается и не закрывается, другие его не сдвигают: Finder в macOS */
   fixed?: boolean
-  /** Закреплён: остаётся в доке и закрытым. Крестика нет, вытащили — открепился; у плашки остаётся один значок */
+  /** Закреплён: остаётся в доке и закрытым. Крестика нет, вытащили — открепился */
   pinned?: boolean
   /** `false` — не закрыть: ни крестика, ни вытаскивания */
   closable?: boolean
@@ -107,6 +107,8 @@ export type DumbDockProps = {
   more?: false | ((hidden: () => DumbDockItem[]) => JSX.Element)
   /** Подпись кнопки «ещё» */
   moreLabel?: string
+  /** Закреплённая плашка — один значок без названия, как вкладка браузера; по умолчанию название остаётся */
+  compactPinned?: boolean
   /** Сторона значка, px; по умолчанию 48 */
   size?: number
   /** Между значками и по краям, px; по умолчанию 8 */
@@ -474,8 +476,8 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
               <span class={[cls('icon'), p.item.icon, { 'scale-80': view() === 'icons' && !!p.item.caption }]} aria-hidden="true" />
             </Show>
             <Show when={view() === 'labels'} fallback={<Show when={p.item.caption}><span class="text-[10px] leading-none font-semibold tabular-nums">{p.item.caption}</span></Show>}>
-              {/* Закреплённая плашка — один значок, как вкладка браузера */}
-              <Show when={!p.item.pinned || !p.item.icon} fallback={p.item.caption}>
+              {/* Без значка сжимать не до чего */}
+              <Show when={!props.compactPinned || !p.item.pinned || !p.item.icon} fallback={p.item.caption}>
                 <span class={cls('name')}>{p.item.label}</span>
               </Show>
             </Show>

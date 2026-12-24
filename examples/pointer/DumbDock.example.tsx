@@ -7,7 +7,7 @@ import { createMemo, createSignal } from 'solid-js'
 import { DumbContextMenu, type ContextMenuApi, type MenuItem } from '@solid-dumb-kit/context-menu'
 import { DumbDock, type DumbDockGroup, type DumbDockItem, type DumbDockMove, type DumbDockView } from '@solid-dumb-kit/dock'
 import { DumbEdgePanel, type EdgeSide } from '@solid-dumb-kit/edge-panel'
-import { Code, Props, Seg } from '../_controls'
+import { Code, Props, Seg, Switch } from '../_controls'
 import { createUrlChoice } from '../_url'
 import SNIP from './DumbDock.snippets'
 
@@ -59,6 +59,7 @@ const PROPS = [
   { name: 'onOpen, onContextMenu', type: '(item, event) => void', about: 'Щелчок и правый щелчок.' },
   { name: 'tools, more', type: 'DumbDockTool[], (hidden) => JSX', about: 'Служебное в конце ряда и своя кнопка «ещё».' },
   { name: 'size, gap, zoom', type: 'number', def: '48, 8, 1.85', about: 'Сторона значка, промежуток и рост под мышью; у плашек рост 1.' },
+  { name: 'compactPinned', type: 'boolean', def: 'false', about: 'Закреплённая плашка — один значок без названия, как вкладка браузера.' },
   { name: 'face', type: '(props) => JSX', about: 'Своя ссылка: Link роутера.' },
   { name: 'classes', type: '{ plate, body, face, … }', about: 'Свои классы вместо оформления кита, по частям.' },
 ]
@@ -70,6 +71,7 @@ export default function DumbDockExample() {
   const [active, setActive] = createSignal('cart')
   const [held, setHeld] = createSignal<string | null>(null)
   const [pinned, setPinned] = createSignal(true)
+  const [compact, setCompact] = createSignal(false)
 
   const item = (id: string, group: GroupId): DumbDockItem => ({
     id,
@@ -130,6 +132,7 @@ export default function DumbDockExample() {
       <div class="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
         <Seg label={<span class="mr-2 text-base font-semibold">Вид</span>} value={view()} options={VIEWS} onChange={setView} />
         <Seg label={<span class="mr-2 text-base font-semibold">Край</span>} value={side()} options={SIDES} onChange={setSide} />
+        <Switch checked={compact()} onChange={(on) => { setCompact(on) }}>закреплённые плашки без названий</Switch>
         <button type="button" class="btn btn-sm" onClick={() => { setState(START) }}>
           Вернуть закрытое
         </button>
@@ -151,6 +154,7 @@ export default function DumbDockExample() {
           side={side()}
           size={view() === 'icons' ? 48 : 36}
           gap={view() === 'icons' ? 8 : 6}
+          compactPinned={compact()}
           active={active()}
           aria-label="Открытые окна"
           onOpen={(i) => open(i.id)}

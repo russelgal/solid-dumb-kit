@@ -95,7 +95,7 @@
     },
     "packages/dock": {
       "name": "@solid-dumb-kit/dock",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "devDependencies": {
         "@solid-dumb-kit/edge-panel": "workspace:*",
         "@solid-dumb-kit/shared": "workspace:*",

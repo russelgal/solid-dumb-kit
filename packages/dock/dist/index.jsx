@@ -876,9 +876,9 @@ function DumbDock(props) {
             </Show>
             <Show when={view() === "labels"} fallback={<Show when={p.item.caption}><span class="text-[10px] leading-none font-semibold tabular-nums">{p.item.caption}</span></Show>}>
               {
-      /* Закреплённая плашка — один значок, как вкладка браузера */
+      /* Без значка сжимать не до чего */
     }
-              <Show when={!p.item.pinned || !p.item.icon} fallback={p.item.caption}>
+              <Show when={!props.compactPinned || !p.item.pinned || !p.item.icon} fallback={p.item.caption}>
                 <span class={cls("name")}>{p.item.label}</span>
               </Show>
             </Show>
