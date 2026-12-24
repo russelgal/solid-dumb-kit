@@ -16,7 +16,7 @@
 // поэтому плавны подход и уход, а не само слежение.
 import { createMemo, createSignal, For, onSettled } from 'solid-js'
 import { refCleanup } from '@solid-dumb-kit/shared'
-import type { EdgePanelApi, EdgeSide } from '@solid-dumb-kit/edge-panel'
+import { createExitPoint, type EdgePanelApi, type EdgeSide } from '@solid-dumb-kit/edge-panel'
 
 const SIZE = 48
 const GAP = 8
@@ -129,7 +129,8 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
     let height = window.innerHeight
     const calm = matchMedia('(prefers-reduced-motion: reduce)')
     let near = false
-    const depthOf = (e: PointerEvent) =>
+    const exit = createExitPoint()
+    const depthOf = (e: { clientX: number; clientY: number }) =>
       ({ top: e.clientY, bottom: height - e.clientY, left: e.clientX, right: width - e.clientX })[props.side]
     // Сила догоняет цель покадрово; место мыши при уходе держим, пока значки не опали
     let now = 0
@@ -157,7 +158,10 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
     }
     const track = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
-      const depth = depthOf(e)
+      const left = e.type === 'pointerleave'
+      if (!left) exit.move(e)
+      const place = left ? exit.leave(e, width, height) : e
+      const depth = depthOf(place)
       if (depth >= DOCK_DEEP) {
         if (near) away()
         return
@@ -171,7 +175,7 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
         })
         seen.observe(list)
       }
-      setMouse(upright() ? e.clientY : e.clientX)
+      setMouse(upright() ? place.clientY : place.clientX)
       setClose(true)
       aim(calm.matches ? 0 : 1)
     }
@@ -182,7 +186,7 @@ export function MacDock(props: { side: EdgeSide; api: EdgePanelApi }) {
     }
     const page = document.documentElement
     page.addEventListener('pointermove', track, { passive: true })
-    // вышла из окна — последнее место в полосе остаётся в силе, как у края экрана в macOS
+    // за окном браузер о мыши молчит: док замирает там, где она вышла
     page.addEventListener('pointerleave', track)
     window.addEventListener('resize', resize)
     return () => {

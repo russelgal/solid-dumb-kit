@@ -49,6 +49,47 @@ const EDGE = 8
 /** столько px в одну сторону — листают; меньше — дрожит палец */
 const SCROLL_STEP = 12
 
+type Point = { clientX: number; clientY: number }
+
+/**
+ * Где мышь вышла из окна. За окном браузер молчит, а в событии выхода при рывке
+ * может прийти место, где она ещё не дошла до края: сотня пикселей за кадр —
+ * обычное дело. Поэтому последний шаг продолжаем по прямой до границы окна.
+ *
+ * Продолжаем не дальше двух таких шагов: мышь могла уйти и в середине окна — на
+ * чужое окно поверх нашего, и к краю её тогда никто не вёл.
+ */
+export function createExitPoint() {
+  let from: Point | undefined
+  let last: Point | undefined
+  const move = (e: Point) => {
+    if (last && last.clientX === e.clientX && last.clientY === e.clientY) return
+    from = last
+    last = { clientX: e.clientX, clientY: e.clientY }
+  }
+  return {
+    /** каждое движение внутри окна */
+    move,
+    /** событие выхода → точка на границе; не дотянуться — место из события */
+    leave(e: Point, width: number, height: number): Point {
+      move(e)
+      const at = { clientX: e.clientX, clientY: e.clientY }
+      const near = Math.min(e.clientX, e.clientY, width - e.clientX, height - e.clientY)
+      const start = from
+      from = last = undefined
+      if (near <= EDGE || !start) return at
+      const dx = e.clientX - start.clientX
+      const dy = e.clientY - start.clientY
+      // через сколько таких же шагов мышь встретит границу
+      const steps = Math.min(
+        dx > 0 ? (width - e.clientX) / dx : dx < 0 ? -e.clientX / dx : Infinity,
+        dy > 0 ? (height - e.clientY) / dy : dy < 0 ? -e.clientY / dy : Infinity,
+      )
+      return steps > 2 ? at : { clientX: e.clientX + dx * steps, clientY: e.clientY + dy * steps }
+    },
+  }
+}
+
 /** Мыши нет — панель ведёт прокрутка */
 const noHover = () => (typeof matchMedia === 'function' ? matchMedia('(hover: none)') : undefined)
 /** С чего панель начинает: без мыши — видимой */
@@ -69,7 +110,8 @@ export function createEdgeWatch(opts: EdgeOptions): EdgeWatch {
   let width = window.innerWidth
   let height = window.innerHeight
 
-  const depthOf = (e: MouseEvent) => {
+  const exit = createExitPoint()
+  const depthOf = (e: Point) => {
     const side = opts.side()
     if (side === 'top') return e.clientY
     if (side === 'left') return e.clientX
@@ -145,7 +187,9 @@ export function createEdgeWatch(opts: EdgeOptions): EdgeWatch {
   const onMouse = (e: MouseEvent) => {
     // после касания браузер досылает мышиные события — к краю никто не вёл
     if (touch?.matches) return
-    depth = depthOf(e)
+    const left = e.type === 'mouseleave'
+    if (!left) exit.move(e)
+    depth = depthOf(left ? exit.leave(e, width, height) : e)
     // с зажатой кнопкой к краю приходят, когда выделяют текст или тащат
     if (shown || e.buttons) return
     if (depth > EDGE) return disarm()

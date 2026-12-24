@@ -79,3 +79,7 @@ shadow doesn't stick out.
 `createEdgeWatch({ side, onChange, … })` returns `attach(el)`, `show()` and
 `destroy()`. It never reads layout: the pointer position comes with the event and the
 window size is taken once and refreshed on `resize`.
+
+`createExitPoint()` tells where the mouse left the window: outside it the browser reports
+nothing, and after a fast move the last known place may be far from the edge. Call
+`move(e)` on every move; `leave(e, width, height)` on `mouseleave` returns the point on the border.

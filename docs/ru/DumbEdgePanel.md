@@ -77,3 +77,7 @@ const [pinned, setPinned] = createSignal(false)
 `createEdgeWatch({ side, onChange, … })` возвращает `attach(el)`, `show()` и
 `destroy()`. Layout он не читает: место мыши приходит в событии, размер окна снят один
 раз и обновляется по `resize`.
+
+`createExitPoint()` — где мышь вышла из окна: за ним браузер о мыши не сообщает, а при
+рывке последнее место бывает далеко от края. `move(e)` на каждое движение,
+`leave(e, width, height)` на `mouseleave` вернёт точку на границе.

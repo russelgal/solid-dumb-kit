@@ -40,6 +40,35 @@ var SHOW_DELAY = 120;
 var HIDE_DELAY = 450;
 var EDGE = 8;
 var SCROLL_STEP = 12;
+function createExitPoint() {
+  let from;
+  let last;
+  const move = (e) => {
+    if (last && last.clientX === e.clientX && last.clientY === e.clientY) return;
+    from = last;
+    last = { clientX: e.clientX, clientY: e.clientY };
+  };
+  return {
+    /** каждое движение внутри окна */
+    move,
+    /** событие выхода → точка на границе; не дотянуться — место из события */
+    leave(e, width, height) {
+      move(e);
+      const at = { clientX: e.clientX, clientY: e.clientY };
+      const near = Math.min(e.clientX, e.clientY, width - e.clientX, height - e.clientY);
+      const start = from;
+      from = last = void 0;
+      if (near <= EDGE || !start) return at;
+      const dx = e.clientX - start.clientX;
+      const dy = e.clientY - start.clientY;
+      const steps = Math.min(
+        dx > 0 ? (width - e.clientX) / dx : dx < 0 ? -e.clientX / dx : Infinity,
+        dy > 0 ? (height - e.clientY) / dy : dy < 0 ? -e.clientY / dy : Infinity
+      );
+      return steps > 2 ? at : { clientX: e.clientX + dx * steps, clientY: e.clientY + dy * steps };
+    }
+  };
+}
 var noHover = () => typeof matchMedia === "function" ? matchMedia("(hover: none)") : void 0;
 var startsShown = () => !!noHover()?.matches;
 function createEdgeWatch(opts) {
@@ -53,6 +82,7 @@ function createEdgeWatch(opts) {
   let tabbed = false;
   let width = window.innerWidth;
   let height = window.innerHeight;
+  const exit = createExitPoint();
   const depthOf = (e) => {
     const side = opts.side();
     if (side === "top") return e.clientY;
@@ -116,7 +146,9 @@ function createEdgeWatch(opts) {
   const onHover = () => show();
   const onMouse = (e) => {
     if (touch?.matches) return;
-    depth = depthOf(e);
+    const left = e.type === "mouseleave";
+    if (!left) exit.move(e);
+    depth = depthOf(left ? exit.leave(e, width, height) : e);
     if (shown || e.buttons) return;
     if (depth > EDGE) return disarm();
     arming ??= setTimeout(show, opts.showDelay?.() ?? SHOW_DELAY);
@@ -242,5 +274,6 @@ function DumbEdgePanel(props) {
 }
 export {
   DumbEdgePanel,
-  createEdgeWatch
+  createEdgeWatch,
+  createExitPoint
 };

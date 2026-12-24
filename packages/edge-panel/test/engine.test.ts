@@ -1,6 +1,6 @@
 // Движок автоскрытия — вне реактивного контекста: ни корня, ни Solid.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createEdgeWatch, type EdgeOptions, type EdgeSide, type EdgeWatch } from '../src/edgeCore'
+import { createEdgeWatch, createExitPoint, type EdgeOptions, type EdgeSide, type EdgeWatch } from '../src/edgeCore'
 
 let watch: EdgeWatch | undefined
 let shown: boolean | undefined
@@ -63,6 +63,29 @@ describe('мышь', () => {
     mouse(300, H() + 20, 'mouseleave', 1)
     vi.advanceTimersByTime(1000)
     expect(shown).toBeUndefined()
+  })
+
+  it('рывок: событие выхода не дошло до края — достраиваем путь; ушла на окно поверх нашего — нет', () => {
+    start()
+    mouse(300, H() - 400)
+    mouse(300, H() - 220)
+    mouse(300, H() - 100, 'mouseleave')
+    vi.advanceTimersByTime(200)
+    expect(shown).toBe(true)
+    watch!.destroy()
+    start()
+    mouse(300, H() - 310)
+    mouse(300, H() - 305)
+    mouse(300, H() - 300, 'mouseleave')
+    vi.advanceTimersByTime(1000)
+    expect(shown).toBeUndefined()
+  })
+
+  it('место выхода — на прямой последнего шага', () => {
+    const exit = createExitPoint()
+    exit.move({ clientX: 100, clientY: 300 })
+    exit.move({ clientX: 150, clientY: 400 })
+    expect(exit.leave({ clientX: 200, clientY: 500 }, 1000, 600)).toEqual({ clientX: 250, clientY: 600 })
   })
 
   it('пока занята, не прячется', () => {
