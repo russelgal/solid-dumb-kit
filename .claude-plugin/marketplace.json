@@ -1,0 +1,14 @@
+{
+  "name": "solid-dumb-kit",
+  "description": "Скиллы solid-dumb-kit для Claude Code",
+  "owner": {
+    "name": "russelgal"
+  },
+  "plugins": [
+    {
+      "name": "solid-dumb-kit",
+      "source": "./",
+      "description": "Скиллы solid-dumb-kit: справочник компонентов кита и работа с SolidJS 2"
+    }
+  ]
+}

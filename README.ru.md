@@ -34,7 +34,7 @@
 
 **🤖 Агентам:** [MCP-сервер кита](mcp/README.ru.md) — пакеты, пропсы, примеры и правила репы без вычитывания исходников; зависимостей нет. Работает по stdio (рядом с рабочей копией) и по HTTP: `claude mcp add --transport http solid-dumb-kit https://solid-dumb-kit.vercel.app/mcp` — одним адресом, без клона.
 
-**🧠 Скиллы Claude Code:** [`skills/`](skills) — `solid-dumb-kit` (компоненты, пропсы и примеры командой, без MCP) и `solid-2` (Solid 2 по шпаргалке из самого пакета). Подключить из клона репы: `ln -s "$PWD"/skills/* ~/.claude/skills/`.
+**🧠 Скиллы Claude Code:** [`skills/`](skills) — `solid-dumb-kit` (компоненты, пропсы и примеры командой, без MCP) и `solid-2` (Solid 2 по шпаргалке из самого пакета). Подключить в Claude Code: `/plugin install solid-dumb-kit --marketplace russelgal/solid-dumb-kit`; кто правит сам кит — ссылкой из клона: `ln -s "$PWD"/skills/* ~/.claude/skills/`.
 
 **🧭 Разборы:** [Что выяснилось на практике](docs/ru/Findings.md) — проверенные утверждения с тем, как именно проверялось · [Сквозной DnD](docs/ru/GlobalDnd.md) — как перетаскивать между разнородными штуками (предложение, не реализовано)
 

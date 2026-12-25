@@ -8,18 +8,18 @@ description: Свой кит компонентов @solid-dumb-kit/* для Sol
 Ответы берутся прямо из исходников кита. Пропсы и имена не угадывать, а спросить (`kit.mjs` лежит рядом с этим файлом):
 
 ```bash
-K=~/.claude/skills/solid-dumb-kit/kit.mjs
-node $K list_packages                       # есть ли готовое
-node $K package_api table                   # что пакет экспортирует
-node $K component_props DumbTable           # пропсы с пояснениями, ~4 тыс. символов — обычно хватает
-node $K docs page=DumbTable                 # страница документации; без page — список
-node $K example DumbTable | sed -n 1,80p    # рабочий пример, бывает до 20 тыс. символов
-node $K search 'popover' | head -30         # по исходникам, докам и примерам
+K="${CLAUDE_SKILL_DIR}/kit.mjs"
+node "$K" list_packages                       # есть ли готовое
+node "$K" package_api table                   # что пакет экспортирует
+node "$K" component_props DumbTable           # пропсы с пояснениями, ~4 тыс. символов — обычно хватает
+node "$K" docs page=DumbTable                 # страница документации; без page — список
+node "$K" example DumbTable | sed -n 1,80p    # рабочий пример, бывает до 20 тыс. символов
+node "$K" search 'popover' | head -30         # по исходникам, докам и примерам
 ```
 
 Порядок: `list_packages` → `component_props` → пример, если непонятно. Длинное резать `head`/`sed`.
 
 - Подключил пакет — добавь его `dist` в `@source` Tailwind, иначе вид молча разъедется.
 - Версия в проекте может быть старше исходников: проп есть в справке, но не работает — сверить `node_modules/@solid-dumb-kit/<пакет>/package.json`.
-- `node $K rules` — 30 тыс. символов, правила **разработки самого кита**. Читать, только когда правишь кит.
+- `node "$K" rules` — 30 тыс. символов, правила **разработки самого кита**. Читать, только когда правишь кит.
 - Общие правила Solid 2 — скилл `solid-2`.

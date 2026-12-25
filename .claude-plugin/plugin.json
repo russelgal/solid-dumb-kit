@@ -1,0 +1,9 @@
+{
+  "name": "solid-dumb-kit",
+  "description": "Скиллы solid-dumb-kit: справочник компонентов кита и работа с SolidJS 2",
+  "author": {
+    "name": "russelgal"
+  },
+  "repository": "https://github.com/russelgal/solid-dumb-kit",
+  "license": "MIT"
+}
