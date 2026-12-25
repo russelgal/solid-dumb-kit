@@ -34,6 +34,8 @@ Version `0.x` targets **SolidJS 2** (`peerDependencies: solid-js >=2.0.0-rc.0`, 
 
 **🤖 For agents:** [the kit's MCP server](mcp/README.md) — packages, props, examples and the repo's rules without reading the sources; zero dependencies. Speaks stdio (next to a working copy) and HTTP: `claude mcp add --transport http solid-dumb-kit https://solid-dumb-kit.vercel.app/mcp` — one URL, no clone.
 
+**🧠 Claude Code skills:** [`skills/`](skills) — `solid-dumb-kit` (components, props and examples from a command, no MCP needed) and `solid-2` (Solid 2 by the cheatsheet shipped in the package). Written in Russian. Install from a clone: `ln -s "$PWD"/skills/* ~/.claude/skills/`.
+
 **🧭 Write-ups:** [What turned out to be true](docs/Findings.md) — verified claims, with how they were verified · [Global DnD](docs/GlobalDnd.md) — dragging between unlike things (a proposal, not implemented)
 
 ## Install
