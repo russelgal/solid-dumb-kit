@@ -1,0 +1,9 @@
+{
+  "description": "Solid 2: правка компонентов только после шпаргалки, остатки Solid 1 — сразу после правки и в конце хода",
+  "hooks": {
+    "SessionStart": [{ "matcher": "compact|clear", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/solid-2/hook.mjs\"", "timeout": 5 }] }],
+    "PreToolUse": [{ "matcher": "Edit|Write|Bash", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/solid-2/hook.mjs\"", "timeout": 5 }] }],
+    "PostToolUse": [{ "matcher": "Edit|Write|Bash|Read", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/solid-2/hook.mjs\"", "timeout": 5 }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/solid-2/hook.mjs\"", "timeout": 10 }] }]
+  }
+}
