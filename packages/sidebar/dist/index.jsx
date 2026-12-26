@@ -780,6 +780,10 @@ var STYLES = `
   }
   /* \u041A\u043D\u043E\u043F\u043A\u0430 \u043D\u0435 \u0443\u0436\u0435 \u0441\u0442\u0440\u043E\u043A\u0438 \u0440\u0435\u0439\u043A\u0438: \u0441\u0432\u043E\u0451 \u0441\u043E\u0434\u0435\u0440\u0436\u0438\u043C\u043E\u0435 \u0440\u044F\u0434\u043E\u043C \u0441 \u043D\u0435\u0439 \u0443\u0445\u043E\u0434\u0438\u0442 \u043F\u043E\u0434 \u043A\u0440\u0430\u0439, \u0430 \u043D\u0435 \u0436\u043C\u0451\u0442 \u0437\u043D\u0430\u0447\u043E\u043A */
   .dumb-side-top > .dumb-side-row { flex: 1 1 0; width: auto; min-width: 2.5rem }
+  /* \u0417\u043D\u0430\u043A \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u044F: \u0437\u0430\u043D\u0438\u043C\u0430\u0435\u0442 \u0441\u0442\u0440\u043E\u043A\u0443, \u043A\u043D\u043E\u043F\u043A\u0430 \u0441\u0432\u043E\u0440\u0430\u0447\u0438\u0432\u0430\u043D\u0438\u044F \u043F\u0440\u0438 \u043D\u0451\u043C \u2014 \u0437\u043D\u0430\u0447\u043E\u043A \u0441\u043F\u0440\u0430\u0432\u0430, \u0432 \u0440\u0435\u0439\u043A\u0435 \u043D\u0435 \u043D\u0430\u0436\u0438\u043C\u0430\u0435\u0442\u0441\u044F */
+  .dumb-side-brand { flex: 1 1 0; min-width: 0 }
+  .dumb-side-top > .dumb-side-row.dumb-side-toggle { flex: none; width: 2.25rem; min-width: 0; justify-content: center; padding: 0 }
+  .dumb-side[data-rail] .dumb-side-toggle { pointer-events: none }
   .dumb-side-extra { flex: none }
   .dumb-side[data-rail] .dumb-side-extra { pointer-events: none }
 
@@ -955,6 +959,8 @@ function DumbSidebar(props) {
   const rail = () => props.rail === true;
   const peek = () => rail() && (hovered() || keyboardInside());
   const top = createMemo(() => props.top);
+  const brand = createMemo(() => props.brand);
+  const toggleTitle = () => rail() ? props.labels?.pinTitle ?? "\u0417\u0430\u043A\u0440\u0435\u043F\u0438\u0442\u044C \u043C\u0435\u043D\u044E \u0440\u0430\u0437\u0432\u0451\u0440\u043D\u0443\u0442\u044B\u043C" : props.labels?.collapseTitle ?? "\u0421\u0432\u0435\u0440\u043D\u0443\u0442\u044C \u043C\u0435\u043D\u044E \u0434\u043E \u0437\u043D\u0430\u0447\u043A\u043E\u0432";
   const bottom = createMemo(() => props.bottom);
   let hoverTimer;
   let nav;
@@ -995,14 +1001,33 @@ function DumbSidebar(props) {
         if (!e.currentTarget.contains(e.relatedTarget)) setKeyboardInside(false);
       }}
     >
-        <Show when={props.onRail || top()}>
+        <Show when={props.onRail || top() || brand()}>
           <div class="dumb-side-top">
-            <Show when={props.onRail}>
+            <Show when={brand()}>
+              <div class="dumb-side-brand">{brand()}</div>
+              <Show when={props.onRail}>
+                <button
+      type="button"
+      class={[DUMB_SIDE_ROW, "dumb-side-toggle", DUMB_SIDE_FADE]}
+      aria-expanded={rail() ? "false" : "true"}
+      aria-label={toggleTitle()}
+      title={toggleTitle()}
+      onClick={toggle}
+    >
+                  <span class="dumb-side-icon">
+                    <Show when={props.toggleIcon} fallback={<Glyph path="M4 6h16M4 12h16M4 18h16" />}>
+                      <span class={props.toggleIcon} aria-hidden="true" />
+                    </Show>
+                  </span>
+                </button>
+              </Show>
+            </Show>
+            <Show when={props.onRail && !brand()}>
               <button
       type="button"
       class={DUMB_SIDE_ROW}
       aria-expanded={rail() ? "false" : "true"}
-      title={rail() ? props.labels?.pinTitle ?? "\u0417\u0430\u043A\u0440\u0435\u043F\u0438\u0442\u044C \u043C\u0435\u043D\u044E \u0440\u0430\u0437\u0432\u0451\u0440\u043D\u0443\u0442\u044B\u043C" : props.labels?.collapseTitle ?? "\u0421\u0432\u0435\u0440\u043D\u0443\u0442\u044C \u043C\u0435\u043D\u044E \u0434\u043E \u0437\u043D\u0430\u0447\u043A\u043E\u0432"}
+      title={toggleTitle()}
       onClick={toggle}
     >
                 <DumbSidebarFace

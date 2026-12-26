@@ -1,4 +1,4 @@
-import { delegateEvents, createComponent, ref, insert, effect, setAttribute, memo, className, style, template } from '@solidjs/web';
+import { delegateEvents, createComponent, ref, insert, effect, setAttribute, className, memo, style, template } from '@solidjs/web';
 import { For, untrack, createSignal, createMemo, onSettled, Show, onCleanup } from 'solid-js';
 
 // src/DumbSidebar.tsx
@@ -788,6 +788,10 @@ var STYLES = `
   }
   /* \u041A\u043D\u043E\u043F\u043A\u0430 \u043D\u0435 \u0443\u0436\u0435 \u0441\u0442\u0440\u043E\u043A\u0438 \u0440\u0435\u0439\u043A\u0438: \u0441\u0432\u043E\u0451 \u0441\u043E\u0434\u0435\u0440\u0436\u0438\u043C\u043E\u0435 \u0440\u044F\u0434\u043E\u043C \u0441 \u043D\u0435\u0439 \u0443\u0445\u043E\u0434\u0438\u0442 \u043F\u043E\u0434 \u043A\u0440\u0430\u0439, \u0430 \u043D\u0435 \u0436\u043C\u0451\u0442 \u0437\u043D\u0430\u0447\u043E\u043A */
   .dumb-side-top > .dumb-side-row { flex: 1 1 0; width: auto; min-width: 2.5rem }
+  /* \u0417\u043D\u0430\u043A \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u044F: \u0437\u0430\u043D\u0438\u043C\u0430\u0435\u0442 \u0441\u0442\u0440\u043E\u043A\u0443, \u043A\u043D\u043E\u043F\u043A\u0430 \u0441\u0432\u043E\u0440\u0430\u0447\u0438\u0432\u0430\u043D\u0438\u044F \u043F\u0440\u0438 \u043D\u0451\u043C \u2014 \u0437\u043D\u0430\u0447\u043E\u043A \u0441\u043F\u0440\u0430\u0432\u0430, \u0432 \u0440\u0435\u0439\u043A\u0435 \u043D\u0435 \u043D\u0430\u0436\u0438\u043C\u0430\u0435\u0442\u0441\u044F */
+  .dumb-side-brand { flex: 1 1 0; min-width: 0 }
+  .dumb-side-top > .dumb-side-row.dumb-side-toggle { flex: none; width: 2.25rem; min-width: 0; justify-content: center; padding: 0 }
+  .dumb-side[data-rail] .dumb-side-toggle { pointer-events: none }
   .dumb-side-extra { flex: none }
   .dumb-side[data-rail] .dumb-side-extra { pointer-events: none }
 
@@ -953,17 +957,19 @@ var STYLES = `
 `;
 
 // src/DumbSidebar.tsx
-var _tmpl$2 = /* @__PURE__ */ template(`<button type=button class=dumb-side-row>`);
-var _tmpl$22 = /* @__PURE__ */ template(`<div>`);
-var _tmpl$3 = /* @__PURE__ */ template(`<div class=dumb-side-top><!><!>`);
-var _tmpl$4 = /* @__PURE__ */ template(`<div class=dumb-side-bottom>`);
-var _tmpl$5 = /* @__PURE__ */ template(`<div><aside class=dumb-side-plate><nav class=dumb-side-scroll><ul class=dumb-side-list></ul></nav><!>`);
-var _tmpl$6 = /* @__PURE__ */ template(`<span aria-hidden=true>`);
-var _tmpl$7 = /* @__PURE__ */ template(`<span class=dumb-side-badge>`);
-var _tmpl$8 = /* @__PURE__ */ template(`<span class=dumb-side-icon><!><!>`);
-var _tmpl$9 = /* @__PURE__ */ template(`<span class=dumb-side-label>`);
-var _tmpl$0 = /* @__PURE__ */ template(`<div class=dumb-side-group><button type=button><!><!></button><div class=dumb-side-panel><ul>`);
-var _tmpl$1 = /* @__PURE__ */ template(`<svg viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path>`);
+var _tmpl$2 = /* @__PURE__ */ template(`<div class=dumb-side-brand>`);
+var _tmpl$22 = /* @__PURE__ */ template(`<span aria-hidden=true>`);
+var _tmpl$3 = /* @__PURE__ */ template(`<button type=button><span class=dumb-side-icon>`);
+var _tmpl$4 = /* @__PURE__ */ template(`<button type=button class=dumb-side-row>`);
+var _tmpl$5 = /* @__PURE__ */ template(`<div>`);
+var _tmpl$6 = /* @__PURE__ */ template(`<div class=dumb-side-top><!><!><!>`);
+var _tmpl$7 = /* @__PURE__ */ template(`<div class=dumb-side-bottom>`);
+var _tmpl$8 = /* @__PURE__ */ template(`<div><aside class=dumb-side-plate><nav class=dumb-side-scroll><ul class=dumb-side-list></ul></nav><!>`);
+var _tmpl$9 = /* @__PURE__ */ template(`<span class=dumb-side-badge>`);
+var _tmpl$0 = /* @__PURE__ */ template(`<span class=dumb-side-icon><!><!>`);
+var _tmpl$1 = /* @__PURE__ */ template(`<span class=dumb-side-label>`);
+var _tmpl$10 = /* @__PURE__ */ template(`<div class=dumb-side-group><button type=button><!><!></button><div class=dumb-side-panel><ul>`);
+var _tmpl$11 = /* @__PURE__ */ template(`<svg viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path>`);
 var HOVER_DELAY_MS = 120;
 var DUMB_SIDE_ROW = "dumb-side-row";
 var DUMB_SIDE_FADE = "dumb-side-fade";
@@ -974,6 +980,8 @@ function DumbSidebar(props) {
   const rail = () => props.rail === true;
   const peek = () => rail() && (hovered() || keyboardInside());
   const top = createMemo(() => props.top);
+  const brand = createMemo(() => props.brand);
+  const toggleTitle = () => rail() ? props.labels?.pinTitle ?? "\u0417\u0430\u043A\u0440\u0435\u043F\u0438\u0442\u044C \u043C\u0435\u043D\u044E \u0440\u0430\u0437\u0432\u0451\u0440\u043D\u0443\u0442\u044B\u043C" : props.labels?.collapseTitle ?? "\u0421\u0432\u0435\u0440\u043D\u0443\u0442\u044C \u043C\u0435\u043D\u044E \u0434\u043E \u0437\u043D\u0430\u0447\u043A\u043E\u0432";
   const bottom = createMemo(() => props.bottom);
   let hoverTimer;
   let nav;
@@ -989,7 +997,7 @@ function DumbSidebar(props) {
     setKeyboardInside(false);
     props.onRail?.(!rail());
   };
-  var _el$ = _tmpl$5(), _el$2 = _el$.firstChild, _el$8 = _el$2.firstChild, _el$9 = _el$8.firstChild, _el$1 = _el$8.nextSibling;
+  var _el$ = _tmpl$8(), _el$2 = _el$.firstChild, _el$11 = _el$2.firstChild, _el$12 = _el$11.firstChild, _el$14 = _el$11.nextSibling;
   _el$.addEventListener("mouseleave", () => {
     clearTimeout(hoverTimer);
     setHovered(false);
@@ -1007,18 +1015,70 @@ function DumbSidebar(props) {
   };
   insert(_el$2, createComponent(Show, {
     get when() {
-      return props.onRail || top();
+      return props.onRail || top() || brand();
     },
     get children() {
-      var _el$3 = _tmpl$3(), _el$6 = _el$3.firstChild, _el$7 = _el$6.nextSibling;
+      var _el$3 = _tmpl$6(), _el$0 = _el$3.firstChild, _el$1 = _el$0.nextSibling, _el$10 = _el$1.nextSibling;
       insert(_el$3, createComponent(Show, {
         get when() {
-          return props.onRail;
+          return brand();
         },
         get children() {
-          var _el$4 = _tmpl$2();
-          _el$4.$$click = toggle;
-          insert(_el$4, createComponent(DumbSidebarFace, {
+          return [(() => {
+            var _el$4 = _tmpl$2();
+            insert(_el$4, brand);
+            return _el$4;
+          })(), createComponent(Show, {
+            get when() {
+              return props.onRail;
+            },
+            get children() {
+              var _el$5 = _tmpl$3(), _el$6 = _el$5.firstChild;
+              _el$5.$$click = toggle;
+              className(_el$5, [DUMB_SIDE_ROW, "dumb-side-toggle", DUMB_SIDE_FADE]);
+              insert(_el$6, createComponent(Show, {
+                get when() {
+                  return props.toggleIcon;
+                },
+                get fallback() {
+                  return createComponent(Glyph, {
+                    path: "M4 6h16M4 12h16M4 18h16"
+                  });
+                },
+                get children() {
+                  var _el$7 = _tmpl$22();
+                  effect(() => props.toggleIcon, (_v$, _$p) => {
+                    className(_el$7, _v$, _$p);
+                  });
+                  return _el$7;
+                }
+              }));
+              effect(() => ({
+                e: rail() ? "false" : "true",
+                t: toggleTitle(),
+                a: toggleTitle()
+              }), ({
+                e,
+                t,
+                a
+              }, _p$) => {
+                e !== _p$?.e && setAttribute(_el$5, "aria-expanded", e);
+                t !== _p$?.t && setAttribute(_el$5, "aria-label", t);
+                a !== _p$?.a && setAttribute(_el$5, "title", a);
+              });
+              return _el$5;
+            }
+          })];
+        }
+      }), _el$0);
+      insert(_el$3, createComponent(Show, {
+        get when() {
+          return memo(() => !!props.onRail)() ? !brand() : props.onRail;
+        },
+        get children() {
+          var _el$8 = _tmpl$4();
+          _el$8.$$click = toggle;
+          insert(_el$8, createComponent(DumbSidebarFace, {
             get icon() {
               return props.toggleIcon ?? createComponent(Glyph, {
                 path: "M4 6h16M4 12h16M4 18h16"
@@ -1030,45 +1090,45 @@ function DumbSidebar(props) {
           }));
           effect(() => ({
             e: rail() ? "false" : "true",
-            t: rail() ? props.labels?.pinTitle ?? "\u0417\u0430\u043A\u0440\u0435\u043F\u0438\u0442\u044C \u043C\u0435\u043D\u044E \u0440\u0430\u0437\u0432\u0451\u0440\u043D\u0443\u0442\u044B\u043C" : props.labels?.collapseTitle ?? "\u0421\u0432\u0435\u0440\u043D\u0443\u0442\u044C \u043C\u0435\u043D\u044E \u0434\u043E \u0437\u043D\u0430\u0447\u043A\u043E\u0432"
+            t: toggleTitle()
           }), ({
             e,
             t
           }, _p$) => {
-            e !== _p$?.e && setAttribute(_el$4, "aria-expanded", e);
-            t !== _p$?.t && setAttribute(_el$4, "title", t);
+            e !== _p$?.e && setAttribute(_el$8, "aria-expanded", e);
+            t !== _p$?.t && setAttribute(_el$8, "title", t);
           });
-          return _el$4;
+          return _el$8;
         }
-      }), _el$6);
+      }), _el$1);
       insert(_el$3, createComponent(Show, {
         get when() {
           return top();
         },
         get children() {
-          var _el$5 = _tmpl$22();
-          className(_el$5, ["dumb-side-extra", DUMB_SIDE_FADE]);
-          insert(_el$5, top);
-          return _el$5;
+          var _el$9 = _tmpl$5();
+          className(_el$9, ["dumb-side-extra", DUMB_SIDE_FADE]);
+          insert(_el$9, top);
+          return _el$9;
         }
-      }), _el$7);
+      }), _el$10);
       return _el$3;
     }
-  }), _el$8);
+  }), _el$11);
   ref(() => [(el) => {
     nav = el;
-  }, swallowDropClick], _el$8);
-  insert(_el$9, () => props.children);
+  }, swallowDropClick], _el$11);
+  insert(_el$12, () => props.children);
   insert(_el$2, createComponent(Show, {
     get when() {
       return bottom();
     },
     get children() {
-      var _el$0 = _tmpl$4();
-      insert(_el$0, bottom);
-      return _el$0;
+      var _el$13 = _tmpl$7();
+      insert(_el$13, bottom);
+      return _el$13;
     }
-  }), _el$1);
+  }), _el$14);
   effect(() => ({
     e: ["dumb-side", props.class],
     t: props.style,
@@ -1089,7 +1149,7 @@ function DumbSidebar(props) {
     a !== _p$?.a && setAttribute(_el$, "data-rail", a);
     o !== _p$?.o && setAttribute(_el$, "data-peek", o);
     i !== _p$?.i && setAttribute(_el$, "data-glass", i);
-    n !== _p$?.n && setAttribute(_el$8, "aria-label", n);
+    n !== _p$?.n && setAttribute(_el$11, "aria-label", n);
   });
   return _el$;
 }
@@ -1097,8 +1157,8 @@ function DumbSidebarFace(props) {
   const icon = createMemo(() => props.icon);
   const badge = () => typeof props.badge === "number" && props.badge > 99 ? "99+" : props.badge;
   return [(() => {
-    var _el$10 = _tmpl$8(), _el$13 = _el$10.firstChild, _el$14 = _el$13.nextSibling;
-    insert(_el$10, createComponent(Show, {
+    var _el$15 = _tmpl$0(), _el$18 = _el$15.firstChild, _el$19 = _el$18.nextSibling;
+    insert(_el$15, createComponent(Show, {
       get when() {
         return typeof icon() === "string";
       },
@@ -1106,36 +1166,36 @@ function DumbSidebarFace(props) {
         return icon();
       },
       get children() {
-        var _el$11 = _tmpl$6();
+        var _el$16 = _tmpl$22();
         effect(() => icon(), (_v$, _$p) => {
-          className(_el$11, _v$, _$p);
+          className(_el$16, _v$, _$p);
         });
-        return _el$11;
+        return _el$16;
       }
-    }), _el$13);
-    insert(_el$10, createComponent(Show, {
+    }), _el$18);
+    insert(_el$15, createComponent(Show, {
       get when() {
         return badge();
       },
       get children() {
-        var _el$12 = _tmpl$7();
-        insert(_el$12, badge);
-        return _el$12;
+        var _el$17 = _tmpl$9();
+        insert(_el$17, badge);
+        return _el$17;
       }
-    }), _el$14);
-    return _el$10;
-  })(), (() => {
-    var _el$15 = _tmpl$9();
-    insert(_el$15, () => props.label);
+    }), _el$19);
     return _el$15;
+  })(), (() => {
+    var _el$20 = _tmpl$1();
+    insert(_el$20, () => props.label);
+    return _el$20;
   })()];
 }
 function DumbSidebarGroup(props) {
-  var _el$16 = _tmpl$0(), _el$17 = _el$16.firstChild, _el$19 = _el$17.firstChild, _el$20 = _el$19.nextSibling, _el$21 = _el$17.nextSibling, _el$22 = _el$21.firstChild;
-  _el$17.$$pointerdown = (e) => props.onPress?.(e);
-  _el$17.$$click = () => props.onToggle?.(!props.open);
-  className(_el$17, [DUMB_SIDE_ROW, "dumb-side-head"]);
-  insert(_el$17, createComponent(DumbSidebarFace, {
+  var _el$21 = _tmpl$10(), _el$22 = _el$21.firstChild, _el$24 = _el$22.firstChild, _el$25 = _el$24.nextSibling, _el$26 = _el$22.nextSibling, _el$27 = _el$26.firstChild;
+  _el$22.$$pointerdown = (e) => props.onPress?.(e);
+  _el$22.$$click = () => props.onToggle?.(!props.open);
+  className(_el$22, [DUMB_SIDE_ROW, "dumb-side-head"]);
+  insert(_el$22, createComponent(DumbSidebarFace, {
     get icon() {
       return props.icon;
     },
@@ -1145,8 +1205,8 @@ function DumbSidebarGroup(props) {
     get badge() {
       return props.badge;
     }
-  }), _el$19);
-  insert(_el$17, createComponent(Show, {
+  }), _el$24);
+  insert(_el$22, createComponent(Show, {
     get when() {
       return props.chevronIcon;
     },
@@ -1157,14 +1217,14 @@ function DumbSidebarGroup(props) {
       });
     },
     get children() {
-      var _el$18 = _tmpl$6();
+      var _el$23 = _tmpl$22();
       effect(() => ["dumb-side-chevron", props.chevronIcon], (_v$, _$p) => {
-        className(_el$18, _v$, _$p);
+        className(_el$23, _v$, _$p);
       });
-      return _el$18;
+      return _el$23;
     }
-  }), _el$20);
-  insert(_el$22, () => props.children);
+  }), _el$25);
+  insert(_el$27, () => props.children);
   effect(() => ({
     e: props.open ? "" : void 0,
     t: props.active ? "" : void 0,
@@ -1176,15 +1236,15 @@ function DumbSidebarGroup(props) {
     a,
     o
   }, _p$) => {
-    e !== _p$?.e && setAttribute(_el$16, "data-open", e);
-    t !== _p$?.t && setAttribute(_el$16, "data-active", t);
-    a !== _p$?.a && setAttribute(_el$17, "aria-expanded", a);
-    o !== _p$?.o && setAttribute(_el$17, "title", o);
+    e !== _p$?.e && setAttribute(_el$21, "data-open", e);
+    t !== _p$?.t && setAttribute(_el$21, "data-active", t);
+    a !== _p$?.a && setAttribute(_el$22, "aria-expanded", a);
+    o !== _p$?.o && setAttribute(_el$22, "title", o);
   });
-  return _el$16;
+  return _el$21;
 }
 function Glyph(props) {
-  var _el$23 = _tmpl$1(), _el$24 = _el$23.firstChild;
+  var _el$28 = _tmpl$11(), _el$29 = _el$28.firstChild;
   effect(() => ({
     e: props.class,
     t: props.path
@@ -1192,10 +1252,10 @@ function Glyph(props) {
     e,
     t
   }, _p$) => {
-    className(_el$23, e, _p$?.e);
-    t !== _p$?.t && setAttribute(_el$24, "d", t);
+    className(_el$28, e, _p$?.e);
+    t !== _p$?.t && setAttribute(_el$29, "d", t);
   });
-  return _el$23;
+  return _el$28;
 }
 delegateEvents(["focusin", "focusout", "click", "pointerdown"]);
 

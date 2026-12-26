@@ -165,6 +165,10 @@ export const STYLES = `
   }
   /* Кнопка не уже строки рейки: своё содержимое рядом с ней уходит под край, а не жмёт значок */
   .dumb-side-top > .dumb-side-row { flex: 1 1 0; width: auto; min-width: 2.5rem }
+  /* Знак приложения: занимает строку, кнопка сворачивания при нём — значок справа, в рейке не нажимается */
+  .dumb-side-brand { flex: 1 1 0; min-width: 0 }
+  .dumb-side-top > .dumb-side-row.dumb-side-toggle { flex: none; width: 2.25rem; min-width: 0; justify-content: center; padding: 0 }
+  .dumb-side[data-rail] .dumb-side-toggle { pointer-events: none }
   .dumb-side-extra { flex: none }
   .dumb-side[data-rail] .dumb-side-extra { pointer-events: none }
 

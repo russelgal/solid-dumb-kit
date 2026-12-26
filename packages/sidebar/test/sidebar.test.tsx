@@ -148,6 +148,18 @@ describe('DumbSidebar', () => {
     expect(state()).toEqual(WIDE)
   })
 
+  it('знак приложения: стоит первым, кнопка сворачивания — значком с подписью для читалки', () => {
+    const onRail = vi.fn()
+    mount({ rail: false, onRail, brand: <a href="/">Знак</a> })
+    expect(one('.dumb-side-top').firstElementChild?.className).toBe('dumb-side-brand')
+    const button = one<HTMLButtonElement>('.dumb-side-top button.dumb-side-toggle')
+    expect(button.getAttribute('aria-label')).toBe('Свернуть меню до значков')
+    expect(button.querySelector('.dumb-side-label')).toBeNull()
+    button.click()
+    flush()
+    expect(onRail).toHaveBeenCalledWith(true)
+  })
+
   it('верх, низ, стекло и название — по пропсам; без onRail и top верхней строки нет', () => {
     mount({ onRail: undefined, label: 'Меню', class: 'mine', style: { '--dumb-side-wide': '18rem' } })
     expect(one('.dumb-side-top')).toBeNull()

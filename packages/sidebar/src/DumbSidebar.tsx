@@ -45,6 +45,11 @@ export type DumbSidebarProps = {
   toggleIcon?: string
   /** «жидкое стекло» вместо плотной пластины; светлое или тёмное — по `color-scheme` темы */
   glass?: boolean
+  /**
+   * знак приложения в начале верхней строки — обычно ссылка на главную. С ним кнопка сворачивания становится значком
+   * справа и в рейке гаснет: в рейке виден один знак, раскрытое меню кнопку возвращает
+   */
+  brand?: JSX.Element
   /** своё в верхней строке, справа от кнопки; в рейке гаснет */
   top?: JSX.Element
   /** блок, прижатый к низу */
@@ -63,6 +68,11 @@ export function DumbSidebar(props: DumbSidebarProps): JSX.Element {
   const rail = () => props.rail === true
   const peek = () => rail() && (hovered() || keyboardInside())
   const top = createMemo(() => props.top)
+  const brand = createMemo(() => props.brand)
+  const toggleTitle = () =>
+    rail()
+      ? (props.labels?.pinTitle ?? 'Закрепить меню развёрнутым')
+      : (props.labels?.collapseTitle ?? 'Свернуть меню до значков')
   const bottom = createMemo(() => props.bottom)
   let hoverTimer: ReturnType<typeof setTimeout> | undefined
   let nav: HTMLElement | undefined
@@ -108,18 +118,33 @@ export function DumbSidebar(props: DumbSidebarProps): JSX.Element {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setKeyboardInside(false)
         }}
       >
-        <Show when={props.onRail || top()}>
+        <Show when={props.onRail || top() || brand()}>
           <div class="dumb-side-top">
-            <Show when={props.onRail}>
+            <Show when={brand()}>
+              <div class="dumb-side-brand">{brand()}</div>
+              <Show when={props.onRail}>
+                <button
+                  type="button"
+                  class={[DUMB_SIDE_ROW, 'dumb-side-toggle', DUMB_SIDE_FADE]}
+                  aria-expanded={rail() ? 'false' : 'true'}
+                  aria-label={toggleTitle()}
+                  title={toggleTitle()}
+                  onClick={toggle}
+                >
+                  <span class="dumb-side-icon">
+                    <Show when={props.toggleIcon} fallback={<Glyph path="M4 6h16M4 12h16M4 18h16" />}>
+                      <span class={props.toggleIcon} aria-hidden="true" />
+                    </Show>
+                  </span>
+                </button>
+              </Show>
+            </Show>
+            <Show when={props.onRail && !brand()}>
               <button
                 type="button"
                 class={DUMB_SIDE_ROW}
                 aria-expanded={rail() ? 'false' : 'true'}
-                title={
-                  rail()
-                    ? (props.labels?.pinTitle ?? 'Закрепить меню развёрнутым')
-                    : (props.labels?.collapseTitle ?? 'Свернуть меню до значков')
-                }
+                title={toggleTitle()}
                 onClick={toggle}
               >
                 <DumbSidebarFace

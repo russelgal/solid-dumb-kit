@@ -131,6 +131,7 @@ const [open, setOpen] = createSignal(true)
 | `labels` | `{ collapse, pin, collapseTitle, pinTitle }` | подписи и подсказки кнопки |
 | `toggleIcon` | `string` | класс значка кнопки; не задан — три линии |
 | `glass` | `boolean` | стекло |
+| `brand` | `JSX.Element` | знак приложения в начале верхней строки (ссылка на главную); кнопка сворачивания при нём — значок справа, в рейке гаснет |
 | `top` | `JSX.Element` | своё справа от кнопки, в рейке гаснет |
 | `bottom` | `JSX.Element` | блок, прижатый к низу |
 | `class`, `style` | | корень меню |
