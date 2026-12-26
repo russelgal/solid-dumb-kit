@@ -69,7 +69,7 @@ shadow doesn't stick out.
 | `onToggle` | `(shown: boolean) => void` | an unpinned panel slid out or hid |
 | `deep` | `number` | how far from the edge counts as "deep", px; 96 |
 | `showDelay`, `hideDelay` | `number` | how long to wait before showing and hiding, ms; 120 and 450 |
-| `showDuration`, `hideDuration` | `number` | how long sliding in and out takes, ms; 260 and 260 |
+| `showDuration`, `hideDuration` | `number` | how long sliding in and out takes, ms; 260 and 390 (leaving eases in, so the edge slides away instead of vanishing) |
 | `animate` | `boolean` | `false` — no motion; unset — follows `prefers-reduced-motion` |
 | `icons`, `labels` | `{ pin, unpin }` | icon classes and captions of the pin |
 | `children` | `JSX.Element \| (api) => JSX.Element` | a function gets `shown`, `pinned`, `toggle` |

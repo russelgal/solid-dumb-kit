@@ -40,7 +40,7 @@ export type DumbEdgePanelProps = {
   hideDelay?: number
   /** за сколько панель выезжает, мс; по умолчанию 260 */
   showDuration?: number
-  /** за сколько уезжает, мс; по умолчанию 260 */
+  /** за сколько уезжает, мс; по умолчанию 390 — уход мягче появления: плавный разгон вместо рывка в первых кадрах */
   hideDuration?: number
   /** `false` — без движения; не задан — по системной настройке */
   animate?: boolean
@@ -58,6 +58,8 @@ export type DumbEdgePanelProps = {
 
 // :where() — нулевая специфичность, слой components — ниже утилит Tailwind: место панели перебивается любым классом
 // потребителя. Без слоя стили лежали вне слоёв и побеждали утилиты (`absolute`, `relative`) при любой специфичности.
+// Уход — своей кривой: у появления резкий старт и мягкий финиш, и на уходе панель за два кадра пролетала больше половины пути —
+// край «пропадал», а не уезжал.
 // --dumb-edge-away — запас за краем, чтобы из-за него не выглядывала тень.
 const STYLES = `
 @layer theme, base, components, utilities;
@@ -68,7 +70,7 @@ const STYLES = `
   :where(.dumb-edge[data-side=left]) { inset: 0 auto 0 0 }
   :where(.dumb-edge[data-side=right]) { inset: 0 0 0 auto }
   .dumb-edge[data-animate] { transition: transform var(--dumb-edge-show, 260ms) cubic-bezier(.16, 1, .3, 1) }
-  .dumb-edge[data-animate][data-away] { transition-duration: var(--dumb-edge-hide, 260ms) }
+  .dumb-edge[data-animate][data-away] { transition: transform var(--dumb-edge-hide, 390ms) cubic-bezier(.4, 0, .2, 1) }
   .dumb-edge[data-away][data-side=top] { transform: translateY(calc(-100% - var(--dumb-edge-away, 3.5rem))) }
   .dumb-edge[data-away][data-side=bottom] { transform: translateY(calc(100% + var(--dumb-edge-away, 3.5rem))) }
   .dumb-edge[data-away][data-side=left] { transform: translateX(calc(-100% - var(--dumb-edge-away, 3.5rem))) }
