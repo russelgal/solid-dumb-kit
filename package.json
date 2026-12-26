@@ -53,6 +53,7 @@
     "@solid-dumb-kit/resizable-grid": "workspace:*",
     "@solid-dumb-kit/selection": "workspace:*",
     "@solid-dumb-kit/shared": "workspace:*",
+    "@solid-dumb-kit/sidebar": "workspace:*",
     "@solid-dumb-kit/sortable": "workspace:*",
     "@solid-dumb-kit/sortable-dnd": "workspace:*",
     "@solid-dumb-kit/table": "workspace:*",

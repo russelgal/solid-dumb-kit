@@ -115,6 +115,13 @@ const GROUPS: Array<Group> = [
         file: "examples/pointer/DumbDock.example.tsx",
       },
       {
+        id: "sidebar",
+        label: "DumbSidebar",
+        pkg: "sidebar",
+        hint: "боковое меню: рейка, группы, стекло",
+        file: "examples/pointer/DumbSidebar.example.tsx",
+      },
+      {
         id: "toast",
         label: "DumbToast",
         pkg: "toast",

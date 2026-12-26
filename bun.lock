@@ -29,6 +29,7 @@
         "@solid-dumb-kit/resizable-grid": "workspace:*",
         "@solid-dumb-kit/selection": "workspace:*",
         "@solid-dumb-kit/shared": "workspace:*",
+        "@solid-dumb-kit/sidebar": "workspace:*",
         "@solid-dumb-kit/sortable": "workspace:*",
         "@solid-dumb-kit/sortable-dnd": "workspace:*",
         "@solid-dumb-kit/table": "workspace:*",
@@ -247,6 +248,19 @@
       "name": "@solid-dumb-kit/shared",
       "version": "0.10.0",
       "peerDependencies": {
+        "solid-js": ">=2.0.0-rc.0",
+      },
+    },
+    "packages/sidebar": {
+      "name": "@solid-dumb-kit/sidebar",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@solid-dumb-kit/shared": "workspace:*",
+        "@solid-dumb-kit/sortable": "workspace:*",
+        "@solidjs/web": "2.0.0",
+      },
+      "peerDependencies": {
+        "@solidjs/web": ">=2.0.0-rc.0",
         "solid-js": ">=2.0.0-rc.0",
       },
     },
@@ -730,6 +744,8 @@
     "@solid-dumb-kit/selection": ["@solid-dumb-kit/selection@workspace:packages/selection"],
 
     "@solid-dumb-kit/shared": ["@solid-dumb-kit/shared@workspace:packages/shared"],
+
+    "@solid-dumb-kit/sidebar": ["@solid-dumb-kit/sidebar@workspace:packages/sidebar"],
 
     "@solid-dumb-kit/sortable": ["@solid-dumb-kit/sortable@workspace:packages/sortable"],
 

@@ -24,6 +24,7 @@ import DumbTimelineExample from '../pointer/DumbTimeline.example'
 import DumbModalExample from '../pointer/DumbModal.example'
 import DumbDockExample from '../pointer/DumbDock.example'
 import DumbEdgePanelExample from '../pointer/DumbEdgePanel.example'
+import DumbSidebarExample from '../pointer/DumbSidebar.example'
 import DumbToastExample from '../pointer/DumbToast.example'
 import DumbDateRangeExample from '../pointer/DumbDateRange.example'
 import DumbDateTimeRangeExample from '../pointer/DumbDateTimeRange.example'
@@ -92,6 +93,7 @@ const EXAMPLES = [
   ['DumbTimeline', DumbTimelineExample],
   ['DumbModal', DumbModalExample],
   ['DumbDock', DumbDockExample],
+  ['DumbSidebar', DumbSidebarExample],
   ['DumbEdgePanel', DumbEdgePanelExample],
   ['DumbToast', DumbToastExample],
   ['DumbDateRange', DumbDateRangeExample],
