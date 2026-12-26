@@ -210,6 +210,8 @@ var _tmpl$ = /* @__PURE__ */ template(`<div><!><!>`);
 var _tmpl$2 = /* @__PURE__ */ template(`<button type=button class="dumb-edge-pin btn btn-ghost btn-sm btn-square">`);
 var _tmpl$3 = /* @__PURE__ */ template(`<span aria-hidden=true>`);
 var STYLES = `
+@layer theme, base, components, utilities;
+@layer components {
   :where(.dumb-edge) { position: fixed; z-index: 40 }
   :where(.dumb-edge[data-side=top]) { inset: 0 0 auto }
   :where(.dumb-edge[data-side=bottom]) { inset: auto 0 0 }
@@ -221,6 +223,7 @@ var STYLES = `
   .dumb-edge[data-away][data-side=bottom] { transform: translateY(calc(100% + var(--dumb-edge-away, 3.5rem))) }
   .dumb-edge[data-away][data-side=left] { transform: translateX(calc(-100% - var(--dumb-edge-away, 3.5rem))) }
   .dumb-edge[data-away][data-side=right] { transform: translateX(calc(100% + var(--dumb-edge-away, 3.5rem))) }
+}
 `;
 var ms = (value) => value === void 0 ? void 0 : `${value}ms`;
 function DumbEdgePanel(props) {

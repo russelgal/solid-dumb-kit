@@ -51,7 +51,7 @@ its height.
 
 ## Placement and looks
 
-The kit sets only `position` and the edge, with zero specificity (`:where`), so any
+The kit sets only `position` and the edge, with zero specificity (`:where`) and in the `components` layer, so any
 class of yours wins. Hiding uses `transform`; `translate` stays free, so a centred
 panel (`left: 50%; translate: -50%`) hides just as well.
 

@@ -49,7 +49,7 @@ const [pinned, setPinned] = createSignal(false)
 
 ## Место и вид
 
-Кит задаёт только `position` и край, с нулевой специфичностью (`:where`), — любой
+Кит задаёт только `position` и край, с нулевой специфичностью (`:where`) и в слое `components`, — любой
 ваш класс сильнее. Прячет через `transform`, а `translate` свободен: панель по центру
 (`left: 50%; translate: -50%`) прячется так же.
 

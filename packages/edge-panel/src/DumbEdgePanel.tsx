@@ -56,9 +56,12 @@ export type DumbEdgePanelProps = {
   children: JSX.Element | ((api: EdgePanelApi) => JSX.Element)
 }
 
-// :where() — нулевая специфичность: место панели перебивается любым классом потребителя.
+// :where() — нулевая специфичность, слой components — ниже утилит Tailwind: место панели перебивается любым классом
+// потребителя. Без слоя стили лежали вне слоёв и побеждали утилиты (`absolute`, `relative`) при любой специфичности.
 // --dumb-edge-away — запас за краем, чтобы из-за него не выглядывала тень.
 const STYLES = `
+@layer theme, base, components, utilities;
+@layer components {
   :where(.dumb-edge) { position: fixed; z-index: 40 }
   :where(.dumb-edge[data-side=top]) { inset: 0 0 auto }
   :where(.dumb-edge[data-side=bottom]) { inset: auto 0 0 }
@@ -70,6 +73,7 @@ const STYLES = `
   .dumb-edge[data-away][data-side=bottom] { transform: translateY(calc(100% + var(--dumb-edge-away, 3.5rem))) }
   .dumb-edge[data-away][data-side=left] { transform: translateX(calc(-100% - var(--dumb-edge-away, 3.5rem))) }
   .dumb-edge[data-away][data-side=right] { transform: translateX(calc(100% + var(--dumb-edge-away, 3.5rem))) }
+}
 `
 
 const ms = (value: number | undefined) => (value === undefined ? undefined : `${value}ms`)
