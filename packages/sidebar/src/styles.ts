@@ -196,9 +196,14 @@ export const STYLES = `
     flex-direction: column;
     gap: 2px;
     width: calc(var(--_wide) - 2 * var(--_pad));
-    transition: width var(--_dur) var(--_ease);
   }
+  /* Едет только край пластины. Список меняет ширину одним шагом — при раскрытии сразу, при сворачивании
+     когда край уже доехал: плавная ширина верстала бы все подписи на каждом кадре */
   .dumb-side[data-rail] .dumb-side-list { width: calc(var(--_rail) - 2 * var(--_pad)) }
+  /* Верх и низ — так же: знак и подпись у него не ужимаются на ходу */
+  .dumb-side-plate > :is(.dumb-side-top, .dumb-side-bottom) { box-sizing: border-box; width: var(--_wide) }
+  .dumb-side[data-rail] .dumb-side-plate > :is(.dumb-side-top, .dumb-side-bottom) { width: var(--_rail) }
+  .dumb-side[data-rail] :is(.dumb-side-list, .dumb-side-top, .dumb-side-bottom) { transition: width 0s var(--_dur) }
 
   /* Строка содержимое не режет: счётчик у значка выходит за её край. Подпись режет себя сама */
   .dumb-side-row {
@@ -238,22 +243,13 @@ export const STYLES = `
   .dumb-side-icon > :is(img, svg) { display: block; max-width: 100%; max-height: 100%; object-fit: contain }
   .dumb-side-row:hover .dumb-side-icon { color: ${tone('base-content', 86)} }
   .dumb-side-label { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis }
-  /* Чего в рейке нет, гаснет со сдвигом к значку: при сворачивании — раньше, чем начнёт резать
-     край, при раскрытии — позже, когда колонка почти раскрылась */
-  .dumb-side :is(.dumb-side-label, .dumb-side-chevron, .dumb-side-fade) {
-    transition:
-      opacity 180ms ease-out 70ms,
-      transform var(--_dur) var(--_ease),
-      rotate 0.2s var(--_ease);
-  }
+  /* Чего в рейке нет, стоит на месте и не гаснет: открывает и прячет его край пластины, она режет
+     лишнее. Прозрачность — в самом конце сворачивания, чтобы в рейку не торчали начала слов */
+  .dumb-side-chevron { transition: rotate 0.2s var(--_ease) }
   .dumb-side[data-rail] .dumb-side-label { text-overflow: clip }
   .dumb-side[data-rail] :is(.dumb-side-label, .dumb-side-chevron, .dumb-side-fade) {
     opacity: 0;
-    transform: translateX(-6px);
-    transition:
-      opacity 110ms ease-out,
-      transform var(--_dur) var(--_ease),
-      rotate 0.2s var(--_ease);
+    transition: opacity 0s var(--_dur);
   }
   /* Текст текущего пункта — цветом темы, а не primary: тому не хватает контраста. Акцент несут фон и значок */
   .dumb-side-row[aria-current='page'] {
