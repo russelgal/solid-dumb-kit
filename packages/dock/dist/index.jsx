@@ -509,11 +509,12 @@ function createDockEngine(o) {
     draw();
   }
   const swallow = (e) => {
+    if (e.target.closest?.("[data-dock-nodrag]")) return;
     e.preventDefault();
     e.stopPropagation();
   };
   const noClick = () => {
-    window.addEventListener("click", swallow, { capture: true, once: true });
+    window.addEventListener("click", swallow, true);
     setTimeout(() => window.removeEventListener("click", swallow, true));
   };
   const onUp = (e) => {

@@ -457,13 +457,14 @@ export function createDockEngine(o: DockEngineOptions): DockEngine {
     draw()
   }
 
-  // Щелчок после перетаскивания ссылке не достаётся
+  // Щелчок после перетаскивания ссылке не достаётся; меню и папки приложения (`data-dock-nodrag`) — не наше дело
   const swallow = (e: Event) => {
+    if ((e.target as Element).closest?.('[data-dock-nodrag]')) return
     e.preventDefault()
     e.stopPropagation()
   }
   const noClick = () => {
-    window.addEventListener('click', swallow, { capture: true, once: true })
+    window.addEventListener('click', swallow, true)
     setTimeout(() => window.removeEventListener('click', swallow, true))
   }
   const onUp = (e: PointerEvent) => {

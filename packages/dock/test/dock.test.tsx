@@ -135,6 +135,15 @@ describe('долгое нажатие', () => {
     pointer(document.documentElement, 'pointerup', X.c)
     click('a')
     expect(on.onOpen).not.toHaveBeenCalled()
+    // Меню приложения внутри дока отпускание выбирает само
+    const chosen = vi.fn()
+    const menu = document.createElement('button')
+    menu.dataset.dockNodrag = ''
+    menu.onclick = chosen
+    tile('a').append(menu)
+    menu.click()
+    menu.remove()
+    expect(chosen).toHaveBeenCalledTimes(1)
     vi.advanceTimersByTime(1)
     press('a', 50)
     pointer(document.documentElement, 'pointerup', X.a)
