@@ -480,7 +480,7 @@ export const STYLES = `
     border-radius: 1rem;
     background:
       linear-gradient(oklch(100% 0 0 / 0.28), oklch(100% 0 0 / 0.04) 48%, oklch(0% 0 0 / 0.1)),
-      var(--_tile);
+      var(--dumb-side-tile, var(--_tile));
     box-shadow:
       inset 0 1px 0 oklch(100% 0 0 / 0.45),
       inset 0 0 0 1px oklch(100% 0 0 / 0.1),

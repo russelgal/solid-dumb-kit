@@ -1,5 +1,5 @@
 // src/DumbSidebar.tsx
-import { Show, createEffect as createEffect2, createMemo, createSignal as createSignal2, createUniqueId, onSettled, useContext as useContext2 } from "solid-js";
+import { Show, createEffect as createEffect3, createMemo, createSignal as createSignal3, createUniqueId, onSettled, useContext as useContext2 } from "solid-js";
 
 // ../shared/dist/index.js
 import { onCleanup, createSignal, createEffect } from "solid-js";
@@ -103,9 +103,10 @@ function dockTip(tip, touch) {
 // src/DumbSidebarItems.tsx
 import { For as For2, untrack as untrack2, useContext } from "solid-js";
 
-// ../sortable/dist/index.js
-import { createComponent } from "@solidjs/web";
-import { onCleanup as onCleanup2, untrack, For } from "solid-js";
+// ../sortable/dist/index.jsx
+import { For, untrack } from "solid-js";
+import { onCleanup as onCleanup2 } from "solid-js";
+import { onCleanup as onCleanup3, createSignal as createSignal2, createEffect as createEffect2 } from "solid-js";
 function prefersReducedMotion() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -115,7 +116,7 @@ function shouldAnimate(explicit) {
 }
 function refCleanup(attach) {
   let release;
-  onCleanup2(() => release?.());
+  onCleanup3(() => release?.());
   return (el) => {
     release?.();
     release = attach(el);
@@ -167,6 +168,7 @@ function scrollOf(scroller) {
 function doScroll(scroller, dx, dy) {
   if (scroller) {
     if (dy) scroller.scrollTop += dy;
+    if (dx) scroller.scrollLeft += dx;
   } else {
     window.scrollBy(dx, dy);
   }
@@ -213,9 +215,11 @@ function clampDragged(args) {
 function hitIndex(others, pX, pY, grid) {
   let k = 0;
   for (const o of others) {
-    {
+    if (grid) {
       if (pY > o.bottom) k++;
       else if (pY >= o.top && pX > o.cx) k++;
+    } else {
+      if (pY > o.cy) k++;
     }
   }
   return k;
@@ -368,7 +372,7 @@ function createSortableEngine(opts) {
     if (d.ready) {
       const pX = d.lastX - origin.left + sx;
       const pY = d.lastY - origin.top + sy;
-      const k = grid ? hitIndex(d.others, pX, pY) : nextInsertIndex({
+      const k = grid ? hitIndex(d.others, pX, pY, true) : nextInsertIndex({
         cells: d.restCells,
         gap: d.gap,
         top: d.top,
@@ -1178,7 +1182,7 @@ var STYLES = `
     border-radius: 1rem;
     background:
       linear-gradient(oklch(100% 0 0 / 0.28), oklch(100% 0 0 / 0.04) 48%, oklch(0% 0 0 / 0.1)),
-      var(--_tile);
+      var(--dumb-side-tile, var(--_tile));
     box-shadow:
       inset 0 1px 0 oklch(100% 0 0 / 0.45),
       inset 0 0 0 1px oklch(100% 0 0 / 0.1),
@@ -1227,16 +1231,16 @@ var DUMB_SIDE_ROW = "dumb-side-row";
 var DUMB_SIDE_FADE = "dumb-side-fade";
 function DumbSidebar(props) {
   injectStyle("sidebar", STYLES);
-  const [hovered, setHovered] = createSignal2(false);
-  const [keyboardInside, setKeyboardInside] = createSignal2(false);
+  const [hovered, setHovered] = createSignal3(false);
+  const [keyboardInside, setKeyboardInside] = createSignal3(false);
   const rail = () => props.rail === true;
   const docked = () => rail() && props.hover === "dock";
   const peek = () => rail() && !docked() && (hovered() || keyboardInside());
-  const [opened, setOpened] = createSignal2(null);
+  const [opened, setOpened] = createSignal3(null);
   const { stop, touch, ...fly } = dockTimer(opened, setOpened);
   let tipBox;
   const tip = dockTip(() => tipBox, touch);
-  createEffect2(opened, (id) => tip.cover(id !== null));
+  createEffect3(opened, (id) => tip.cover(id !== null));
   const top = createMemo(() => props.top);
   const brand = createMemo(() => props.brand);
   const toggleTitle = () => rail() ? props.labels?.pinTitle ?? "\u0417\u0430\u043A\u0440\u0435\u043F\u0438\u0442\u044C \u043C\u0435\u043D\u044E \u0440\u0430\u0437\u0432\u0451\u0440\u043D\u0443\u0442\u044B\u043C" : props.labels?.collapseTitle ?? "\u0421\u0432\u0435\u0440\u043D\u0443\u0442\u044C \u043C\u0435\u043D\u044E \u0434\u043E \u0437\u043D\u0430\u0447\u043A\u043E\u0432";
@@ -1389,7 +1393,7 @@ function DumbSidebarGroup(props) {
   let head;
   let panel;
   let tail;
-  createEffect2(flying, (show) => {
+  createEffect3(flying, (show) => {
     if (!panel || panel.matches(":popover-open") === show) return;
     if (show) {
       panel.toggleAttribute("data-wide", panel.querySelectorAll("li").length > 12);
