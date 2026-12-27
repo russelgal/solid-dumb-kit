@@ -1,5 +1,5 @@
 import { delegateEvents, ref, insert, createComponent, effect, className, setAttribute, memo, setStyleProperty, Dynamic, template, claimElement } from '@solidjs/web';
-import { createUniqueId, createMemo, createSignal, untrack, onCleanup, createEffect, For, Show } from 'solid-js';
+import { createUniqueId, createMemo, createSignal, onCleanup, untrack, createEffect, For, Show } from 'solid-js';
 
 // src/DumbDock.tsx
 function prefersReducedMotion() {
@@ -193,6 +193,7 @@ function fitGroups(groups, gap, room) {
 var EASE = 110;
 var GLIDE = 90;
 var GRAB = 5;
+var LONG = 400;
 var OUT = 40;
 var BACK = 20;
 var LIFT = 0.15;
@@ -434,12 +435,32 @@ function createDockEngine(o) {
     if (fade) fade.onfinish = done2;
     else done2();
   }
+  let long;
+  let taken;
+  const noLong = () => {
+    clearTimeout(long?.timer);
+    long = void 0;
+  };
+  const waitLong = (index, e) => {
+    noLong();
+    const el = list[index];
+    const timer = window.setTimeout(() => {
+      long = void 0;
+      const now2 = el ? list.indexOf(el) : -1;
+      if (held() || now2 < 0 || !o.onLong(now2, e)) return;
+      taken = e.pointerId;
+      letGo();
+    }, LONG);
+    long = { timer, id: e.pointerId, x: e.clientX, y: e.clientY };
+  };
   const onDown = (e) => {
+    taken = void 0;
     const target = e.target;
     if (e.button || !e.isPrimary || press?.leaving || target.closest("[data-dock-nodrag]")) return;
     const el = target.closest("[data-dock]");
     const index = el ? list.indexOf(el) : -1;
     if (!el || index < 0) return;
+    waitLong(index, e);
     const slots = o.slots(index);
     if (!slots.length) return;
     press = {
@@ -491,16 +512,24 @@ function createDockEngine(o) {
     e.preventDefault();
     e.stopPropagation();
   };
+  const noClick = () => {
+    window.addEventListener("click", swallow, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener("click", swallow, true));
+  };
   const onUp = (e) => {
-    if (!press || press.leaving || e.pointerId !== press.id) return;
-    if (press.held) {
-      window.addEventListener("click", swallow, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener("click", swallow, true));
+    noLong();
+    if (taken === e.pointerId) {
+      taken = void 0;
+      return noClick();
     }
+    if (!press || press.leaving || e.pointerId !== press.id) return;
+    if (press.held) noClick();
     if (press.held && press.out) leave(press);
     else letGo(press.to);
   };
   const onCancel = () => {
+    noLong();
+    taken = void 0;
     if (!press?.leaving) letGo();
   };
   const onKey = (e) => {
@@ -508,7 +537,10 @@ function createDockEngine(o) {
   };
   const exit = createExitPoint();
   const follow = (e) => {
-    if (e.type === "pointermove") drag(e);
+    if (e.type === "pointermove") {
+      if (long?.id === e.pointerId && Math.hypot(e.clientX - long.x, e.clientY - long.y) >= GRAB) noLong();
+      drag(e);
+    }
     if (e.pointerType !== "mouse" || o.zoom() <= 1 && !o.named()) return;
     const left = e.type === "pointerleave";
     if (!left) exit.move(e);
@@ -560,6 +592,7 @@ function createDockEngine(o) {
       draw();
     },
     destroy() {
+      noLong();
       cancelAnimationFrame(frame);
       seen?.disconnect();
       measure.disconnect();
@@ -740,11 +773,18 @@ function DumbDock(props) {
   const leaves = (item) => item.pinned ? !item.fixed && !!props.onUnpin : closable(item);
   const byGroup = createMemo(() => new Map(props.groups.map((g) => [g.id, g])));
   const [known, setKnown] = createSignal({});
-  const extent = () => typeof window === "undefined" ? Infinity : upright() ? window.innerHeight : window.innerWidth;
-  const [screen, setScreen] = createSignal(untrack(extent));
+  const extent = () => typeof window === "undefined" ? {
+    width: Infinity,
+    height: Infinity
+  } : {
+    width: window.innerWidth,
+    height: window.innerHeight
+  };
+  const [page, setPage] = createSignal(extent());
+  const screen = () => upright() ? page().height : page().width;
   if (typeof window !== "undefined") {
     const onResize = () => {
-      setScreen(extent());
+      setPage(extent());
     };
     window.addEventListener("resize", onResize);
     onCleanup(() => window.removeEventListener("resize", onResize));
@@ -868,6 +908,10 @@ function DumbDock(props) {
     removable: (i) => untrack(() => {
       const e = entries()[i];
       return e?.kind === "tile" && leaves(e.item);
+    }),
+    onLong: (i, event) => untrack(() => {
+      const e = entries()[i];
+      return e?.kind === "tile" && props.onLongPress?.(e.item, event) === true;
     }),
     onHold: (i) => props.onDrag?.(i === null ? null : entries()[i]?.id ?? null),
     onMove: move,

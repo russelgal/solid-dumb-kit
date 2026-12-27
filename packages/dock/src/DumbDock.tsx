@@ -92,6 +92,11 @@ export type DumbDockProps = {
   active?: string
   /** Щёлкнули по значку. У `href` переход делает браузер */
   onOpen?: (item: DumbDockItem, e: MouseEvent) => void
+  /**
+   * Значок держат на месте, как в Dock macOS: открыть своё меню или папку. `true` — забрали нажатие: щелчка
+   * и перетаскивания не будет
+   */
+  onLongPress?: (item: DumbDockItem, e: PointerEvent) => boolean | void
   /** Крестик, средняя кнопка, Delete или вытащили из дока. Не задан — ничего не закрывается */
   onClose?: (item: DumbDockItem) => void
   /** Вытащили закреплённый или нажали на нём Delete: открепить. Закрепляют перетаскиванием — это `onMove` в группу, где `accepts` */
@@ -262,10 +267,12 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
 
   // Сколько помещается. Длины плашек помним по ключу: спрятанную не измерить
   const [known, setKnown] = createSignal<Record<string, number>>({})
-  const extent = () => (typeof window === 'undefined' ? Infinity : upright() ? window.innerHeight : window.innerWidth)
-  const [screen, setScreen] = createSignal(untrack(extent))
+  const extent = () => (typeof window === 'undefined' ? { width: Infinity, height: Infinity } : { width: window.innerWidth, height: window.innerHeight })
+  const [page, setPage] = createSignal(extent())
+  /** Край могут сменить на ходу: место — по той стороне окна, вдоль которой док стоит сейчас */
+  const screen = () => (upright() ? page().height : page().width)
   if (typeof window !== 'undefined') {
-    const onResize = () => { setScreen(extent()) }
+    const onResize = () => { setPage(extent()) }
     window.addEventListener('resize', onResize)
     onCleanup(() => window.removeEventListener('resize', onResize))
   }
@@ -386,6 +393,11 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
             untrack(() => {
               const e = entries()[i]
               return e?.kind === 'tile' && leaves(e.item)
+            }),
+          onLong: (i, event) =>
+            untrack(() => {
+              const e = entries()[i]
+              return e?.kind === 'tile' && props.onLongPress?.(e.item, event) === true
             }),
           onHold: (i) => props.onDrag?.(i === null ? null : (entries()[i]?.id ?? null)),
           onMove: move,

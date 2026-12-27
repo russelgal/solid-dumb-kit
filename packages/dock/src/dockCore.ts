@@ -23,6 +23,8 @@ const EASE = 110
 const GLIDE = 90
 /** Сдвиг, с которого нажатие — уже перетаскивание, px */
 const GRAB = 5
+/** Сколько держать на месте, чтобы нажатие стало долгим, мс */
+const LONG = 400
 /** На сколько от дока вытащить, чтобы закрылось, и где это снова «вставлено», px */
 const OUT = 40
 const BACK = 20
@@ -48,6 +50,8 @@ export type DockEngineOptions = {
   /** Куда можно поставить элемент: номера мест в ряду без него. Пусто — его не взять */
   slots: (index: number) => readonly number[]
   removable: (index: number) => boolean
+  /** Держат на месте; `true` — нажатие забрали: ни перетаскивания, ни щелчка */
+  onLong: (index: number, e: PointerEvent) => boolean
   /** Взяли или отпустили (`null`) */
   onHold: (index: number | null) => void
   /** `to` — место в ряду без самого элемента */
@@ -370,12 +374,35 @@ export function createDockEngine(o: DockEngineOptions): DockEngine {
     else done()
   }
 
+  /** Долгое нажатие: идущий отсчёт и мышь, чей щелчок уже не нужен */
+  let long: { timer: number; id: number; x: number; y: number } | undefined
+  let taken: number | undefined
+  const noLong = () => {
+    clearTimeout(long?.timer)
+    long = undefined
+  }
+  const waitLong = (index: number, e: PointerEvent) => {
+    noLong()
+    const el = list[index]
+    const timer = window.setTimeout(() => {
+      long = undefined
+      // Пока держали, ряд мог смениться
+      const now = el ? list.indexOf(el) : -1
+      if (held() || now < 0 || !o.onLong(now, e)) return
+      taken = e.pointerId
+      letGo()
+    }, LONG)
+    long = { timer, id: e.pointerId, x: e.clientX, y: e.clientY }
+  }
+
   const onDown = (e: PointerEvent) => {
+    taken = undefined
     const target = e.target as Element
     if (e.button || !e.isPrimary || press?.leaving || target.closest('[data-dock-nodrag]')) return
     const el = target.closest<HTMLElement>('[data-dock]')
     const index = el ? list.indexOf(el) : -1
     if (!el || index < 0) return
+    waitLong(index, e)
     const slots = o.slots(index)
     if (!slots.length) return
     press = {
@@ -433,16 +460,24 @@ export function createDockEngine(o: DockEngineOptions): DockEngine {
     e.preventDefault()
     e.stopPropagation()
   }
+  const noClick = () => {
+    window.addEventListener('click', swallow, { capture: true, once: true })
+    setTimeout(() => window.removeEventListener('click', swallow, true))
+  }
   const onUp = (e: PointerEvent) => {
-    if (!press || press.leaving || e.pointerId !== press.id) return
-    if (press.held) {
-      window.addEventListener('click', swallow, { capture: true, once: true })
-      setTimeout(() => window.removeEventListener('click', swallow, true))
+    noLong()
+    if (taken === e.pointerId) {
+      taken = undefined
+      return noClick()
     }
+    if (!press || press.leaving || e.pointerId !== press.id) return
+    if (press.held) noClick()
     if (press.held && press.out) leave(press)
     else letGo(press.to)
   }
   const onCancel = () => {
+    noLong()
+    taken = undefined
     if (!press?.leaving) letGo()
   }
   const onKey = (e: KeyboardEvent) => {
@@ -451,7 +486,10 @@ export function createDockEngine(o: DockEngineOptions): DockEngine {
 
   const exit = createExitPoint()
   const follow = (e: PointerEvent) => {
-    if (e.type === 'pointermove') drag(e)
+    if (e.type === 'pointermove') {
+      if (long?.id === e.pointerId && Math.hypot(e.clientX - long.x, e.clientY - long.y) >= GRAB) noLong()
+      drag(e)
+    }
     if (e.pointerType !== 'mouse' || (o.zoom() <= 1 && !o.named())) return
     const left = e.type === 'pointerleave'
     if (!left) exit.move(e)
@@ -509,6 +547,7 @@ export function createDockEngine(o: DockEngineOptions): DockEngine {
       draw()
     },
     destroy() {
+      noLong()
       cancelAnimationFrame(frame)
       seen?.disconnect()
       measure.disconnect()

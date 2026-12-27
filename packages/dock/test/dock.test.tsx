@@ -115,6 +115,50 @@ describe('перетаскивание', () => {
   })
 })
 
+describe('долгое нажатие', () => {
+  const click = (id: string) => tile(id).querySelector<HTMLElement>('.dumb-dock-face')!.click()
+  const press = (id: 'a' | 'b', ms: number, move = 0) => {
+    pointer(tile(id), 'pointerdown', X[id])
+    if (move) pointer(document.documentElement, 'pointermove', X[id] + move)
+    vi.advanceTimersByTime(ms)
+  }
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }) })
+
+  it('забрали — ни щелчка, ни перетаскивания; следующий щелчок обычный', () => {
+    const on = { ...spies(), onLongPress: vi.fn(() => true) }
+    mount(on)
+    press('a', 500)
+    expect(on.onLongPress).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), expect.anything())
+    pointer(document.documentElement, 'pointermove', X.c)
+    settle()
+    expect(on.onDrag).not.toHaveBeenCalled()
+    pointer(document.documentElement, 'pointerup', X.c)
+    click('a')
+    expect(on.onOpen).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    press('a', 50)
+    pointer(document.documentElement, 'pointerup', X.a)
+    click('a')
+    expect(on.onOpen).toHaveBeenCalledTimes(1)
+  })
+
+  it('не забрали — щелчок остаётся; сдвинули или отпустили раньше — не долгое', () => {
+    const on = { ...spies(), onLongPress: vi.fn() }
+    mount(on)
+    press('a', 500)
+    pointer(document.documentElement, 'pointerup', X.a)
+    click('a')
+    expect(on.onOpen).toHaveBeenCalledTimes(1)
+    press('b', 100)
+    pointer(document.documentElement, 'pointerup', X.b)
+    vi.advanceTimersByTime(500)
+    press('b', 500, 20)
+    pointer(document.documentElement, 'pointerup', X.b)
+    expect(on.onLongPress).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(1)
+  })
+})
+
 describe('без мыши и вид', () => {
   const key = (id: string, k: string, altKey = false) =>
     tile(id).querySelector('.dumb-dock-face')!.dispatchEvent(new KeyboardEvent('keydown', { key: k, altKey, bubbles: true, cancelable: true }))
@@ -152,6 +196,18 @@ describe('без мыши и вид', () => {
     setActive('b')
     flush()
     expect(tile('b').getAttribute('aria-current')).toBe('page')
+  })
+
+  it('сменили край — место считается по высоте окна', () => {
+    vi.stubGlobal('innerWidth', 4000)
+    vi.stubGlobal('innerHeight', 500)
+    const [side, setSide] = createSignal<'bottom' | 'left'>('bottom')
+    dispose = render(() => <DumbDock groups={GROUPS} zoom={1} side={side()} />, host)
+    flush()
+    expect(row()).not.toContain('#more')
+    setSide('left')
+    flush()
+    expect(row()).toContain('#more')
   })
 
   it('плашки: название видно; compactPinned — у закреплённой один значок', () => {

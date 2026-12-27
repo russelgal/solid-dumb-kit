@@ -73,6 +73,11 @@ export type DumbDockProps = {
     active?: string;
     /** Щёлкнули по значку. У `href` переход делает браузер */
     onOpen?: (item: DumbDockItem, e: MouseEvent) => void;
+    /**
+     * Значок держат на месте, как в Dock macOS: открыть своё меню или папку. `true` — забрали нажатие: щелчка
+     * и перетаскивания не будет
+     */
+    onLongPress?: (item: DumbDockItem, e: PointerEvent) => boolean | void;
     /** Крестик, средняя кнопка, Delete или вытащили из дока. Не задан — ничего не закрывается */
     onClose?: (item: DumbDockItem) => void;
     /** Вытащили закреплённый или нажали на нём Delete: открепить. Закрепляют перетаскиванием — это `onMove` в группу, где `accepts` */

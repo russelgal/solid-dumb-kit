@@ -18,6 +18,8 @@ export type DockEngineOptions = {
     /** Куда можно поставить элемент: номера мест в ряду без него. Пусто — его не взять */
     slots: (index: number) => readonly number[];
     removable: (index: number) => boolean;
+    /** Держат на месте; `true` — нажатие забрали: ни перетаскивания, ни щелчка */
+    onLong: (index: number, e: PointerEvent) => boolean;
     /** Взяли или отпустили (`null`) */
     onHold: (index: number | null) => void;
     /** `to` — место в ряду без самого элемента */
