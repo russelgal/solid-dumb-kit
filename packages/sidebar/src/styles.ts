@@ -370,6 +370,8 @@ export const STYLES = `
     position-area: right span-all;
     align-self: anchor-center;
     background: var(--dumb-side-fly-bg, var(--color-base-100));
+    /* Без своего цвета — как у меню: неверное значение переменной просто наследуется */
+    --color-base-content: var(--dumb-side-fly-text);
     color: var(--color-base-content);
     -webkit-backdrop-filter: var(--dumb-side-fly-filter, none);
     backdrop-filter: var(--dumb-side-fly-filter, none);
@@ -393,17 +395,36 @@ export const STYLES = `
     white-space: nowrap;
     pointer-events: none;
   }
+  /* Хвостик к своему значку — отдельным узлом верхнего слоя: окошко у края окна сдвигается, а он стоит у значка */
+  .dumb-side-tail:popover-open {
+    position: fixed;
+    inset: auto;
+    margin: 0 0 0 0.75rem;
+    width: 0.75rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    position-anchor: --dumb-side-head;
+    position-area: right;
+    align-self: anchor-center;
+    background: var(--dumb-side-fly-bg, var(--color-base-100));
+    -webkit-backdrop-filter: var(--dumb-side-fly-filter, none);
+    backdrop-filter: var(--dumb-side-fly-filter, none);
+    clip-path: polygon(100% 0, 0 50%, 100% 100%);
+    pointer-events: none;
+  }
   .dumb-side-group { anchor-scope: --dumb-side-head }
   .dumb-side-head { anchor-name: --dumb-side-head }
   .dumb-side[data-dock] .dumb-side-panel {
     position-anchor: --dumb-side-head;
+    margin-left: 1.5rem;
     padding: 1rem 0.875rem 0.875rem;
     border-radius: 1.75rem;
     overflow: visible;
   }
   .dumb-side-panel:popover-open { display: block; width: max-content; visibility: visible }
   /* Мостик через зазор: курсор по дороге к окошку группу не теряет */
-  .dumb-side-panel:popover-open::before { content: ''; position: absolute; inset: 0 100% 0 -0.75rem }
+  .dumb-side-panel:popover-open::before { content: ''; position: absolute; inset: 0 100% 0 -1.5rem }
   .dumb-side-fly-title {
     padding-bottom: 0.75rem;
     font-size: 1.0625rem;
@@ -411,7 +432,7 @@ export const STYLES = `
     font-weight: 600;
     text-align: center;
   }
-  /* Папка: цветные плитки с белым значком и подписью, до четырёх в ряд, в большой группе — до пяти и мельче */
+  /* Папка: цветные плитки с белым значком и подписью, до четырёх в ряд */
   .dumb-side[data-dock] .dumb-side-panel > ul {
     flex-flow: row wrap;
     gap: 0.25rem 0;
@@ -419,11 +440,11 @@ export const STYLES = `
     max-width: 24rem;
     overflow: visible;
   }
-  /* Прокрутка — только у большой группы и с запасом по краям: пружина плиток на миг выходит за список, и полоса,
-     появляясь, перекладывала бы ряды */
+  /* Больше дюжины — до семи в ряд. Прокрутка только здесь и с запасом по краям: пружина плиток на миг выходит за
+     список, и полоса, появляясь, перекладывала бы ряды */
   .dumb-side[data-dock] .dumb-side-panel[data-wide] > ul {
     box-sizing: border-box;
-    max-width: 31.5rem;
+    max-width: min(43.25rem, calc(100vw - 8rem));
     max-height: calc(100dvh - 6rem);
     padding: 0.5rem 0.25rem;
     overflow: hidden auto;
@@ -437,7 +458,8 @@ export const STYLES = `
   .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 6) { --_tile: var(--dumb-side-tile-6, oklch(65% 0.15 345)) }
   .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 7) { --_tile: var(--dumb-side-tile-7, oklch(67% 0.15 140)) }
   .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n) { --_tile: var(--dumb-side-tile-8, oklch(56% 0.03 250)) }
-  .dumb-side[data-dock] .dumb-side-panel li.dumb-side-fade { flex: 0 0 100%; opacity: 1 }
+  /* Сетка сплошная: заголовки подсписков рвали бы её пустотами, порядок групп остаётся */
+  .dumb-side[data-dock] .dumb-side-panel li.dumb-side-fade { display: none }
   .dumb-side[data-dock] .dumb-side-list .dumb-side-panel .dumb-side-row,
   .dumb-side[data-dock] .dumb-side-list .dumb-side-panel .dumb-side-row[aria-current='page'] {
     flex-direction: column;
@@ -448,6 +470,7 @@ export const STYLES = `
     margin: 0;
     padding: 0.375rem 0.25rem;
     background: none;
+    color: inherit;
     box-shadow: none;
     white-space: normal;
   }
@@ -466,7 +489,6 @@ export const STYLES = `
     font-size: 1.875rem;
     transition: scale 0.34s var(--_spring), filter 0.15s;
   }
-  .dumb-side[data-dock] .dumb-side-panel[data-wide] .dumb-side-icon { width: 3rem; height: 3rem; font-size: 1.625rem }
   @supports (corner-shape: squircle) {
     .dumb-side[data-dock] .dumb-side-panel .dumb-side-icon { border-radius: 1.75rem; corner-shape: squircle }
   }

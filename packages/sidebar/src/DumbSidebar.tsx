@@ -265,17 +265,22 @@ export function DumbSidebarGroup(props: DumbSidebarGroupProps): JSX.Element {
   const open = () => (docked() ? flying() : props.open === true)
   let head: HTMLButtonElement | undefined
   let panel: HTMLElement | undefined
+  let tail: HTMLElement | undefined
 
   createEffect(flying, (show) => {
     if (!panel || panel.matches(':popover-open') === show) return
     if (show) {
-      // Больше трёх рядов по четыре — окошко шире, иначе оно во всю высоту окна
+      // Больше трёх рядов по четыре — сетка шире, а не выше
       panel.toggleAttribute('data-wide', panel.querySelectorAll('li').length > 12)
       panel.toggleAttribute('data-warm', dock?.warm() === true)
       panel.showPopover?.()
+      tail?.showPopover?.()
     }
     // Меню закрепили — у панели уже нет popover, и прятать нечего
-    else if (panel.hasAttribute('popover')) panel.hidePopover?.()
+    else if (panel.hasAttribute('popover')) {
+      panel.hidePopover?.()
+      if (tail?.isConnected) tail.hidePopover?.()
+    }
   })
 
   return (
@@ -334,6 +339,9 @@ export function DumbSidebarGroup(props: DumbSidebarGroupProps): JSX.Element {
           <ul>{props.children}</ul>
         </InGroupContext>
       </div>
+      <Show when={docked()}>
+        <div class="dumb-side-tail" popover="manual" aria-hidden="true" ref={(el) => { tail = el }} />
+      </Show>
     </div>
   )
 }

@@ -1073,6 +1073,8 @@ var STYLES = `
     position-area: right span-all;
     align-self: anchor-center;
     background: var(--dumb-side-fly-bg, var(--color-base-100));
+    /* \u0411\u0435\u0437 \u0441\u0432\u043E\u0435\u0433\u043E \u0446\u0432\u0435\u0442\u0430 \u2014 \u043A\u0430\u043A \u0443 \u043C\u0435\u043D\u044E: \u043D\u0435\u0432\u0435\u0440\u043D\u043E\u0435 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435 \u043F\u0435\u0440\u0435\u043C\u0435\u043D\u043D\u043E\u0439 \u043F\u0440\u043E\u0441\u0442\u043E \u043D\u0430\u0441\u043B\u0435\u0434\u0443\u0435\u0442\u0441\u044F */
+    --color-base-content: var(--dumb-side-fly-text);
     color: var(--color-base-content);
     -webkit-backdrop-filter: var(--dumb-side-fly-filter, none);
     backdrop-filter: var(--dumb-side-fly-filter, none);
@@ -1096,17 +1098,36 @@ var STYLES = `
     white-space: nowrap;
     pointer-events: none;
   }
+  /* \u0425\u0432\u043E\u0441\u0442\u0438\u043A \u043A \u0441\u0432\u043E\u0435\u043C\u0443 \u0437\u043D\u0430\u0447\u043A\u0443 \u2014 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u044B\u043C \u0443\u0437\u043B\u043E\u043C \u0432\u0435\u0440\u0445\u043D\u0435\u0433\u043E \u0441\u043B\u043E\u044F: \u043E\u043A\u043E\u0448\u043A\u043E \u0443 \u043A\u0440\u0430\u044F \u043E\u043A\u043D\u0430 \u0441\u0434\u0432\u0438\u0433\u0430\u0435\u0442\u0441\u044F, \u0430 \u043E\u043D \u0441\u0442\u043E\u0438\u0442 \u0443 \u0437\u043D\u0430\u0447\u043A\u0430 */
+  .dumb-side-tail:popover-open {
+    position: fixed;
+    inset: auto;
+    margin: 0 0 0 0.75rem;
+    width: 0.75rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    position-anchor: --dumb-side-head;
+    position-area: right;
+    align-self: anchor-center;
+    background: var(--dumb-side-fly-bg, var(--color-base-100));
+    -webkit-backdrop-filter: var(--dumb-side-fly-filter, none);
+    backdrop-filter: var(--dumb-side-fly-filter, none);
+    clip-path: polygon(100% 0, 0 50%, 100% 100%);
+    pointer-events: none;
+  }
   .dumb-side-group { anchor-scope: --dumb-side-head }
   .dumb-side-head { anchor-name: --dumb-side-head }
   .dumb-side[data-dock] .dumb-side-panel {
     position-anchor: --dumb-side-head;
+    margin-left: 1.5rem;
     padding: 1rem 0.875rem 0.875rem;
     border-radius: 1.75rem;
     overflow: visible;
   }
   .dumb-side-panel:popover-open { display: block; width: max-content; visibility: visible }
   /* \u041C\u043E\u0441\u0442\u0438\u043A \u0447\u0435\u0440\u0435\u0437 \u0437\u0430\u0437\u043E\u0440: \u043A\u0443\u0440\u0441\u043E\u0440 \u043F\u043E \u0434\u043E\u0440\u043E\u0433\u0435 \u043A \u043E\u043A\u043E\u0448\u043A\u0443 \u0433\u0440\u0443\u043F\u043F\u0443 \u043D\u0435 \u0442\u0435\u0440\u044F\u0435\u0442 */
-  .dumb-side-panel:popover-open::before { content: ''; position: absolute; inset: 0 100% 0 -0.75rem }
+  .dumb-side-panel:popover-open::before { content: ''; position: absolute; inset: 0 100% 0 -1.5rem }
   .dumb-side-fly-title {
     padding-bottom: 0.75rem;
     font-size: 1.0625rem;
@@ -1114,7 +1135,7 @@ var STYLES = `
     font-weight: 600;
     text-align: center;
   }
-  /* \u041F\u0430\u043F\u043A\u0430: \u0446\u0432\u0435\u0442\u043D\u044B\u0435 \u043F\u043B\u0438\u0442\u043A\u0438 \u0441 \u0431\u0435\u043B\u044B\u043C \u0437\u043D\u0430\u0447\u043A\u043E\u043C \u0438 \u043F\u043E\u0434\u043F\u0438\u0441\u044C\u044E, \u0434\u043E \u0447\u0435\u0442\u044B\u0440\u0451\u0445 \u0432 \u0440\u044F\u0434, \u0432 \u0431\u043E\u043B\u044C\u0448\u043E\u0439 \u0433\u0440\u0443\u043F\u043F\u0435 \u2014 \u0434\u043E \u043F\u044F\u0442\u0438 \u0438 \u043C\u0435\u043B\u044C\u0447\u0435 */
+  /* \u041F\u0430\u043F\u043A\u0430: \u0446\u0432\u0435\u0442\u043D\u044B\u0435 \u043F\u043B\u0438\u0442\u043A\u0438 \u0441 \u0431\u0435\u043B\u044B\u043C \u0437\u043D\u0430\u0447\u043A\u043E\u043C \u0438 \u043F\u043E\u0434\u043F\u0438\u0441\u044C\u044E, \u0434\u043E \u0447\u0435\u0442\u044B\u0440\u0451\u0445 \u0432 \u0440\u044F\u0434 */
   .dumb-side[data-dock] .dumb-side-panel > ul {
     flex-flow: row wrap;
     gap: 0.25rem 0;
@@ -1122,11 +1143,11 @@ var STYLES = `
     max-width: 24rem;
     overflow: visible;
   }
-  /* \u041F\u0440\u043E\u043A\u0440\u0443\u0442\u043A\u0430 \u2014 \u0442\u043E\u043B\u044C\u043A\u043E \u0443 \u0431\u043E\u043B\u044C\u0448\u043E\u0439 \u0433\u0440\u0443\u043F\u043F\u044B \u0438 \u0441 \u0437\u0430\u043F\u0430\u0441\u043E\u043C \u043F\u043E \u043A\u0440\u0430\u044F\u043C: \u043F\u0440\u0443\u0436\u0438\u043D\u0430 \u043F\u043B\u0438\u0442\u043E\u043A \u043D\u0430 \u043C\u0438\u0433 \u0432\u044B\u0445\u043E\u0434\u0438\u0442 \u0437\u0430 \u0441\u043F\u0438\u0441\u043E\u043A, \u0438 \u043F\u043E\u043B\u043E\u0441\u0430,
-     \u043F\u043E\u044F\u0432\u043B\u044F\u044F\u0441\u044C, \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434\u044B\u0432\u0430\u043B\u0430 \u0431\u044B \u0440\u044F\u0434\u044B */
+  /* \u0411\u043E\u043B\u044C\u0448\u0435 \u0434\u044E\u0436\u0438\u043D\u044B \u2014 \u0434\u043E \u0441\u0435\u043C\u0438 \u0432 \u0440\u044F\u0434. \u041F\u0440\u043E\u043A\u0440\u0443\u0442\u043A\u0430 \u0442\u043E\u043B\u044C\u043A\u043E \u0437\u0434\u0435\u0441\u044C \u0438 \u0441 \u0437\u0430\u043F\u0430\u0441\u043E\u043C \u043F\u043E \u043A\u0440\u0430\u044F\u043C: \u043F\u0440\u0443\u0436\u0438\u043D\u0430 \u043F\u043B\u0438\u0442\u043E\u043A \u043D\u0430 \u043C\u0438\u0433 \u0432\u044B\u0445\u043E\u0434\u0438\u0442 \u0437\u0430
+     \u0441\u043F\u0438\u0441\u043E\u043A, \u0438 \u043F\u043E\u043B\u043E\u0441\u0430, \u043F\u043E\u044F\u0432\u043B\u044F\u044F\u0441\u044C, \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434\u044B\u0432\u0430\u043B\u0430 \u0431\u044B \u0440\u044F\u0434\u044B */
   .dumb-side[data-dock] .dumb-side-panel[data-wide] > ul {
     box-sizing: border-box;
-    max-width: 31.5rem;
+    max-width: min(43.25rem, calc(100vw - 8rem));
     max-height: calc(100dvh - 6rem);
     padding: 0.5rem 0.25rem;
     overflow: hidden auto;
@@ -1140,7 +1161,8 @@ var STYLES = `
   .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 6) { --_tile: var(--dumb-side-tile-6, oklch(65% 0.15 345)) }
   .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 7) { --_tile: var(--dumb-side-tile-7, oklch(67% 0.15 140)) }
   .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n) { --_tile: var(--dumb-side-tile-8, oklch(56% 0.03 250)) }
-  .dumb-side[data-dock] .dumb-side-panel li.dumb-side-fade { flex: 0 0 100%; opacity: 1 }
+  /* \u0421\u0435\u0442\u043A\u0430 \u0441\u043F\u043B\u043E\u0448\u043D\u0430\u044F: \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u043F\u043E\u0434\u0441\u043F\u0438\u0441\u043A\u043E\u0432 \u0440\u0432\u0430\u043B\u0438 \u0431\u044B \u0435\u0451 \u043F\u0443\u0441\u0442\u043E\u0442\u0430\u043C\u0438, \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u0433\u0440\u0443\u043F\u043F \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F */
+  .dumb-side[data-dock] .dumb-side-panel li.dumb-side-fade { display: none }
   .dumb-side[data-dock] .dumb-side-list .dumb-side-panel .dumb-side-row,
   .dumb-side[data-dock] .dumb-side-list .dumb-side-panel .dumb-side-row[aria-current='page'] {
     flex-direction: column;
@@ -1151,6 +1173,7 @@ var STYLES = `
     margin: 0;
     padding: 0.375rem 0.25rem;
     background: none;
+    color: inherit;
     box-shadow: none;
     white-space: normal;
   }
@@ -1169,7 +1192,6 @@ var STYLES = `
     font-size: 1.875rem;
     transition: scale 0.34s var(--_spring), filter 0.15s;
   }
-  .dumb-side[data-dock] .dumb-side-panel[data-wide] .dumb-side-icon { width: 3rem; height: 3rem; font-size: 1.625rem }
   @supports (corner-shape: squircle) {
     .dumb-side[data-dock] .dumb-side-panel .dumb-side-icon { border-radius: 1.75rem; corner-shape: squircle }
   }
@@ -1220,8 +1242,9 @@ var _tmpl$10 = /* @__PURE__ */ template(`<span class=dumb-side-icon><!><!>`);
 var _tmpl$11 = /* @__PURE__ */ template(`<span class=dumb-side-label>`);
 var _tmpl$12 = /* @__PURE__ */ template(`<div class=dumb-side-fly-title>`);
 var _tmpl$13 = /* @__PURE__ */ template(`<ul>`);
-var _tmpl$14 = /* @__PURE__ */ template(`<div class=dumb-side-group><button type=button><!><!></button><div class=dumb-side-panel><!><!>`);
-var _tmpl$15 = /* @__PURE__ */ template(`<svg viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path>`);
+var _tmpl$14 = /* @__PURE__ */ template(`<div class=dumb-side-tail popover=manual aria-hidden=true>`);
+var _tmpl$15 = /* @__PURE__ */ template(`<div class=dumb-side-group><button type=button><!><!></button><div class=dumb-side-panel><!><!>`);
+var _tmpl$16 = /* @__PURE__ */ template(`<svg viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path>`);
 var HOVER_DELAY_MS = 120;
 var DUMB_SIDE_ROW = "dumb-side-row";
 var DUMB_SIDE_FADE = "dumb-side-fade";
@@ -1513,15 +1536,20 @@ function DumbSidebarGroup(props) {
   const open = () => docked() ? flying() : props.open === true;
   let head;
   let panel;
+  let tail;
   createEffect(flying, (show) => {
     if (!panel || panel.matches(":popover-open") === show) return;
     if (show) {
       panel.toggleAttribute("data-wide", panel.querySelectorAll("li").length > 12);
       panel.toggleAttribute("data-warm", dock?.warm() === true);
       panel.showPopover?.();
-    } else if (panel.hasAttribute("popover")) panel.hidePopover?.();
+      tail?.showPopover?.();
+    } else if (panel.hasAttribute("popover")) {
+      panel.hidePopover?.();
+      if (tail?.isConnected) tail.hidePopover?.();
+    }
   });
-  var _el$24 = _tmpl$14(), _el$25 = _el$24.firstChild, _el$27 = _el$25.firstChild, _el$28 = _el$27.nextSibling, _el$29 = _el$25.nextSibling, _el$32 = _el$29.firstChild, _el$33 = _el$32.nextSibling;
+  var _el$24 = _tmpl$15(), _el$25 = _el$24.firstChild, _el$27 = _el$25.firstChild, _el$28 = _el$27.nextSibling, _el$29 = _el$25.nextSibling, _el$32 = _el$29.firstChild, _el$33 = _el$32.nextSibling;
   _el$24.$$keydown = (e) => {
     if (e.key !== "Escape" || !flying()) return;
     e.stopPropagation();
@@ -1599,6 +1627,18 @@ function DumbSidebarGroup(props) {
       return _el$31;
     }
   }), _el$33);
+  insert(_el$24, createComponent(Show, {
+    get when() {
+      return docked();
+    },
+    get children() {
+      var _el$34 = _tmpl$14();
+      ref(() => (el) => {
+        tail = el;
+      }, _el$34);
+      return _el$34;
+    }
+  }), null);
   effect(() => ({
     e: props.open && !docked() ? "" : void 0,
     t: props.active ? "" : void 0,
@@ -1624,7 +1664,7 @@ function DumbSidebarGroup(props) {
   return _el$24;
 }
 function Glyph(props) {
-  var _el$34 = _tmpl$15(), _el$35 = _el$34.firstChild;
+  var _el$35 = _tmpl$16(), _el$36 = _el$35.firstChild;
   effect(() => ({
     e: props.class,
     t: props.path
@@ -1632,10 +1672,10 @@ function Glyph(props) {
     e,
     t
   }, _p$) => {
-    className(_el$34, e, _p$?.e);
-    t !== _p$?.t && setAttribute(_el$35, "d", t);
+    className(_el$35, e, _p$?.e);
+    t !== _p$?.t && setAttribute(_el$36, "d", t);
   });
-  return _el$34;
+  return _el$35;
 }
 delegateEvents(["contextmenu", "focusin", "focusout", "mouseover", "click", "keydown", "pointerdown"]);
 
