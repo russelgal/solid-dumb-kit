@@ -64,6 +64,8 @@ import { DumbDock } from '@solid-dumb-kit/dock'
 `more="folder"` показывает папкой и непоместившееся. `onFolder` сообщает, что папка
 открыта: панели вокруг пока не прятаться.
 
+`leafAction` ставит в угол подпункта кнопку: например, закрепить его в доке отдельной группой.
+
 ## Вид
 
 `view="icons"` — значки, растут к мыши (`zoom`), у края окна. `view="labels"` — плашки,
@@ -94,6 +96,7 @@ import { DumbDock } from '@solid-dumb-kit/dock'
 | `onDrag` | `(id \| null) => void` | взяли или отпустили |
 | `tools` | `DumbDockTool[]` | служебное в конце ряда |
 | `onLongPress` | `(item, event) => boolean \| void` | значок держат; `true` — забрали нажатие |
+| `leafAction` | `(item) => { icon, label, pressed, onClick } \| undefined` | кнопка у подпункта папки |
 | `onFolder` | `(id \| null) => void` | открыли папку или закрыли |
 | `more` | `false \| 'folder' \| (hidden) => JSX.Element` | непоместившееся: не показывать, папкой, своей кнопкой |
 | `minSize` | `number` | до скольких ужимать значки, когда не влезают, px |

@@ -1,6 +1,6 @@
 import { type JSX } from '@solidjs/web';
 import type { EdgeSide } from '@solid-dumb-kit/edge-panel';
-import type { DumbDockFaceProps, DumbDockItem } from './DumbDock';
+import type { DumbDockFaceProps, DumbDockItem, DumbDockLeafAction } from './DumbDock';
 export declare const FOLDER_STYLES: string;
 /**
  * Тело значка: растёт к мыши. Есть подпункты — щелчок открывает папку, а не ссылку.
@@ -21,6 +21,7 @@ export declare function DockBody(props: {
     folders: Map<string, () => void>;
     onToggle: (open: boolean) => void;
     onOpen?: (item: DumbDockItem, e: MouseEvent) => void;
+    action: (item: DumbDockItem) => DumbDockLeafAction | undefined;
     face: (props: DumbDockFaceProps) => JSX.Element;
     classes: {
         folder: string;

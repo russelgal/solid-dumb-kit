@@ -64,6 +64,8 @@ tile. A custom `face` should pass `aria-haspopup` and `aria-expanded` to its lin
 `more="folder"` shows the overflow as a folder too. `onFolder` tells that a folder is open,
 so the panel around must not hide.
 
+`leafAction` puts a button in the corner of a sub-item: for example, to pin it to the dock as a group of its own.
+
 ## Look
 
 `view="icons"` — icons that grow towards the pointer (`zoom`) at the window edge.
@@ -95,6 +97,7 @@ Keep the dock centred: it grows both ways.
 | `onDrag` | `(id \| null) => void` | picked up or released |
 | `tools` | `DumbDockTool[]` | service tiles at the end |
 | `onLongPress` | `(item, event) => boolean \| void` | the icon is held; `true` takes the press over |
+| `leafAction` | `(item) => { icon, label, pressed, onClick } \| undefined` | a button on a folder sub-item |
 | `onFolder` | `(id \| null) => void` | a folder opened or closed |
 | `more` | `false \| 'folder' \| (hidden) => JSX.Element` | the overflow: hide, a folder, your own button |
 | `minSize` | `number` | how small the icons may shrink when they do not fit, px |

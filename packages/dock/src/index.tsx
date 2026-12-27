@@ -5,6 +5,7 @@ export {
   type DumbDockFaceProps,
   type DumbDockGroup,
   type DumbDockItem,
+  type DumbDockLeafAction,
   type DumbDockMove,
   type DumbDockProps,
   type DumbDockTool,

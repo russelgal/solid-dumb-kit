@@ -384,6 +384,18 @@ describe('папка', () => {
     vi.advanceTimersByTime(1)
   })
 
+  it('кнопка подпункта — своё действие: папка закрылась, сам подпункт не открыт', () => {
+    const on = spies()
+    const pin = vi.fn()
+    mount({ groups: FOLDER, ...on, leafAction: (leaf) => (leaf.id === 'two' ? { icon: 'i', label: 'Закрепить', onClick: () => pin(leaf.id) } : undefined) })
+    click(face())
+    expect(panel().querySelectorAll('.dumb-dock-leaf-action')).toHaveLength(1)
+    click(panel().querySelector<HTMLElement>('.dumb-dock-leaf-action')!)
+    expect(pin).toHaveBeenCalledExactlyOnceWith('two')
+    expect(on.onOpen).not.toHaveBeenCalled()
+    expect(leaves()).toBe('')
+  })
+
   it('стрелка от дока открывает и ставит фокус на первый', () => {
     mount({ groups: FOLDER, side: 'left' })
     face().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))

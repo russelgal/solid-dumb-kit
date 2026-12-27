@@ -198,6 +198,12 @@ var FOLDER_STYLES = `
   .dumb-dock-leaf-tile { display: grid; place-items: center; flex: none; width: 3.5rem; height: 3.5rem }
   .dumb-dock-leaf-tile > * { width: 1.875rem; height: 1.875rem }
   .dumb-dock-leaf:is(:focus-visible, [aria-current=page]) > .dumb-dock-leaf-tile { outline: 2px solid currentColor; outline-offset: 2px }
+  .dumb-dock-folder li { position: relative }
+  .dumb-dock-leaf-action { position: absolute; top: 0; right: .5rem; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; cursor: pointer; opacity: 0; color: var(--color-base-content, currentColor); background: var(--color-base-100, #fff); box-shadow: 0 1px 4px #0004; transition: opacity .15s }
+  .dumb-dock-leaf-action > span { width: 1rem; height: 1rem }
+  .dumb-dock-folder li:hover > .dumb-dock-leaf-action, .dumb-dock-leaf-action:is([aria-pressed=true], :focus-visible) { opacity: 1 }
+  .dumb-dock-leaf-action:focus-visible { outline: 2px solid currentColor; outline-offset: 1px }
+  @media (hover: none) { .dumb-dock-leaf-action { opacity: 1 } }
   .dumb-dock-leaf-name { width: 100%; text-wrap: balance; overflow-wrap: break-word }
   .dumb-dock-tail { position: absolute; top: 100%; left: var(--dumb-dock-tail); width: 1.5rem; height: ${TAIL}px; translate: -50% 0; background: inherit; clip-path: polygon(0 0, 100% 0, 50% 100%) }
   [data-side=top] > .dumb-dock-tail { top: auto; bottom: 100%; clip-path: polygon(0 100%, 100% 100%, 50% 0) }
@@ -319,7 +325,7 @@ function DockBody(props) {
     data-aimed={aimed() === item().id ? "" : void 0}
     onClick={(e) => {
       panel?.hidePopover();
-      props.onOpen?.(item(), e);
+      if (!e.target.closest(".dumb-dock-leaf-action")) props.onOpen?.(item(), e);
     }}
   >
                     <Dynamic component={props.face} item={item()} view="icons" class="dumb-dock-leaf" aria-label={item().label}>
@@ -330,6 +336,18 @@ function DockBody(props) {
                       </span>
                       <span class="dumb-dock-leaf-name">{item().label}</span>
                     </Dynamic>
+                    <Show when={props.action(item())}>
+                      {(action) => <button
+    type="button"
+    class="dumb-dock-leaf-action"
+    title={action().label}
+    aria-label={`${action().label}: ${item().label}`}
+    aria-pressed={action().pressed ? "true" : "false"}
+    onClick={() => action().onClick()}
+  >
+                          <span class={action().icon} aria-hidden="true" />
+                        </button>}
+                    </Show>
                   </li>}
               </For>
             </ul>
@@ -1120,6 +1138,7 @@ function DumbDock(props) {
     folders={folders}
     onToggle={(open) => onFolder(p.id, open)}
     onOpen={(item, e) => props.onOpen?.(item, e)}
+    action={(item) => props.leafAction?.(item)}
     face={props.face ?? DefaultFace}
     classes={{ folder: cls("folder"), leaf: cls("leaf") }}
   >

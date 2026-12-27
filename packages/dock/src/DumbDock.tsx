@@ -68,6 +68,15 @@ export type DumbDockTool = {
   render?: () => JSX.Element
 }
 
+/** Кнопка в углу плитки подпункта: закрепить в доке, скрыть */
+export type DumbDockLeafAction = {
+  icon: string
+  label: string
+  /** Видна и без мыши: уже закреплён */
+  pressed?: boolean
+  onClick: () => void
+}
+
 export type DumbDockMove = {
   id: string
   /** Группы: откуда и куда; одинаковые — сменился порядок */
@@ -117,6 +126,8 @@ export type DumbDockProps = {
   onContextMenu?: (item: DumbDockItem, e: MouseEvent) => void
   /** Взяли или отпустили (`null`): панель вокруг не должна прятаться */
   onDrag?: (id: string | null) => void
+  /** Кнопка у подпункта папки, видна под мышью; нажали — папка закрывается. Без неё — ничего не возвращать */
+  leafAction?: (item: DumbDockItem) => DumbDockLeafAction | undefined
   /** Открыли папку или закрыли (`null`): панель вокруг не должна прятаться */
   onFolder?: (id: string | null) => void
   /** Служебное в конце ряда: не двигается и не закрывается */
@@ -521,6 +532,7 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
       folders={folders}
       onToggle={(open) => onFolder(p.id, open)}
       onOpen={(item, e) => props.onOpen?.(item, e)}
+      action={(item) => props.leafAction?.(item)}
       face={props.face ?? DefaultFace}
       classes={{ folder: cls('folder'), leaf: cls('leaf') }}
     >

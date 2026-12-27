@@ -175,9 +175,10 @@ var _tmpl$4 = /* @__PURE__ */ template(`<span class=dumb-dock-tail aria-hidden=t
 var _tmpl$5 = /* @__PURE__ */ template(`<div popover=auto role=dialog data-dock-nodrag data-dock-folder>`);
 var _tmpl$6 = /* @__PURE__ */ template(`<span aria-hidden=true>`);
 var _tmpl$7 = /* @__PURE__ */ template(`<span class=dumb-dock-leaf-name>`);
-var _tmpl$8 = /* @__PURE__ */ template(`<li>`);
+var _tmpl$8 = /* @__PURE__ */ template(`<li><!><!>`);
 var _tmpl$9 = /* @__PURE__ */ template(`<span>`);
 var _tmpl$0 = /* @__PURE__ */ template(`<img alt draggable=false>`);
+var _tmpl$1 = /* @__PURE__ */ template(`<button type=button class=dumb-dock-leaf-action><span aria-hidden=true>`);
 var STACK_MAX = 5;
 var layer = (at) => {
   const nth = `min(${at}, var(--dumb-dock-stack))`;
@@ -204,6 +205,12 @@ var FOLDER_STYLES = `
   .dumb-dock-leaf-tile { display: grid; place-items: center; flex: none; width: 3.5rem; height: 3.5rem }
   .dumb-dock-leaf-tile > * { width: 1.875rem; height: 1.875rem }
   .dumb-dock-leaf:is(:focus-visible, [aria-current=page]) > .dumb-dock-leaf-tile { outline: 2px solid currentColor; outline-offset: 2px }
+  .dumb-dock-folder li { position: relative }
+  .dumb-dock-leaf-action { position: absolute; top: 0; right: .5rem; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; cursor: pointer; opacity: 0; color: var(--color-base-content, currentColor); background: var(--color-base-100, #fff); box-shadow: 0 1px 4px #0004; transition: opacity .15s }
+  .dumb-dock-leaf-action > span { width: 1rem; height: 1rem }
+  .dumb-dock-folder li:hover > .dumb-dock-leaf-action, .dumb-dock-leaf-action:is([aria-pressed=true], :focus-visible) { opacity: 1 }
+  .dumb-dock-leaf-action:focus-visible { outline: 2px solid currentColor; outline-offset: 1px }
+  @media (hover: none) { .dumb-dock-leaf-action { opacity: 1 } }
   .dumb-dock-leaf-name { width: 100%; text-wrap: balance; overflow-wrap: break-word }
   .dumb-dock-tail { position: absolute; top: 100%; left: var(--dumb-dock-tail); width: 1.5rem; height: ${TAIL}px; translate: -50% 0; background: inherit; clip-path: polygon(0 0, 100% 0, 50% 100%) }
   [data-side=top] > .dumb-dock-tail { top: auto; bottom: 100%; clip-path: polygon(0 100%, 100% 100%, 50% 0) }
@@ -352,10 +359,10 @@ function DockBody(props) {
               },
               keyed: (item) => item.id,
               children: (item) => (() => {
-                var _el$6 = _tmpl$8();
+                var _el$6 = _tmpl$8(), _el$9 = _el$6.firstChild, _el$0 = _el$9.nextSibling;
                 _el$6.$$click = (e) => {
                   panel?.hidePopover();
-                  props.onOpen?.(item(), e);
+                  if (!e.target.closest(".dumb-dock-leaf-action")) props.onOpen?.(item(), e);
                 };
                 insert(_el$6, createComponent(Dynamic, {
                   get component() {
@@ -377,18 +384,18 @@ function DockBody(props) {
                           return item().image;
                         },
                         get fallback() {
-                          var _el$9 = _tmpl$9();
+                          var _el$1 = _tmpl$9();
                           effect(() => item().icon, (_v$, _$p) => {
-                            className(_el$9, _v$, _$p);
+                            className(_el$1, _v$, _$p);
                           });
-                          return _el$9;
+                          return _el$1;
                         },
                         children: (src) => (() => {
-                          var _el$0 = _tmpl$0();
+                          var _el$10 = _tmpl$0();
                           effect(() => src(), (_v$) => {
-                            setAttribute(_el$0, "src", _v$);
+                            setAttribute(_el$10, "src", _v$);
                           });
-                          return _el$0;
+                          return _el$10;
                         })()
                       }));
                       effect(() => ["dumb-dock-leaf-tile", props.classes.leaf, item().tone ?? "bg-neutral text-neutral-content"], (_v$, _$p) => {
@@ -401,7 +408,33 @@ function DockBody(props) {
                       return _el$8;
                     })()];
                   }
-                }));
+                }), _el$9);
+                insert(_el$6, createComponent(Show, {
+                  get when() {
+                    return props.action(item());
+                  },
+                  children: (action) => (() => {
+                    var _el$11 = _tmpl$1(), _el$12 = _el$11.firstChild;
+                    _el$11.$$click = () => action().onClick();
+                    effect(() => ({
+                      e: action().label,
+                      t: `${action().label}: ${item().label}`,
+                      a: action().pressed ? "true" : "false",
+                      o: action().icon
+                    }), ({
+                      e,
+                      t,
+                      a,
+                      o
+                    }, _p$) => {
+                      e !== _p$?.e && setAttribute(_el$11, "title", e);
+                      t !== _p$?.t && setAttribute(_el$11, "aria-label", t);
+                      a !== _p$?.a && setAttribute(_el$11, "aria-pressed", a);
+                      className(_el$12, o, _p$?.o);
+                    });
+                    return _el$11;
+                  })()
+                }), _el$0);
                 effect(() => ({
                   e: item().id,
                   t: aimed() === item().id ? "" : void 0
@@ -927,10 +960,10 @@ var _tmpl$72 = /* @__PURE__ */ template(`<span class=dumb-dock-dot aria-hidden=t
 var _tmpl$82 = /* @__PURE__ */ template(`<div data-dock=tile><!><!><!>`);
 var _tmpl$92 = /* @__PURE__ */ template(`<span aria-hidden=true>`);
 var _tmpl$02 = /* @__PURE__ */ template(`<img alt draggable=false>`);
-var _tmpl$1 = /* @__PURE__ */ template(`<span class="text-[10px] leading-none font-semibold tabular-nums">`);
+var _tmpl$12 = /* @__PURE__ */ template(`<span class="text-[10px] leading-none font-semibold tabular-nums">`);
 var _tmpl$102 = /* @__PURE__ */ template(`<div data-dock=tool><!><!>`);
 var _tmpl$11 = /* @__PURE__ */ template(`<button type=button aria-haspopup=dialog><span class="text-sm font-semibold tabular-nums">+`);
-var _tmpl$12 = /* @__PURE__ */ template(`<button type=button><span class="text-sm font-semibold tabular-nums">+`);
+var _tmpl$122 = /* @__PURE__ */ template(`<button type=button><span class="text-sm font-semibold tabular-nums">+`);
 var _tmpl$13 = /* @__PURE__ */ template(`<ul popover>`);
 var _tmpl$14 = /* @__PURE__ */ template(`<span class=truncate>`);
 var _tmpl$15 = /* @__PURE__ */ template(`<li>`);
@@ -1362,6 +1395,7 @@ function DumbDock(props) {
     folders,
     onToggle: (open) => onFolder(p.id, open),
     onOpen: (item, e) => props.onOpen?.(item, e),
+    action: (item) => props.leafAction?.(item),
     get face() {
       return props.face ?? DefaultFace;
     },
@@ -1486,7 +1520,7 @@ function DumbDock(props) {
                     return p.item.caption;
                   },
                   get children() {
-                    var _el$17 = _tmpl$1();
+                    var _el$17 = _tmpl$12();
                     insert(_el$17, () => p.item.caption);
                     return _el$17;
                   }
@@ -1634,7 +1668,7 @@ function DumbDock(props) {
     return _el$21;
   })();
   const More = () => [(() => {
-    var _el$24 = _tmpl$12(), _el$25 = _el$24.firstChild; _el$25.firstChild;
+    var _el$24 = _tmpl$122(), _el$25 = _el$24.firstChild; _el$25.firstChild;
     setAttribute(_el$24, "popovertarget", `dock-${uid}`);
     setStyleProperty(_el$24, "anchor-name", `--dock-${uid}`);
     insert(_el$25, () => hidden().length, null);
