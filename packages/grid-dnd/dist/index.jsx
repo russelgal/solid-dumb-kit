@@ -2,7 +2,7 @@
 import { createMemo as createMemo2, For as For2 } from "solid-js";
 
 // src/solid.ts
-import { createSignal as createSignal3, onCleanup as onCleanup3 } from "solid-js";
+import { createSignal as createSignal4, onCleanup as onCleanup3 } from "solid-js";
 
 // ../shared/dist/index.js
 import { onCleanup, createSignal, createEffect } from "solid-js";
@@ -206,8 +206,8 @@ function createAutoScroller() {
       levels = [];
       let node = el;
       while (node && node !== document.body && node !== document.documentElement) {
-        const style2 = getComputedStyle(node);
-        if (SCROLLABLE.test(style2.overflowY) || SCROLLABLE.test(style2.overflowX)) {
+        const style = getComputedStyle(node);
+        if (SCROLLABLE.test(style.overflowY) || SCROLLABLE.test(style.overflowX)) {
           const r = node.getBoundingClientRect();
           levels.push({
             el: node,
@@ -252,9 +252,9 @@ function createAutoScroller() {
   };
 }
 
-// ../grid/dist/index.js
-import { delegateEvents, ref, insert, createComponent, effect, setStyleProperty, memo, addEvent, setAttribute, className, style, template } from "@solidjs/web";
-import { createSignal as createSignal2, onCleanup as onCleanup2, untrack, createMemo, Show, For, createEffect as createEffect2 } from "solid-js";
+// ../grid/dist/index.jsx
+import { createMemo, createSignal as createSignal3, For, Show, untrack } from "solid-js";
+import { onCleanup as onCleanup2, createSignal as createSignal2, createEffect as createEffect2 } from "solid-js";
 
 // ../../node_modules/.bun/valibot@1.4.2+ff0372d108591aba/node_modules/valibot/dist/index.mjs
 var store$4;
@@ -523,7 +523,8 @@ function string(message$1) {
   };
 }
 
-// ../grid/dist/index.js
+// ../grid/dist/index.jsx
+import { createSignal as createSignal22, onCleanup as onCleanup22 } from "solid-js";
 function clamp(n, lo, hi) {
   return Math.max(lo, Math.min(hi, n));
 }
@@ -658,14 +659,15 @@ function moveDeltas(args) {
   }
   return out;
 }
-var LayoutSchema = array(object({
-  id: string(),
-  w: number(),
-  h: number(),
-  x: optional(number()),
-  y: optional(number())
-}));
-delegateEvents(["pointerdown", "click"]);
+var LayoutSchema = array(
+  object({
+    id: string(),
+    w: number(),
+    h: number(),
+    x: optional(number()),
+    y: optional(number())
+  })
+);
 
 // src/dndCore.ts
 function insertIndexReading(args) {
@@ -1033,9 +1035,9 @@ var DND_MIME = "application/x-dumb-grid";
 
 // src/solid.ts
 function createDumbGridDndGroup(opts = {}) {
-  const [active, setActive] = createSignal3(null);
-  const [over, setOver] = createSignal3(null);
-  const [rows, setRows] = createSignal3({});
+  const [active, setActive] = createSignal4(null);
+  const [over, setOver] = createSignal4(null);
+  const [rows, setRows] = createSignal4({});
   const engine = createGridDndEngine({
     ...opts,
     onActive: (state) => {

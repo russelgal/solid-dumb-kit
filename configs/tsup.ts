@@ -68,5 +68,16 @@ export default defineConfig(config => {
   // Заодно так быстрее: `tsc --emitDeclarationOnly` не бандлит типы в один
   // файл, а раскладывает их рядом с модулями. `types: dist/index.d.ts` от
   // этого не страдает — index реэкспортит соседей.
-  return opts.map((o) => ({ ...o, dts: false, noExternal: [/^@solid-dumb-kit\//] }))
+  //
+  // Не скомпилированному варианту (условие `solid`) и сосед нужен не скомпилированный: иначе в `index.jsx` приезжает
+  // его DOM-сборка с `delegateEvents(…)` на верхнем уровне, и на сервере модуль падает при загрузке.
+  return opts.map((o) => ({
+    ...o,
+    dts: false,
+    noExternal: [/^@solid-dumb-kit\//],
+    esbuildOptions(options, context) {
+      o.esbuildOptions?.(options, context)
+      if (options.jsx === 'preserve') options.conditions = ['solid', ...(options.conditions ?? [])]
+    },
+  }))
 })

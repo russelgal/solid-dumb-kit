@@ -1,9 +1,10 @@
 // src/DumbFinder.tsx
-import { createEffect as createEffect3, createMemo, createSignal as createSignal3, For as For2, onCleanup as onCleanup3, Show as Show2, untrack as untrack2 } from "solid-js";
+import { createEffect as createEffect4, createMemo, createSignal as createSignal4, For as For2, onCleanup as onCleanup5, Show as Show2, untrack as untrack2 } from "solid-js";
 
-// ../selection/dist/index.js
-import { ref, insert, effect, className, style, template } from "@solidjs/web";
-import { onCleanup, untrack } from "solid-js";
+// ../selection/dist/index.jsx
+import { untrack } from "solid-js";
+import { onCleanup as onCleanup2 } from "solid-js";
+import { onCleanup, createSignal, createEffect } from "solid-js";
 function refCleanup(attach) {
   let release;
   onCleanup(() => release?.());
@@ -58,6 +59,7 @@ function scrollOf(scroller) {
 function doScroll(scroller, dx, dy) {
   if (scroller) {
     if (dy) scroller.scrollTop += dy;
+    if (dx) scroller.scrollLeft += dx;
   } else {
     window.scrollBy(dx, dy);
   }
@@ -366,13 +368,12 @@ function createSelectionEngine(opts) {
 }
 function createSelectionArea(opts) {
   const engine = createSelectionEngine(opts);
-  onCleanup(engine.destroy);
+  onCleanup2(engine.destroy);
   return {
     /** повесить жест на контейнер; годится и как ref — owner захвачен здесь */
     attach: refCleanup((el) => engine.attach(el))
   };
 }
-var _tmpl$ = /* @__PURE__ */ template(`<div style=position:relative>`);
 function SelectionArea(props) {
   let containerRef;
   const area = createSelectionArea({
@@ -391,27 +392,13 @@ function SelectionArea(props) {
     containerRef = el;
     area.attach(el);
   };
-  var _el$ = _tmpl$();
-  ref(() => attach, _el$);
-  insert(_el$, () => props.children);
-  effect(() => ({
-    e: props.class,
-    t: {
-      ...props.style
-    }
-  }), ({
-    e,
-    t
-  }, _p$) => {
-    className(_el$, e, _p$?.e);
-    style(_el$, t, _p$?.t);
-  });
-  return _el$;
+  return <div ref={attach} class={props.class} style={{ position: "relative", ...props.style }}>
+      {props.children}
+    </div>;
 }
 
-// ../resizable-grid/dist/index.js
-import { delegateEvents, ref as ref2, insert as insert2, createComponent, effect as effect2, setStyleProperty, className as className2, template as template2 } from "@solidjs/web";
-import { For, Show, createSignal, createEffect } from "solid-js";
+// ../resizable-grid/dist/index.jsx
+import { For, Show } from "solid-js";
 
 // ../../node_modules/.bun/valibot@1.4.2+ff0372d108591aba/node_modules/valibot/dist/index.mjs
 var store$4;
@@ -690,7 +677,8 @@ function safeParse(schema, input, config$1) {
   };
 }
 
-// ../resizable-grid/dist/index.js
+// ../resizable-grid/dist/index.jsx
+import { onCleanup as onCleanup3, createSignal as createSignal2, createEffect as createEffect2 } from "solid-js";
 function createPersisted(key, initial, opts = {}) {
   const store = opts.storage ?? safeStorage();
   const stringify = opts.stringify ?? ((v2) => JSON.stringify(v2));
@@ -704,8 +692,8 @@ function createPersisted(key, initial, opts = {}) {
     } catch {
     }
   }
-  const [value, setValue] = createSignal(start);
-  createEffect(value, (v2) => {
+  const [value, setValue] = createSignal2(start);
+  createEffect2(value, (v2) => {
     try {
       store?.setItem(key, stringify(v2));
     } catch {
@@ -749,12 +737,6 @@ function restoreTextSelection2() {
   s.userSelect = "";
   s.webkitUserSelect = "";
 }
-var _tmpl$2 = /* @__PURE__ */ template2(`<div class=resizable-grid-handle-row>`);
-var _tmpl$22 = /* @__PURE__ */ template2(`<div style=display:grid;min-height:0>`);
-var _tmpl$3 = /* @__PURE__ */ template2(`<div style=display:grid;height:100%;width:100%;overflow:hidden><div style=display:grid;min-height:0></div><!><!>`);
-var _tmpl$4 = /* @__PURE__ */ template2(`<div class=resizable-grid-handle-col>`);
-var _tmpl$5 = /* @__PURE__ */ template2(`<button type=button class="resizable-grid-rail btn btn-ghost btn-sm h-full w-full rounded-none p-0"title=\u0420\u0430\u0437\u0432\u0435\u0440\u043D\u0443\u0442\u044C aria-label="\u0420\u0430\u0437\u0432\u0435\u0440\u043D\u0443\u0442\u044C \u043F\u0430\u043D\u0435\u043B\u044C">`);
-var _tmpl$6 = /* @__PURE__ */ template2(`<div style=min-width:0;min-height:0;overflow:auto>`);
 var HANDLE_SIZE = 6;
 var COLLAPSED_SIZE = 32;
 var DEFAULT_MIN = 100;
@@ -812,11 +794,7 @@ function ResizableGrid(props) {
     const id = meta.colIds[index];
     setSizes((prev) => {
       const rest = (prev?.collapsed ?? []).filter((x) => x !== id);
-      return {
-        ...prev,
-        cols: prev?.cols ?? [...meta.colInitials],
-        collapsed: on ? [...rest, id] : rest
-      };
+      return { ...prev, cols: prev?.cols ?? [...meta.colInitials], collapsed: on ? [...rest, id] : rest };
     });
   }
   const hasHandle = (index) => index > 0 && !isCollapsed(index - 1) && !isCollapsed(index);
@@ -842,10 +820,7 @@ function ResizableGrid(props) {
       const d = Math.min(hi, Math.max(lo, dFr));
       currentSizes[index] = leftFr + d;
       currentSizes[index + 1] = rightFr - d;
-      setSizes((prev) => ({
-        ...prev,
-        cols: [...currentSizes]
-      }));
+      setSizes((prev) => ({ ...prev, cols: [...currentSizes] }));
     }
     function settle() {
       for (const side of [index, index + 1]) {
@@ -854,10 +829,7 @@ function ResizableGrid(props) {
         if (toPx(currentSizes[side]) < at) {
           currentSizes[index] = leftFr;
           currentSizes[index + 1] = rightFr;
-          setSizes((prev) => ({
-            ...prev,
-            cols: [...currentSizes]
-          }));
+          setSizes((prev) => ({ ...prev, cols: [...currentSizes] }));
           setCollapsed(side, true);
           return;
         }
@@ -866,10 +838,7 @@ function ResizableGrid(props) {
           const other = side === index ? index + 1 : index;
           currentSizes[side] += short;
           currentSizes[other] -= short;
-          setSizes((prev) => ({
-            ...prev,
-            cols: [...currentSizes]
-          }));
+          setSizes((prev) => ({ ...prev, cols: [...currentSizes] }));
         }
       }
     }
@@ -906,10 +875,7 @@ function ResizableGrid(props) {
       if (newRight <= rightMin && dFr > 0) return;
       currentSizes[index] = newLeft;
       currentSizes[index + 1] = newRight;
-      setSizes((prev) => ({
-        ...prev,
-        rows: [...currentSizes]
-      }));
+      setSizes((prev) => ({ ...prev, rows: [...currentSizes] }));
     }
     function onUp() {
       document.removeEventListener("mousemove", onMove);
@@ -942,10 +908,7 @@ function ResizableGrid(props) {
       const newBottom = Math.max(bottomMin, bottomFr - dFr);
       if (newTop <= topMin && dFr < 0) return;
       if (newBottom <= bottomMin && dFr > 0) return;
-      setSizes((prev) => ({
-        ...prev,
-        rowSplit: [newTop, newBottom]
-      }));
+      setSizes((prev) => ({ ...prev, rowSplit: [newTop, newBottom] }));
     }
     function onUp() {
       document.removeEventListener("mousemove", onMove);
@@ -970,94 +933,84 @@ function ResizableGrid(props) {
     return `${split[0]}fr ${HANDLE_SIZE}px ${split[1]}fr`;
   };
   const hasRows = () => !!props.rows && props.rows.length > 0;
-  var _el$ = _tmpl$3(), _el$2 = _el$.firstChild, _el$5 = _el$2.nextSibling, _el$6 = _el$5.nextSibling;
-  var _ref$ = containerRef;
-  typeof _ref$ === "function" || Array.isArray(_ref$) ? ref2(() => _ref$, _el$) : containerRef = _el$;
-  insert2(_el$2, createComponent(For, {
-    get each() {
-      return props.cols;
-    },
-    children: (col, i) => [createComponent(Show, {
-      get when() {
-        return hasHandle(i());
-      },
-      get children() {
-        var _el$7 = _tmpl$4();
-        _el$7.$$mousedown = (e) => startColResize(i() - 1, e);
-        return _el$7;
-      }
-    }), createComponent(Show, {
-      get when() {
-        return isCollapsed(i());
-      },
-      get fallback() {
-        var _el$9 = _tmpl$6();
-        insert2(_el$9, () => col.content());
-        return _el$9;
-      },
-      get children() {
-        var _el$8 = _tmpl$5();
-        _el$8.$$click = () => setCollapsed(i(), false);
-        insert2(_el$8, () => col.collapsedContent?.() ?? "\u203A");
-        return _el$8;
-      }
-    })]
-  }));
-  insert2(_el$, createComponent(Show, {
-    get when() {
-      return hasRows();
-    },
-    get children() {
-      var _el$3 = _tmpl$2();
-      _el$3.$$mousedown = startRowResize;
-      return _el$3;
-    }
-  }), _el$5);
-  insert2(_el$, createComponent(Show, {
-    get when() {
-      return hasRows();
-    },
-    get children() {
-      var _el$4 = _tmpl$22();
-      insert2(_el$4, createComponent(For, {
-        get each() {
-          return props.rows;
-        },
-        children: (panel, i) => [createComponent(Show, {
-          get when() {
-            return i() > 0;
-          },
-          get children() {
-            var _el$0 = _tmpl$4();
-            _el$0.$$mousedown = (e) => startRow2ColResize(i() - 1, e);
-            return _el$0;
-          }
-        }), (() => {
-          var _el$1 = _tmpl$6();
-          insert2(_el$1, () => panel.content());
-          return _el$1;
-        })()]
-      }));
-      effect2(() => row2Template(), (_v$) => {
-        setStyleProperty(_el$4, "grid-template-columns", _v$);
-      });
-      return _el$4;
-    }
-  }), _el$6);
-  effect2(() => ({
-    e: props.class,
-    t: rowTemplate(),
-    a: colTemplate()
-  }), ({
-    e,
-    t,
-    a
-  }, _p$) => {
-    className2(_el$, e, _p$?.e);
-    t !== _p$?.t && setStyleProperty(_el$, "grid-template-rows", t);
-    a !== _p$?.a && setStyleProperty(_el$2, "grid-template-columns", a);
-  });
-  return _el$;
+  return <div
+    ref={containerRef}
+    class={props.class}
+    style={{
+      display: "grid",
+      height: "100%",
+      width: "100%",
+      "grid-template-rows": rowTemplate(),
+      overflow: "hidden"
+    }}
+  >
+      {
+    /* ─── Первый ряд ─── */
+  }
+      <div
+    style={{ display: "grid", "min-height": "0", "grid-template-columns": colTemplate() }}
+  >
+        <For each={props.cols}>
+          {(col, i) => <>
+              <Show when={hasHandle(i())}>
+                <div
+    class="resizable-grid-handle-col"
+    onMouseDown={(e) => startColResize(i() - 1, e)}
+  />
+              </Show>
+              <Show
+    when={isCollapsed(i())}
+    fallback={<div style={{ "min-width": "0", "min-height": "0", overflow: "auto" }}>{col.content()}</div>}
+  >
+                {
+    /* Полоса свёрнутой панели — кнопка во всю высоту: её видно
+       сразу и попадают в неё не целясь. */
+  }
+                <button
+    type="button"
+    class="resizable-grid-rail btn btn-ghost btn-sm h-full w-full rounded-none p-0"
+    title="Развернуть"
+    aria-label="Развернуть панель"
+    onClick={() => setCollapsed(i(), false)}
+  >
+                  {col.collapsedContent?.() ?? "\u203A"}
+                </button>
+              </Show>
+            </>}
+        </For>
+      </div>
+
+      {
+    /* ─── Горизонтальный разделитель рядов ─── */
+  }
+      <Show when={hasRows()}>
+        <div
+    class="resizable-grid-handle-row"
+    onMouseDown={startRowResize}
+  />
+      </Show>
+
+      {
+    /* ─── Второй ряд ─── */
+  }
+      <Show when={hasRows()}>
+        <div
+    style={{ display: "grid", "min-height": "0", "grid-template-columns": row2Template() }}
+  >
+          <For each={props.rows}>
+            {(panel, i) => <>
+                <Show when={i() > 0}>
+                  <div
+    class="resizable-grid-handle-col"
+    onMouseDown={(e) => startRow2ColResize(i() - 1, e)}
+  />
+                </Show>
+                <div style={{ "min-width": "0", "min-height": "0", overflow: "auto" }}>{panel.content()}</div>
+              </>}
+          </For>
+        </div>
+      </Show>
+    </div>;
 }
 var STYLES = `
 .resizable-grid-handle-col {
@@ -1088,10 +1041,9 @@ var STYLES = `
 .resizable-grid-handle-row:active {
   background: oklch(from currentColor l c h / 0.2);
 }`;
-delegateEvents(["mousedown", "click"]);
 
 // ../shared/dist/index.js
-import { onCleanup as onCleanup2, createSignal as createSignal2, createEffect as createEffect2 } from "solid-js";
+import { onCleanup as onCleanup4, createSignal as createSignal3, createEffect as createEffect3 } from "solid-js";
 var toPicked = (file) => ({
   file,
   name: file.name,
@@ -2500,7 +2452,7 @@ function DumbFinder(props) {
   injectStyle2("finder", STYLES2);
   const src = () => untrack2(() => props.source);
   const editable = () => props.editable !== false;
-  const [ownPath, setOwnPath] = createSignal3("");
+  const [ownPath, setOwnPath] = createSignal4("");
   const path = () => props.path ?? ownPath();
   const goto = (next) => {
     setOwnPath(next);
@@ -2510,23 +2462,23 @@ function DumbFinder(props) {
     props.onPathChange?.(next);
     props.onSelectionChange?.(/* @__PURE__ */ new Set());
   };
-  const [ownSel, setOwnSel] = createSignal3(/* @__PURE__ */ new Set());
+  const [ownSel, setOwnSel] = createSignal4(/* @__PURE__ */ new Set());
   const selected = () => props.selected ?? ownSel();
   const setSelection = (next) => {
     setOwnSel(next);
     props.onSelectionChange?.(next);
   };
-  const [ownView, setOwnView] = createSignal3("grid");
+  const [ownView, setOwnView] = createSignal4("grid");
   const view = () => props.view ?? ownView();
   const setView = (next) => {
     setOwnView(next);
     props.onViewChange?.(next);
   };
-  const [sort, setSort] = createSignal3({ key: "name", desc: false });
+  const [sort, setSort] = createSignal4({ key: "name", desc: false });
   const flipSort = (key) => setSort((was) => ({ key, desc: was.key === key ? !was.desc : false }));
-  const [entries, setEntries] = createSignal3([]);
-  const [loading, setLoading] = createSignal3(false);
-  const [error, setError] = createSignal3(null);
+  const [entries, setEntries] = createSignal4([]);
+  const [loading, setLoading] = createSignal4(false);
+  const [error, setError] = createSignal4(null);
   let listing = null;
   async function reload(prefix = untrack2(path)) {
     listing?.abort();
@@ -2549,22 +2501,22 @@ function DumbFinder(props) {
       }
     }
   }
-  createEffect3(path, (p) => {
+  createEffect4(path, (p) => {
     void reload(p);
   });
-  onCleanup3(() => listing?.abort());
+  onCleanup5(() => listing?.abort());
   function fail(err) {
     const msg = err instanceof Error ? err.message : String(err);
     setError(msg);
     props.onError?.(msg);
   }
   const shown = createMemo(() => sortEntries(entries(), sort().key, sort().desc));
-  createEffect3(view, () => {
+  createEffect4(view, () => {
     queueMicrotask(measureCols);
   }, { defer: true });
   const byKey = createMemo(() => new Map(shown().map((e) => [e.key, e])));
   const picked = createMemo(() => [...selected()].filter((k) => byKey().has(k)));
-  const [tree, setTree] = createSignal3({});
+  const [tree, setTree] = createSignal4({});
   const inflight = /* @__PURE__ */ new Set();
   const bumpTree = () => {
     setTree({});
@@ -2582,7 +2534,7 @@ function DumbFinder(props) {
       inflight.delete(prefix);
     }
   }
-  const [whole, setWhole] = createSignal3(null);
+  const [whole, setWhole] = createSignal4(null);
   let wholeFlight = false;
   async function loadWhole() {
     const tree2 = src().tree;
@@ -2597,7 +2549,7 @@ function DumbFinder(props) {
       wholeFlight = false;
     }
   }
-  createEffect3(
+  createEffect4(
     () => [path(), tree(), whole()],
     ([here]) => {
       if (props.sidebar === false) return;
@@ -2616,8 +2568,8 @@ function DumbFinder(props) {
     return m;
   });
   const weightOf = (e) => e.dir ? weights().get(e.key) : void 0;
-  const [openRows, setOpenRows] = createSignal3(/* @__PURE__ */ new Set());
-  const [sub, setSub] = createSignal3({});
+  const [openRows, setOpenRows] = createSignal4(/* @__PURE__ */ new Set());
+  const [sub, setSub] = createSignal4({});
   const subFlight = /* @__PURE__ */ new Set();
   async function ensureSub(prefix) {
     if (subFlight.has(prefix) || prefix in untrack2(sub)) return;
@@ -2640,11 +2592,11 @@ function DumbFinder(props) {
     });
     void ensureSub(key);
   };
-  createEffect3(path, () => {
+  createEffect4(path, () => {
     setOpenRows(/* @__PURE__ */ new Set());
     setSub({});
   }, { defer: true });
-  createEffect3(
+  createEffect4(
     () => [sub(), openRows()],
     ([cache, open2]) => {
       for (const k of open2) if (!(k in cache)) void ensureSub(k);
@@ -2662,7 +2614,7 @@ function DumbFinder(props) {
     walk2(entries(), 0);
     return out;
   });
-  const [pending, setPending] = createSignal3([]);
+  const [pending, setPending] = createSignal4([]);
   const patchPending = (id, next) => setPending((was) => was.map((p) => p.id === id ? { ...p, ...next } : p));
   const dest = /* @__PURE__ */ new WeakMap();
   const queue = createUploadQueue(
@@ -2690,7 +2642,7 @@ function DumbFinder(props) {
     },
     props.concurrency ?? 3
   );
-  onCleanup3(() => queue.destroy());
+  onCleanup5(() => queue.destroy());
   function enqueue(files, prefix) {
     if (!editable() || !src().upload || !files.length) return;
     const added = files.map((f, i) => ({
@@ -2710,9 +2662,9 @@ function DumbFinder(props) {
     (files) => enqueue(files.map((f) => ({ name: f.name, file: f.file })), untrack2(path))
   );
   const ghosts = createMemo(() => pending().filter((p) => p.prefix === path()));
-  const [dragging, setDragging] = createSignal3([]);
-  const [dropAt, setDropAt] = createSignal3(null);
-  const [overFiles, setOverFiles] = createSignal3(false);
+  const [dragging, setDragging] = createSignal4([]);
+  const [dropAt, setDropAt] = createSignal4(null);
+  const [overFiles, setOverFiles] = createSignal4(false);
   const canMoveTo = (to) => !!src().move && editable() && dragging().length > 0 && dragging().every((k) => canMove(k, to));
   function startDrag(ev, key) {
     if (!src().move || !editable()) return;
@@ -2822,7 +2774,7 @@ function DumbFinder(props) {
     const hit = aim(ev, ".dumb-finder-crumb", "data-prefix");
     if (hit) void drop(hit.key, ev);
   };
-  const [undoTick, bumpUndo] = createSignal3(0, { equals: false });
+  const [undoTick, bumpUndo] = createSignal4(0, { equals: false });
   const undoStack = createUndoStack({
     onChange: () => bumpUndo(0),
     onError: (err) => fail(err)
@@ -2835,9 +2787,9 @@ function DumbFinder(props) {
     undoTick();
     return undoStack.peekUndo()?.label ?? "";
   };
-  const [busy, setBusy] = createSignal3(false);
-  const [confirming, setConfirming] = createSignal3(false);
-  const [asking, setAsking] = createSignal3(null);
+  const [busy, setBusy] = createSignal4(false);
+  const [confirming, setConfirming] = createSignal4(false);
+  const [asking, setAsking] = createSignal4(null);
   const closeAsk = () => {
     setConfirming(false);
     setAsking(null);
@@ -2887,9 +2839,9 @@ function DumbFinder(props) {
     const a = asking();
     if (a) doMkdir(a.value);
   };
-  const [cursor, setCursor] = createSignal3(-1);
-  const [anchor, setAnchor] = createSignal3(-1);
-  const [cols, setCols] = createSignal3(1);
+  const [cursor, setCursor] = createSignal4(-1);
+  const [anchor, setAnchor] = createSignal4(-1);
+  const [cols, setCols] = createSignal4(1);
   let itemsBox;
   const measureCols = () => {
     if (!itemsBox) return;
@@ -2956,7 +2908,7 @@ function DumbFinder(props) {
   });
   const canWrite = () => editable() && !busy();
   const memKey = () => `${props.treeKey ?? "dumb-finder"}:opened`;
-  const [opened, setOpened] = createSignal3(
+  const [opened, setOpened] = createSignal4(
     (() => {
       try {
         return new Set(JSON.parse(localStorage.getItem(memKey()) ?? "[]"));
@@ -2974,7 +2926,7 @@ function DumbFinder(props) {
     }
     return next;
   });
-  const [find, setFind] = createSignal3("");
+  const [find, setFind] = createSignal4("");
   const matched = createMemo(() => {
     const q = find().trim().toLowerCase();
     if (!q) return null;

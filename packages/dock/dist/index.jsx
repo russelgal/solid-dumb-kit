@@ -1,5 +1,5 @@
 // src/DumbDock.tsx
-import { createEffect as createEffect2, createMemo, createSignal as createSignal3, createUniqueId, For, onCleanup as onCleanup3, Show, untrack as untrack2 } from "solid-js";
+import { createEffect as createEffect3, createMemo, createSignal as createSignal4, createUniqueId, For, onCleanup as onCleanup4, Show, untrack as untrack2 } from "solid-js";
 import { Dynamic } from "@solidjs/web";
 
 // ../shared/dist/index.js
@@ -67,9 +67,9 @@ function restoreTextSelection() {
   s.webkitUserSelect = "";
 }
 
-// ../edge-panel/dist/index.js
-import { delegateEvents, ref, insert, memo, effect, className, setAttribute, style, template } from "@solidjs/web";
+// ../edge-panel/dist/index.jsx
 import { createSignal as createSignal2, onCleanup as onCleanup2, untrack } from "solid-js";
+import { onCleanup as onCleanup3, createSignal as createSignal3, createEffect as createEffect2 } from "solid-js";
 var EDGE = 8;
 function createExitPoint() {
   let from;
@@ -100,7 +100,6 @@ function createExitPoint() {
     }
   };
 }
-delegateEvents(["click"]);
 
 // src/dockMath.ts
 var grow = (d, zoom, reach) => Math.abs(d) >= reach ? 0 : (zoom - 1) * (1 + Math.cos(Math.PI * d / reach)) / 2;
@@ -681,15 +680,15 @@ function DumbDock(props) {
   const closable = (item) => !item.pinned && !item.fixed && !!props.onClose && item.closable !== false;
   const leaves = (item) => item.pinned ? !item.fixed && !!props.onUnpin : closable(item);
   const byGroup = createMemo(() => new Map(props.groups.map((g) => [g.id, g])));
-  const [known, setKnown] = createSignal3({});
+  const [known, setKnown] = createSignal4({});
   const extent = () => typeof window === "undefined" ? Infinity : upright() ? window.innerHeight : window.innerWidth;
-  const [screen, setScreen] = createSignal3(untrack2(extent));
+  const [screen, setScreen] = createSignal4(untrack2(extent));
   if (typeof window !== "undefined") {
     const onResize = () => {
       setScreen(extent());
     };
     window.addEventListener("resize", onResize);
-    onCleanup3(() => window.removeEventListener("resize", onResize));
+    onCleanup4(() => window.removeEventListener("resize", onResize));
   }
   const customMore = () => typeof props.more === "function";
   const roomFor = (view2) => {
@@ -774,7 +773,7 @@ function DumbDock(props) {
     if (e.item.pinned) props.onUnpin?.(e.item);
     else props.onClose?.(e.item);
   };
-  const [listOpen, setListOpen] = createSignal3(false);
+  const [listOpen, setListOpen] = createSignal4(false);
   const engine = typeof window === "undefined" ? void 0 : createDockEngine({
     side: () => untrack2(side),
     size: () => untrack2(size),
@@ -796,15 +795,15 @@ function DumbDock(props) {
       setKnown((was) => ({ ...was, ...Object.fromEntries(fresh.map(([el, px]) => [el.dataset.id ?? "", px])) }));
     }
   });
-  onCleanup3(() => engine?.destroy());
+  onCleanup4(() => engine?.destroy());
   const root = refCleanup((el) => engine?.attach(el));
-  createEffect2(
+  createEffect3(
     () => [entries().map((e) => e.id), view(), side(), size(), gap(), zoomOf(view())],
     () => {
       engine?.sync();
     }
   );
-  createEffect2(
+  createEffect3(
     () => !!props.still || listOpen(),
     (value) => {
       engine?.still(value);

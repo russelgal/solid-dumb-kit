@@ -238,8 +238,8 @@ function createAutoScroller() {
       levels = [];
       let node = el;
       while (node && node !== document.body && node !== document.documentElement) {
-        const style2 = getComputedStyle(node);
-        if (SCROLLABLE.test(style2.overflowY) || SCROLLABLE.test(style2.overflowX)) {
+        const style = getComputedStyle(node);
+        if (SCROLLABLE.test(style.overflowY) || SCROLLABLE.test(style.overflowX)) {
           const r = node.getBoundingClientRect();
           levels.push({
             el: node,
@@ -283,8 +283,6 @@ function createAutoScroller() {
     }
   };
 }
-
-// ../grid/dist/index.js
 function clamp(n, lo, hi) {
   return Math.max(lo, Math.min(hi, n));
 }
@@ -317,7 +315,10 @@ function createOccupancy() {
           r++;
           continue;
         }
-        if (free(c, r, w, h)) return { col: c, row: r };
+        if (free(c, r, w, h)) return {
+          col: c,
+          row: r
+        };
         c++;
       }
     }
@@ -365,13 +366,27 @@ function packFlow(items, cols, mode = "flow") {
     for (let w2 = want; w2 >= min; w2--) {
       const spot = grid.findFrom(fromCol, fromRow, w2, h, c);
       if (!best || spot.row < best.row || spot.row === best.row && spot.col < best.col) {
-        best = { col: spot.col, row: spot.row, w: w2 };
+        best = {
+          col: spot.col,
+          row: spot.row,
+          w: w2
+        };
       }
       if (best.row === fromRow && best.col === fromCol) break;
     }
-    const { col, row, w } = best;
+    const {
+      col,
+      row,
+      w
+    } = best;
     grid.take(col, row, w, h);
-    out.push({ id: it.id, w, h, col, row });
+    out.push({
+      id: it.id,
+      w,
+      h,
+      col,
+      row
+    });
     curCol = col + w;
     curRow = row;
     if (curCol >= c) {
@@ -395,7 +410,13 @@ function cellRect(p, m) {
   };
 }
 function snapSpan(args) {
-  const { start, dx, dy, m, limits } = args;
+  const {
+    start,
+    dx,
+    dy,
+    m,
+    limits
+  } = args;
   const stepX = m.colW + m.gapX;
   const stepY = m.rowH + m.gapY;
   const lim = limits ?? {};

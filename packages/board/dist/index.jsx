@@ -1,5 +1,5 @@
 // src/DumbBoard.tsx
-import { createEffect as createEffect3, createMemo as createMemo2, createSignal as createSignal3, For as For2, onCleanup as onCleanup3, Show as Show2 } from "solid-js";
+import { createEffect as createEffect3, createMemo as createMemo2, createSignal as createSignal4, For as For2, onCleanup as onCleanup3, Show as Show2 } from "solid-js";
 
 // ../shared/dist/index.js
 import { onCleanup, createSignal, createEffect } from "solid-js";
@@ -239,8 +239,8 @@ function createAutoScroller() {
       levels = [];
       let node = el;
       while (node && node !== document.body && node !== document.documentElement) {
-        const style2 = getComputedStyle(node);
-        if (SCROLLABLE.test(style2.overflowY) || SCROLLABLE.test(style2.overflowX)) {
+        const style = getComputedStyle(node);
+        if (SCROLLABLE.test(style.overflowY) || SCROLLABLE.test(style.overflowX)) {
           const r = node.getBoundingClientRect();
           levels.push({
             el: node,
@@ -285,9 +285,9 @@ function createAutoScroller() {
   };
 }
 
-// ../grid/dist/index.js
-import { delegateEvents, ref, insert, createComponent, effect, setStyleProperty, memo, addEvent, setAttribute, className, style, template } from "@solidjs/web";
-import { createSignal as createSignal2, onCleanup as onCleanup2, untrack, createMemo, Show, For, createEffect as createEffect2 } from "solid-js";
+// ../grid/dist/index.jsx
+import { createMemo, createSignal as createSignal3, For, Show, untrack } from "solid-js";
+import { onCleanup as onCleanup2, createSignal as createSignal2, createEffect as createEffect2 } from "solid-js";
 
 // ../../node_modules/.bun/valibot@1.4.2+ff0372d108591aba/node_modules/valibot/dist/index.mjs
 var store$4;
@@ -556,7 +556,8 @@ function string(message$1) {
   };
 }
 
-// ../grid/dist/index.js
+// ../grid/dist/index.jsx
+import { createSignal as createSignal22, onCleanup as onCleanup22 } from "solid-js";
 function clamp(n, lo, hi) {
   return Math.max(lo, Math.min(hi, n));
 }
@@ -678,22 +679,18 @@ function snapSpan(args) {
     h: clamp(h, Math.max(1, lim.minH ?? 1), lim.maxH ?? Number.MAX_SAFE_INTEGER)
   };
 }
-var LayoutSchema = array(object({
-  id: string(),
-  w: number(),
-  h: number(),
-  x: optional(number()),
-  y: optional(number())
-}));
+var LayoutSchema = array(
+  object({
+    id: string(),
+    w: number(),
+    h: number(),
+    x: optional(number()),
+    y: optional(number())
+  })
+);
 var GRID_LINE = "var(--dumb-grid-line, rgba(100,116,139,.45))";
 function gridLinesBackground(args) {
-  const {
-    cols,
-    gapX,
-    rowH,
-    gapY,
-    line
-  } = args;
+  const { cols, gapX, rowH, gapY, line } = args;
   const col = `calc((100% - ${(cols - 1) * gapX}px) / ${cols})`;
   const stepX = `calc(${col} + ${gapX}px)`;
   const lineW = Math.max(1, line ?? gapX);
@@ -707,13 +704,15 @@ function gridLinesBackground(args) {
   stops.push("transparent 100%");
   const stepY = rowH + gapY;
   return {
-    image: [`linear-gradient(to right, ${stops.join(", ")})`, `linear-gradient(to bottom, transparent 0, transparent ${stepY - lineH}px, ${GRID_LINE} ${stepY - lineH}px, ${GRID_LINE} ${stepY}px)`].join(", "),
+    image: [
+      `linear-gradient(to right, ${stops.join(", ")})`,
+      `linear-gradient(to bottom, transparent 0, transparent ${stepY - lineH}px, ${GRID_LINE} ${stepY - lineH}px, ${GRID_LINE} ${stepY}px)`
+    ].join(", "),
     // вертикальные линии — на всю ширину (тайлить нельзя, см. выше),
     // горизонтальные — тайлом в одну строку
     size: `100% 100%, 100% ${stepY}px`
   };
 }
-delegateEvents(["pointerdown", "click"]);
 
 // src/boardMath.ts
 function panelFlow(order, opts) {
@@ -859,9 +858,9 @@ function DumbBoard(props) {
     return out;
   });
   const placeOf = (item) => places().get(props.id(item)) ?? 0;
-  const [held, setHeld] = createSignal3(null);
-  const [heldSection, setHeldSection] = createSignal3(null);
-  const [sizing, setSizing] = createSignal3(null);
+  const [held, setHeld] = createSignal4(null);
+  const [heldSection, setHeldSection] = createSignal4(null);
+  const [sizing, setSizing] = createSignal4(null);
   const blockEls = /* @__PURE__ */ new Map();
   const zoneEls = /* @__PURE__ */ new Map();
   const panelEls = /* @__PURE__ */ new Map();
@@ -1130,7 +1129,7 @@ function DumbBoard(props) {
     measureWhenStill();
   };
   let blockSizingFrom = null;
-  const [blockFrame, setBlockFrame] = createSignal3(null);
+  const [blockFrame, setBlockFrame] = createSignal4(null);
   const onBlockGripDown = (ev) => {
     if (ev.button !== 0) return;
     const grip = ev.target?.closest?.("[data-board-block-resize]");

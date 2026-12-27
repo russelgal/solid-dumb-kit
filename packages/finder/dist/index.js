@@ -2,6 +2,7 @@ import { delegateEvents, insert, createComponent, effect, setAttribute, memo, cl
 import { createSignal, createEffect, onCleanup, createMemo, untrack, For, Show } from 'solid-js';
 
 // src/DumbFinder.tsx
+var _tmpl$ = /* @__PURE__ */ template(`<div style=position:relative>`);
 function refCleanup(attach) {
   let release;
   onCleanup(() => release?.());
@@ -51,7 +52,13 @@ function measure(scroller) {
   };
 }
 function scrollOf(scroller) {
-  return scroller ? { sx: scroller.scrollLeft, sy: scroller.scrollTop } : { sx: window.scrollX, sy: window.scrollY };
+  return scroller ? {
+    sx: scroller.scrollLeft,
+    sy: scroller.scrollTop
+  } : {
+    sx: window.scrollX,
+    sy: window.scrollY
+  };
 }
 function doScroll(scroller, dx, dy) {
   if (scroller) {
@@ -61,10 +68,19 @@ function doScroll(scroller, dx, dy) {
   }
 }
 function viewOrigin(geom, winX, winY) {
-  return { top: geom.top - (winY - geom.winY), left: geom.left - (winX - geom.winX) };
+  return {
+    top: geom.top - (winY - geom.winY),
+    left: geom.left - (winX - geom.winX)
+  };
 }
 function autoScrollSpeed(args) {
-  const { pointerY, viewTop, clientH, scrollY, scrollMax } = args;
+  const {
+    pointerY,
+    viewTop,
+    clientH,
+    scrollY,
+    scrollMax
+  } = args;
   const distTop = pointerY - viewTop;
   const distBot = viewTop + clientH - pointerY;
   if (distTop < EDGE && scrollY > 0) {
@@ -126,12 +142,20 @@ function pickHits(area, cells, mode) {
   return out;
 }
 function resolveSelection(args) {
-  const { base, touched, additive } = args;
+  const {
+    base,
+    touched,
+    additive
+  } = args;
   if (!additive) return new Set(touched);
   return /* @__PURE__ */ new Set([...base, ...touched]);
 }
 function tapSelection(args) {
-  const { current, key, additive } = args;
+  const {
+    current,
+    key,
+    additive
+  } = args;
   if (key === null) return additive ? new Set(current) : /* @__PURE__ */ new Set();
   if (!additive) return /* @__PURE__ */ new Set([key]);
   const next = new Set(current);
@@ -144,7 +168,10 @@ function diffSelection(prev, next) {
   const removed = [];
   for (const id of next) if (!prev.has(id)) added.push(id);
   for (const id of prev) if (!next.has(id)) removed.push(id);
-  return { added, removed };
+  return {
+    added,
+    removed
+  };
 }
 var IGNORE = "button, a, input, select, textarea, [data-no-select], [data-drag-handle]";
 function createSelectionEngine(opts) {
@@ -159,7 +186,10 @@ function createSelectionEngine(opts) {
     }
     const scroller = scrollParent(host, true);
     const geom = measure(scroller);
-    const origin = scroller ? viewOrigin(geom, window.scrollX, window.scrollY) : { top: 0, left: 0 };
+    const origin = scroller ? viewOrigin(geom, window.scrollX, window.scrollY) : {
+      top: 0,
+      left: 0
+    };
     const s = scrollOf(scroller);
     const rects = /* @__PURE__ */ new Map();
     const io = new IntersectionObserver((entries) => {
@@ -187,8 +217,14 @@ function createSelectionEngine(opts) {
   function frame() {
     if (!drag) return;
     const d = drag;
-    const origin = d.scroller ? viewOrigin(d.geom, window.scrollX, window.scrollY) : { top: 0, left: 0 };
-    let { sx, sy } = scrollOf(d.scroller);
+    const origin = d.scroller ? viewOrigin(d.geom, window.scrollX, window.scrollY) : {
+      top: 0,
+      left: 0
+    };
+    let {
+      sx,
+      sy
+    } = scrollOf(d.scroller);
     const speed = autoScrollSpeed({
       pointerY: d.lastY,
       viewTop: origin.top,
@@ -198,7 +234,10 @@ function createSelectionEngine(opts) {
     });
     if (speed) {
       doScroll(d.scroller, 0, speed);
-      ({ sx, sy } = scrollOf(d.scroller));
+      ({
+        sx,
+        sy
+      } = scrollOf(d.scroller));
     }
     const p = clampPoint(d.lastX - origin.left + sx, d.lastY - origin.top + sy, d.bounds);
     const area = areaFrom(d.x0, d.y0, p.x, p.y);
@@ -207,7 +246,11 @@ function createSelectionEngine(opts) {
     d.box.style.height = `${area.height}px`;
     if (d.ready) {
       const touched = pickHits(area, d.cells, opts.intersect?.() ?? "touch").map((i) => d.keys[i]);
-      const next = resolveSelection({ base: d.base, touched, additive: d.additive });
+      const next = resolveSelection({
+        base: d.base,
+        touched,
+        additive: d.additive
+      });
       const info = diffSelection(d.prev, next);
       if (info.added.length || info.removed.length) {
         d.prev = next;
@@ -221,7 +264,10 @@ function createSelectionEngine(opts) {
     if (!host) return;
     const scroller = scrollParent(host, true);
     const geom = measure(scroller);
-    const origin = scroller ? viewOrigin(geom, window.scrollX, window.scrollY) : { top: 0, left: 0 };
+    const origin = scroller ? viewOrigin(geom, window.scrollX, window.scrollY) : {
+      top: 0,
+      left: 0
+    };
     const s = scrollOf(scroller);
     const box = document.createElement("div");
     if (opts.areaClass) box.className = opts.areaClass;
@@ -240,12 +286,22 @@ function createSelectionEngine(opts) {
     let hostX = 0, hostY = 0;
     let bounds;
     if (scroller === host) {
-      bounds = { minX: 0, minY: 0, maxX: geom.scrollW, maxY: geom.scrollH };
+      bounds = {
+        minX: 0,
+        minY: 0,
+        maxX: geom.scrollW,
+        maxY: geom.scrollH
+      };
     } else {
       const hr = host.getBoundingClientRect();
       hostX = hr.left - origin.left + s.sx;
       hostY = hr.top - origin.top + s.sy;
-      bounds = { minX: hostX, minY: hostY, maxX: hostX + hr.width, maxY: hostY + hr.height };
+      bounds = {
+        minX: hostX,
+        minY: hostY,
+        maxX: hostX + hr.width,
+        maxY: hostY + hr.height
+      };
     }
     const additive = ev.shiftKey || ev.metaKey || ev.ctrlKey;
     drag = {
@@ -327,7 +383,11 @@ function createSelectionEngine(opts) {
     const key = el?.getAttribute(attr) ?? null;
     const additive = down.shiftKey || down.metaKey || down.ctrlKey;
     const current = opts.current();
-    const next = tapSelection({ current, key, additive });
+    const next = tapSelection({
+      current,
+      key,
+      additive
+    });
     const info = diffSelection(current, next);
     if (!info.added.length && !info.removed.length) return;
     opts.onChange(next, info);
@@ -346,7 +406,12 @@ function createSelectionEngine(opts) {
     if (target?.closest(IGNORE)) return;
     if (opts.onBeforeStart?.(ev) === false) return;
     suppressTextSelection();
-    pending = { pid: ev.pointerId, x: ev.clientX, y: ev.clientY, ev };
+    pending = {
+      pid: ev.pointerId,
+      x: ev.clientX,
+      y: ev.clientY,
+      ev
+    };
     window.addEventListener("pointermove", pendMove);
     window.addEventListener("pointerup", pendUp);
     window.addEventListener("pointercancel", pendUp);
@@ -370,7 +435,6 @@ function createSelectionArea(opts) {
     attach: refCleanup((el) => engine.attach(el))
   };
 }
-var _tmpl$ = /* @__PURE__ */ template(`<div style=position:relative>`);
 function SelectionArea(props) {
   let containerRef;
   const area = createSelectionArea({
@@ -683,8 +747,12 @@ function safeParse(schema, input, config$1) {
     issues: dataset.issues
   };
 }
-
-// ../resizable-grid/dist/index.js
+var _tmpl$2 = /* @__PURE__ */ template(`<div class=resizable-grid-handle-row>`);
+var _tmpl$22 = /* @__PURE__ */ template(`<div style=display:grid;min-height:0>`);
+var _tmpl$3 = /* @__PURE__ */ template(`<div style=display:grid;height:100%;width:100%;overflow:hidden><div style=display:grid;min-height:0></div><!><!>`);
+var _tmpl$4 = /* @__PURE__ */ template(`<div class=resizable-grid-handle-col>`);
+var _tmpl$5 = /* @__PURE__ */ template(`<button type=button class="resizable-grid-rail btn btn-ghost btn-sm h-full w-full rounded-none p-0"title=\u0420\u0430\u0437\u0432\u0435\u0440\u043D\u0443\u0442\u044C aria-label="\u0420\u0430\u0437\u0432\u0435\u0440\u043D\u0443\u0442\u044C \u043F\u0430\u043D\u0435\u043B\u044C">`);
+var _tmpl$6 = /* @__PURE__ */ template(`<div style=min-width:0;min-height:0;overflow:auto>`);
 function createPersisted(key, initial, opts = {}) {
   const store = opts.storage ?? safeStorage();
   const stringify = opts.stringify ?? ((v2) => JSON.stringify(v2));
@@ -704,7 +772,9 @@ function createPersisted(key, initial, opts = {}) {
       store?.setItem(key, stringify(v2));
     } catch {
     }
-  }, { defer: true });
+  }, {
+    defer: true
+  });
   return [value, setValue];
 }
 function safeStorage() {
@@ -743,12 +813,6 @@ function restoreTextSelection2() {
   s.userSelect = "";
   s.webkitUserSelect = "";
 }
-var _tmpl$2 = /* @__PURE__ */ template(`<div class=resizable-grid-handle-row>`);
-var _tmpl$22 = /* @__PURE__ */ template(`<div style=display:grid;min-height:0>`);
-var _tmpl$3 = /* @__PURE__ */ template(`<div style=display:grid;height:100%;width:100%;overflow:hidden><div style=display:grid;min-height:0></div><!><!>`);
-var _tmpl$4 = /* @__PURE__ */ template(`<div class=resizable-grid-handle-col>`);
-var _tmpl$5 = /* @__PURE__ */ template(`<button type=button class="resizable-grid-rail btn btn-ghost btn-sm h-full w-full rounded-none p-0"title=\u0420\u0430\u0437\u0432\u0435\u0440\u043D\u0443\u0442\u044C aria-label="\u0420\u0430\u0437\u0432\u0435\u0440\u043D\u0443\u0442\u044C \u043F\u0430\u043D\u0435\u043B\u044C">`);
-var _tmpl$6 = /* @__PURE__ */ template(`<div style=min-width:0;min-height:0;overflow:auto>`);
 var HANDLE_SIZE = 6;
 var COLLAPSED_SIZE = 32;
 var DEFAULT_MIN = 100;

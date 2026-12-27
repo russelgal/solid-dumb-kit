@@ -71,7 +71,10 @@ function createExitPoint() {
   const move = (e) => {
     if (last && last.clientX === e.clientX && last.clientY === e.clientY) return;
     from = last;
-    last = { clientX: e.clientX, clientY: e.clientY };
+    last = {
+      clientX: e.clientX,
+      clientY: e.clientY
+    };
   };
   return {
     /** каждое движение внутри окна */
@@ -79,18 +82,21 @@ function createExitPoint() {
     /** событие выхода → точка на границе; не дотянуться — место из события */
     leave(e, width, height) {
       move(e);
-      const at = { clientX: e.clientX, clientY: e.clientY };
+      const at = {
+        clientX: e.clientX,
+        clientY: e.clientY
+      };
       const near = Math.min(e.clientX, e.clientY, width - e.clientX, height - e.clientY);
       const start = from;
       from = last = void 0;
       if (near <= EDGE || !start) return at;
       const dx = e.clientX - start.clientX;
       const dy = e.clientY - start.clientY;
-      const steps = Math.min(
-        dx > 0 ? (width - e.clientX) / dx : dx < 0 ? -e.clientX / dx : Infinity,
-        dy > 0 ? (height - e.clientY) / dy : dy < 0 ? -e.clientY / dy : Infinity
-      );
-      return steps > 2 ? at : { clientX: e.clientX + dx * steps, clientY: e.clientY + dy * steps };
+      const steps = Math.min(dx > 0 ? (width - e.clientX) / dx : dx < 0 ? -e.clientX / dx : Infinity, dy > 0 ? (height - e.clientY) / dy : dy < 0 ? -e.clientY / dy : Infinity);
+      return steps > 2 ? at : {
+        clientX: e.clientX + dx * steps,
+        clientY: e.clientY + dy * steps
+      };
     }
   };
 }
