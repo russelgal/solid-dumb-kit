@@ -1203,6 +1203,7 @@ function DumbSidebar(props) {
       data-peek={peek() ? "" : void 0}
       data-dock={docked() ? "" : void 0}
       data-glass={props.glass ? "" : void 0}
+      onContextMenu={(e) => props.onContextMenu?.(e)}
       onMouseEnter={() => {
         if (!rail() || docked()) return;
         clearTimeout(hoverTimer);

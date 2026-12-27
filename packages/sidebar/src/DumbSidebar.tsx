@@ -60,6 +60,8 @@ export type DumbSidebarProps = {
   top?: JSX.Element
   /** блок, прижатый к низу */
   bottom?: JSX.Element
+  /** правый клик где угодно по меню: открыть своё контекстное */
+  onContextMenu?: (event: MouseEvent) => void
   /** класс и стиль корня — распорки: здесь же переопределяются переменные `--dumb-side-*` */
   class?: JSX.HTMLAttributes<HTMLDivElement>['class']
   style?: JSX.CSSProperties
@@ -115,6 +117,7 @@ export function DumbSidebar(props: DumbSidebarProps): JSX.Element {
       data-peek={peek() ? '' : undefined}
       data-dock={docked() ? '' : undefined}
       data-glass={props.glass ? '' : undefined}
+      onContextMenu={(e) => props.onContextMenu?.(e)}
       onMouseEnter={() => {
         if (!rail() || docked()) return
         clearTimeout(hoverTimer)

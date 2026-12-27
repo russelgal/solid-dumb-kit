@@ -135,6 +135,7 @@ The spacer is `base-200` to match the page: if yours differs, use `class="bg-bas
 | `brand` | `JSX.Element` | app mark at the start of the top row (a link home); with it the collapse button becomes an icon on the right and fades in the rail |
 | `top` | `JSX.Element` | your content right of the button, fades in the rail |
 | `bottom` | `JSX.Element` | a block pinned to the bottom |
+| `onContextMenu` | `(event: MouseEvent) => void` | right click anywhere on the menu: open your own context menu |
 | `class`, `style` | | menu root |
 
 `DumbSidebarFace`:

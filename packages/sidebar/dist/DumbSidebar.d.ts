@@ -40,6 +40,8 @@ export type DumbSidebarProps = {
     top?: JSX.Element;
     /** блок, прижатый к низу */
     bottom?: JSX.Element;
+    /** правый клик где угодно по меню: открыть своё контекстное */
+    onContextMenu?: (event: MouseEvent) => void;
     /** класс и стиль корня — распорки: здесь же переопределяются переменные `--dumb-side-*` */
     class?: JSX.HTMLAttributes<HTMLDivElement>['class'];
     style?: JSX.CSSProperties;

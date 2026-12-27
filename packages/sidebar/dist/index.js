@@ -1231,6 +1231,7 @@ function DumbSidebar(props) {
     clearTimeout(hoverTimer);
     hoverTimer = setTimeout(() => setHovered(true), HOVER_DELAY_MS);
   });
+  _el$.$$contextmenu = (e) => props.onContextMenu?.(e);
   _el$2.addEventListener("mouseleave", () => tip.hide());
   _el$2.$$mouseover = (e) => {
     if (docked()) tip.point(e.target);
@@ -1592,6 +1593,6 @@ function Glyph(props) {
   });
   return _el$34;
 }
-delegateEvents(["focusin", "focusout", "mouseover", "click", "keydown", "pointerdown"]);
+delegateEvents(["contextmenu", "focusin", "focusout", "mouseover", "click", "keydown", "pointerdown"]);
 
 export { DUMB_SIDE_FADE, DUMB_SIDE_ROW, DumbSidebar, DumbSidebarFace, DumbSidebarGroup, DumbSidebarItems };
