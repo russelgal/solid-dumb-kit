@@ -7,6 +7,8 @@ export type MenuItem = {
     label: string;
     /** класс значка — свой набор даёт потребитель */
     icon?: string;
+    /** выбран ли: задан — слева от значка колонка под галку, у невыбранного она пустая */
+    checked?: boolean;
     /** подсказка справа: сочетание клавиш */
     hint?: string;
     disabled?: boolean;

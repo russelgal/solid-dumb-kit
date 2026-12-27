@@ -11,7 +11,7 @@
 // жеста отвечает мок — happy-dom раскладку не считает.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render } from 'solid-js/web'
+import { render } from '@solidjs/web'
 import { DumbContextMenu, type ContextMenuApi, type MenuItem } from '../src'
 
 /* ── подпорка: happy-dom кидает на неизвестном псевдоклассе ─────────────── */
@@ -83,6 +83,21 @@ function nested(runs: Record<string, () => void> = {}) {
 }
 
 /* ── открытие и пункты ──────────────────────────────────────────────────── */
+
+describe('галка', () => {
+  it('checked — роль, состояние и галка только у выбранного; без него пункт обычный', async () => {
+    mount([{ label: 'Да', checked: true }, { label: 'Нет', checked: false }, { label: 'Пункт' }])
+    rightClick()
+    await tick()
+    const items = buttons()
+    expect(items.map((el) => [el.getAttribute('role'), el.getAttribute('aria-checked')])).toEqual([
+      ['menuitemcheckbox', 'true'],
+      ['menuitemcheckbox', 'false'],
+      ['menuitem', null],
+    ])
+    expect(items.map((el) => [!!el.querySelector('.dumb-menu-check'), !!el.querySelector('.dumb-menu-check path')])).toEqual([[true, true], [true, false], [false, false]])
+  })
+})
 
 describe('открытие', () => {
   it('правый клик открывает меню, пункты на месте', async () => {

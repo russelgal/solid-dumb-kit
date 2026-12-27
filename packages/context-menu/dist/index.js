@@ -46,12 +46,14 @@ function injectStyle(id, css) {
 
 // src/DumbContextMenu.tsx
 var _tmpl$ = /* @__PURE__ */ template(`<div popover=manual tabindex=-1 role=menu><ul>`);
-var _tmpl$2 = /* @__PURE__ */ template(`<span>`);
-var _tmpl$3 = /* @__PURE__ */ template(`<span class="dumb-menu-hint text-xs opacity-90">`);
-var _tmpl$4 = /* @__PURE__ */ template(`<span class="dumb-menu-more text-sm"aria-hidden=true>\u25B8`);
-var _tmpl$5 = /* @__PURE__ */ template(`<li><button type=button role=menuitem><span class="dumb-menu-label flex-1 truncate"></span><!><!>`);
-var _tmpl$6 = /* @__PURE__ */ template(`<li class=dumb-menu-sep role=separator>`);
-var _tmpl$7 = /* @__PURE__ */ template(`<div class=dumb-menu-anchor>`);
+var _tmpl$2 = /* @__PURE__ */ template(`<svg><path d="M3.5 8.5l3 3 6-7"></svg>`, 2);
+var _tmpl$3 = /* @__PURE__ */ template(`<svg class="dumb-menu-check size-[1em] shrink-0"viewBox="0 0 16 16"fill=none stroke=currentColor stroke-width=2.2 stroke-linecap=round stroke-linejoin=round aria-hidden=true>`);
+var _tmpl$4 = /* @__PURE__ */ template(`<span>`);
+var _tmpl$5 = /* @__PURE__ */ template(`<span class="dumb-menu-hint text-xs opacity-90">`);
+var _tmpl$6 = /* @__PURE__ */ template(`<span class="dumb-menu-more text-sm"aria-hidden=true>\u25B8`);
+var _tmpl$7 = /* @__PURE__ */ template(`<li><button type=button><!><span class="dumb-menu-label flex-1 truncate"></span><!><!>`);
+var _tmpl$8 = /* @__PURE__ */ template(`<li class=dumb-menu-sep role=separator>`);
+var _tmpl$9 = /* @__PURE__ */ template(`<div class=dumb-menu-anchor>`);
 var STYLES = `
   /* \u044F\u043A\u043E\u0440\u044C: \u043F\u0438\u043A\u0441\u0435\u043B\u044C \u0432 \u0442\u043E\u0447\u043A\u0435 \u043A\u043B\u0438\u043A\u0430, \u043A \u043D\u0435\u043C\u0443 \u043F\u0440\u0438\u0432\u044F\u0437\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043C\u0435\u043D\u044E */
   .dumb-menu-anchor { position: fixed; width: 1px; height: 1px; pointer-events: none;
@@ -246,10 +248,10 @@ function Panel(props) {
           return isItem(it);
         },
         get fallback() {
-          return _tmpl$6();
+          return _tmpl$8();
         },
         get children() {
-          var _el$3 = _tmpl$5(), _el$4 = _el$3.firstChild, _el$6 = _el$4.firstChild, _el$9 = _el$6.nextSibling, _el$0 = _el$9.nextSibling;
+          var _el$3 = _tmpl$7(), _el$4 = _el$3.firstChild, _el$1 = _el$4.firstChild, _el$8 = _el$1.nextSibling, _el$10 = _el$8.nextSibling, _el$11 = _el$10.nextSibling;
           _el$4.$$click = (ev) => {
             if (branch(it)) return void highlight(i(), ev.clientX, ev.clientY);
             asItem(it).run?.();
@@ -258,44 +260,63 @@ function Panel(props) {
           _el$4.addEventListener("mouseenter", (ev) => highlight(i(), ev.clientX, ev.clientY));
           insert(_el$4, createComponent(Show, {
             get when() {
+              return asItem(it).checked !== void 0;
+            },
+            get children() {
+              var _el$5 = _tmpl$3();
+              insert(_el$5, createComponent(Show, {
+                get when() {
+                  return asItem(it).checked;
+                },
+                get children() {
+                  return _tmpl$2();
+                }
+              }));
+              return _el$5;
+            }
+          }), _el$1);
+          insert(_el$4, createComponent(Show, {
+            get when() {
               return asItem(it).icon;
             },
             get children() {
-              var _el$5 = _tmpl$2();
+              var _el$7 = _tmpl$4();
               effect(() => `dumb-menu-icon size-[1.1em] shrink-0 ${asItem(it).icon}`, (_v$, _$p) => {
-                className(_el$5, _v$, _$p);
+                className(_el$7, _v$, _$p);
               });
-              return _el$5;
+              return _el$7;
             }
-          }), _el$6);
-          insert(_el$6, () => asItem(it).label);
+          }), _el$8);
+          insert(_el$8, () => asItem(it).label);
           insert(_el$4, createComponent(Show, {
             get when() {
               return asItem(it).hint;
             },
             get children() {
-              var _el$7 = _tmpl$3();
-              insert(_el$7, () => asItem(it).hint);
-              return _el$7;
+              var _el$9 = _tmpl$5();
+              insert(_el$9, () => asItem(it).hint);
+              return _el$9;
             }
-          }), _el$9);
+          }), _el$10);
           insert(_el$4, createComponent(Show, {
             get when() {
               return branch(it);
             },
             get children() {
-              return _tmpl$4();
+              return _tmpl$6();
             }
-          }), _el$0);
+          }), _el$11);
           effect(() => ({
-            e: `dumb-menu-item flex w-full items-center gap-2 text-left ${asItem(it).danger ? "text-error" : ""}`,
-            t: active() === i() ? "1" : void 0,
-            a: asItem(it).danger ? "1" : void 0,
-            o: branch(it) ? "1" : void 0,
-            i: branch(it) ? "menu" : void 0,
-            n: branch(it) ? sub()?.i === i() ? "true" : "false" : void 0,
-            s: asItem(it).disabled,
-            h: sub()?.i === i() ? {
+            e: asItem(it).checked === void 0 ? "menuitem" : "menuitemcheckbox",
+            t: asItem(it).checked === void 0 ? void 0 : asItem(it).checked ? "true" : "false",
+            a: `dumb-menu-item flex w-full items-center gap-2 text-left ${asItem(it).danger ? "text-error" : ""}`,
+            o: active() === i() ? "1" : void 0,
+            i: asItem(it).danger ? "1" : void 0,
+            n: branch(it) ? "1" : void 0,
+            s: branch(it) ? "menu" : void 0,
+            h: branch(it) ? sub()?.i === i() ? "true" : "false" : void 0,
+            r: asItem(it).disabled,
+            d: sub()?.i === i() ? {
               "anchor-name": itemAnchor
             } : void 0
           }), ({
@@ -306,16 +327,20 @@ function Panel(props) {
             i: i2,
             n,
             s,
-            h
+            h,
+            r,
+            d
           }, _p$) => {
-            className(_el$4, e, _p$?.e);
-            t !== _p$?.t && setAttribute(_el$4, "data-active", t);
-            a !== _p$?.a && setAttribute(_el$4, "data-danger", a);
-            o !== _p$?.o && setAttribute(_el$4, "data-sub", o);
-            i2 !== _p$?.i && setAttribute(_el$4, "aria-haspopup", i2);
-            n !== _p$?.n && setAttribute(_el$4, "aria-expanded", n);
-            s !== _p$?.s && setAttribute(_el$4, "disabled", s);
-            style(_el$4, h, _p$?.h);
+            e !== _p$?.e && setAttribute(_el$4, "role", e);
+            t !== _p$?.t && setAttribute(_el$4, "aria-checked", t);
+            className(_el$4, a, _p$?.a);
+            o !== _p$?.o && setAttribute(_el$4, "data-active", o);
+            i2 !== _p$?.i && setAttribute(_el$4, "data-danger", i2);
+            n !== _p$?.n && setAttribute(_el$4, "data-sub", n);
+            s !== _p$?.s && setAttribute(_el$4, "aria-haspopup", s);
+            h !== _p$?.h && setAttribute(_el$4, "aria-expanded", h);
+            r !== _p$?.r && setAttribute(_el$4, "disabled", r);
+            style(_el$4, d, _p$?.d);
           });
           return _el$3;
         }
@@ -531,7 +556,7 @@ function DumbContextMenu(props) {
       return at();
     },
     children: (p) => [(() => {
-      var _el$10 = _tmpl$7();
+      var _el$13 = _tmpl$9();
       effect(() => ({
         e: `${p().x}px`,
         t: `${p().y}px`
@@ -539,10 +564,10 @@ function DumbContextMenu(props) {
         e,
         t
       }, _p$) => {
-        e !== _p$?.e && setStyleProperty(_el$10, "left", e);
-        t !== _p$?.t && setStyleProperty(_el$10, "top", t);
+        e !== _p$?.e && setStyleProperty(_el$13, "left", e);
+        t !== _p$?.t && setStyleProperty(_el$13, "top", t);
       });
-      return _el$10;
+      return _el$13;
     })(), createComponent(Panel, {
       get items() {
         return props.items();
@@ -560,7 +585,7 @@ function DumbContextMenu(props) {
   });
 }
 delegateEvents(["click"]);
-var _tmpl$8 = /* @__PURE__ */ template(`<button type=button class="dumb-pop-x btn btn-xs btn-circle btn-ghost"title=\u0437\u0430\u043A\u0440\u044B\u0442\u044C>\u2715`);
+var _tmpl$10 = /* @__PURE__ */ template(`<button type=button class="dumb-pop-x btn btn-xs btn-circle btn-ghost"title=\u0437\u0430\u043A\u0440\u044B\u0442\u044C>\u2715`);
 var _tmpl$22 = /* @__PURE__ */ template(`<div class=dumb-pop-anchor>`);
 var _tmpl$32 = /* @__PURE__ */ template(`<div class="dumb-pop-head mb-2 flex items-center gap-2 font-semibold"><div class="dumb-pop-title flex-1 truncate"></div><!>`);
 var _tmpl$42 = /* @__PURE__ */ template(`<div class="dumb-pop-foot mt-3 flex justify-end gap-2">`);
@@ -592,7 +617,7 @@ function DumbPopover(props) {
   };
   const side = () => resolveCloseSide(props.closeSide);
   const closeButton = () => (() => {
-    var _el$ = _tmpl$8();
+    var _el$ = _tmpl$10();
     _el$.$$click = close;
     return _el$;
   })();

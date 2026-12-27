@@ -220,7 +220,8 @@ function Panel(props) {
                 <li>
                   <button
     type="button"
-    role="menuitem"
+    role={asItem(it).checked === void 0 ? "menuitem" : "menuitemcheckbox"}
+    aria-checked={asItem(it).checked === void 0 ? void 0 : asItem(it).checked ? "true" : "false"}
     class={`dumb-menu-item flex w-full items-center gap-2 text-left ${asItem(it).danger ? "text-error" : ""}`}
     data-active={active() === i() ? "1" : void 0}
     data-danger={asItem(it).danger ? "1" : void 0}
@@ -236,6 +237,13 @@ function Panel(props) {
       props.onRun();
     }}
   >
+                    <Show when={asItem(it).checked !== void 0}>
+                      <svg class="dumb-menu-check size-[1em] shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <Show when={asItem(it).checked}>
+                          <path d="M3.5 8.5l3 3 6-7" />
+                        </Show>
+                      </svg>
+                    </Show>
                     <Show when={asItem(it).icon}>
                       <span class={`dumb-menu-icon size-[1.1em] shrink-0 ${asItem(it).icon}`} />
                     </Show>
