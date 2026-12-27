@@ -719,7 +719,6 @@ function DumbDock(props) {
   const uid = createUniqueId();
   const side = () => props.side ?? "bottom";
   const upright = () => side() === "left" || side() === "right";
-  const size = () => props.size ?? 48;
   const gap = () => props.gap ?? 8;
   const closable = (item) => !item.pinned && !item.fixed && !!props.onClose && item.closable !== false;
   const leaves = (item) => item.pinned ? !item.fixed && !!props.onUnpin : closable(item);
@@ -735,15 +734,25 @@ function DumbDock(props) {
     window.addEventListener("resize", onResize);
     onCleanup4(() => window.removeEventListener("resize", onResize));
   }
-  const customMore = () => typeof props.more === "function";
-  const roomFor = (view2) => {
-    const own = (id) => view2 === "icons" ? size() : known()[id] ?? size();
-    const extra = (props.tools ?? []).reduce((sum, t) => sum + own(t.id) + gap(), 0) + (props.more === false ? 0 : own(MORE) + gap());
-    const swell = Math.max(0, zoomOf(view2) - 1) * (size() + gap()) * 2.6;
-    return (props.room ?? screen() - 128) - gap() - extra - swell - props.groups.length * (SEP + gap());
-  };
+  const customMore = () => typeof props.more === "function" && props.moreWhen !== "hidden";
+  const room = () => typeof props.room === "function" ? props.room(screen()) : props.room ?? screen() - 128;
   const zoomOf = (view2) => props.zoom ?? (view2 === "icons" ? 1.85 : 1);
-  const fitted = (view2) => fitGroups(
+  const size = createMemo(() => {
+    const full = props.size ?? 48;
+    const least = Math.min(props.minSize ?? full, full);
+    if (least === full) return full;
+    const count = props.groups.reduce((sum, g) => sum + g.items.length, 0) + (props.tools?.length ?? 0) + (customMore() ? 1 : 0);
+    const cells = count + Math.max(0, zoomOf("icons") - 1) * 2.6;
+    const fits = Math.floor((room() - gap() - props.groups.length * (SEP + gap())) / cells - gap());
+    return Math.max(least, Math.min(full, fits));
+  });
+  const roomFor = (view2, more) => {
+    const own = (id) => view2 === "icons" ? size() : known()[id] ?? size();
+    const extra = (props.tools ?? []).reduce((sum, t) => sum + own(t.id) + gap(), 0) + (more ? own(MORE) + gap() : 0);
+    const swell = Math.max(0, zoomOf(view2) - 1) * (size() + gap()) * 2.6;
+    return room() - gap() - extra - swell - props.groups.length * (SEP + gap());
+  };
+  const fit = (view2, more) => fitGroups(
     props.groups.map((g) => ({
       items: g.items.map((i) => ({
         id: i.id,
@@ -752,9 +761,13 @@ function DumbDock(props) {
       }))
     })),
     gap(),
-    roomFor(view2)
+    roomFor(view2, more)
   );
   const total = () => props.groups.reduce((sum, g) => sum + g.items.length, 0);
+  const fitted = (view2) => {
+    const all = fit(view2, customMore());
+    return all.size === total() || customMore() || props.more === false ? all : fit(view2, true);
+  };
   const view = createMemo(() => {
     if (props.view !== "auto") return props.view ?? "icons";
     return fitted("labels").size === total() ? "labels" : "icons";

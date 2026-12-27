@@ -110,18 +110,22 @@ export type DumbDockProps = {
   tools?: readonly DumbDockTool[]
   /** Кнопка «ещё» вместо готовой: функция получает непоместившееся. `false` — не нужна */
   more?: false | ((hidden: () => DumbDockItem[]) => JSX.Element)
+  /** Своя кнопка «ещё» (`more`): `always` — стоит всегда, `hidden` — только когда что-то не поместилось */
+  moreWhen?: 'always' | 'hidden'
   /** Подпись кнопки «ещё» */
   moreLabel?: string
   /** Закреплённая плашка — один значок без названия, как вкладка браузера; по умолчанию название остаётся */
   compactPinned?: boolean
   /** Сторона значка, px; по умолчанию 48 */
   size?: number
+  /** До скольких ужимать значки, когда все не влезают, px; не задан — не ужимать, лишнее уходит под «ещё» */
+  minSize?: number
   /** Между значками и по краям, px; по умолчанию 8 */
   gap?: number
   /** Во сколько раз растёт под мышью; по умолчанию 1.85 у значков и 1 у плашек */
   zoom?: number
-  /** Сколько места у дока, px; по умолчанию — окно без полей по 64 px */
-  room?: number
+  /** Сколько места у дока, px, или счёт от стороны окна, вдоль которой он стоит; по умолчанию — окно без полей по 64 px */
+  room?: number | ((screen: number) => number)
   /** Рядом открыто меню: `true` — не увеличивать, `hold` — замереть как есть, пока оно открыто */
   still?: boolean | 'hold'
   /** `false` — без движения; не задан — по системной настройке */
@@ -258,7 +262,6 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
   const uid = createUniqueId()
   const side = () => props.side ?? 'bottom'
   const upright = () => side() === 'left' || side() === 'right'
-  const size = () => props.size ?? 48
   const gap = () => props.gap ?? 8
   const closable = (item: DumbDockItem) => !item.pinned && !item.fixed && !!props.onClose && item.closable !== false
   /** Уходит из дока вытаскиванием: закрывается или открепляется */
@@ -276,16 +279,27 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
     window.addEventListener('resize', onResize)
     onCleanup(() => window.removeEventListener('resize', onResize))
   }
-  const customMore = () => typeof props.more === 'function'
-  /** Место под значки: без служебных, черт и того, на сколько док вырастает под мышью */
-  const roomFor = (view: DumbDockView) => {
-    const own = (id: string) => (view === 'icons' ? size() : (known()[id] ?? size()))
-    const extra = (props.tools ?? []).reduce((sum, t) => sum + own(t.id) + gap(), 0) + (props.more === false ? 0 : own(MORE) + gap())
-    const swell = Math.max(0, zoomOf(view) - 1) * (size() + gap()) * 2.6
-    return (props.room ?? screen() - 128) - gap() - extra - swell - props.groups.length * (SEP + gap())
-  }
+  const customMore = () => typeof props.more === 'function' && props.moreWhen !== 'hidden'
+  const room = () => (typeof props.room === 'function' ? props.room(screen()) : (props.room ?? screen() - 128))
   const zoomOf = (view: DumbDockView) => props.zoom ?? (view === 'icons' ? 1.85 : 1)
-  const fitted = (view: DumbDockView) =>
+  /** Сторона значка: не влезли все — ужимается до `minSize`, как Dock macOS, и только потом прячет лишнее */
+  const size = createMemo(() => {
+    const full = props.size ?? 48
+    const least = Math.min(props.minSize ?? full, full)
+    if (least === full) return full
+    const count = props.groups.reduce((sum, g) => sum + g.items.length, 0) + (props.tools?.length ?? 0) + (customMore() ? 1 : 0)
+    const cells = count + Math.max(0, zoomOf('icons') - 1) * 2.6
+    const fits = Math.floor((room() - gap() - props.groups.length * (SEP + gap())) / cells - gap())
+    return Math.max(least, Math.min(full, fits))
+  })
+  /** Место под значки: без служебных, черт и того, на сколько док вырастает под мышью */
+  const roomFor = (view: DumbDockView, more: boolean) => {
+    const own = (id: string) => (view === 'icons' ? size() : (known()[id] ?? size()))
+    const extra = (props.tools ?? []).reduce((sum, t) => sum + own(t.id) + gap(), 0) + (more ? own(MORE) + gap() : 0)
+    const swell = Math.max(0, zoomOf(view) - 1) * (size() + gap()) * 2.6
+    return room() - gap() - extra - swell - props.groups.length * (SEP + gap())
+  }
+  const fit = (view: DumbDockView, more: boolean) =>
     fitGroups(
       props.groups.map((g) => ({
         items: g.items.map((i) => ({
@@ -295,9 +309,14 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
         })),
       })),
       gap(),
-      roomFor(view),
+      roomFor(view, more),
     )
   const total = () => props.groups.reduce((sum, g) => sum + g.items.length, 0)
+  /** Место под «ещё» отнимаем, только если без неё не влезло: иначе «+1» стоит там, где встал бы сам спрятанный */
+  const fitted = (view: DumbDockView) => {
+    const all = fit(view, customMore())
+    return all.size === total() || customMore() || props.more === false ? all : fit(view, true)
+  }
   const view = createMemo<DumbDockView>(() => {
     if (props.view !== 'auto') return props.view ?? 'icons'
     return fitted('labels').size === total() ? 'labels' : 'icons'

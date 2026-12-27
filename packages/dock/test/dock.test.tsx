@@ -235,6 +235,38 @@ describe('без мыши и вид', () => {
     expect(tile('b').getAttribute('aria-current')).toBe('page')
   })
 
+  it('«ещё» берёт место, только когда без неё не влезло: «+1» не бывает; своя — по moreWhen', () => {
+    const [room, setRoom] = createSignal(0)
+    const groups = [{ id: 'g', items: ['a', 'b', 'c', 'd'].map((id) => item(id)) }]
+    // Четыре значка: 4 × 56, поле 8, черта группы 17
+    const full = 4 * 56 + 8 + 17
+    setRoom(full)
+    flush()
+    dispose = render(() => <DumbDock groups={groups} zoom={1} room={() => room()} moreWhen="hidden" more={(hidden) => <b>{hidden().length}</b>} />, host)
+    flush()
+    expect(row()).toBe('a b c d')
+    setRoom(full - 1)
+    flush()
+    expect(row()).toBe('a b | #more')
+    expect(host.querySelector('b')!.textContent).toBe('2')
+  })
+
+  it('minSize — сначала ужимаются все, и только потом «ещё»', () => {
+    const [room, setRoom] = createSignal(4 * 56 + 8 + 17)
+    const groups = [{ id: 'g', items: ['a', 'b', 'c', 'd'].map((id) => item(id)) }]
+    dispose = render(() => <DumbDock groups={groups} zoom={1} room={() => room()} minSize={30} />, host)
+    flush()
+    const size = () => host.querySelector<HTMLElement>('.dumb-dock')!.style.getPropertyValue('--dumb-dock-size')
+    expect([size(), row()]).toEqual(['48px', 'a b c d'])
+    setRoom(4 * 40 + 8 + 17)
+    flush()
+    expect([size(), row()]).toEqual(['32px', 'a b c d'])
+    setRoom(4 * 30 + 8 + 17)
+    flush()
+    expect(size()).toBe('30px')
+    expect(row()).toContain('#more')
+  })
+
   it('сменили край — место считается по высоте окна', () => {
     vi.stubGlobal('innerWidth', 4000)
     vi.stubGlobal('innerHeight', 500)
