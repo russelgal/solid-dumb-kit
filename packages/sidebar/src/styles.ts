@@ -322,7 +322,9 @@ export const STYLES = `
   /* Пункт, который тащат (курсор ему ставит сортировка): непрозрачный — под ним проезжают соседи */
   .dumb-side-list li[style*='grabbing'] { border-radius: var(--_group-radius); background: var(--color-base-100) }
   .dumb-side-list li[style*='grabbing'] .dumb-side-row { cursor: grabbing }
-  .dumb-side-panel > ul:has(> li[style*='grabbing']) { overflow-y: visible }
+  /* Пока пункт держат, список не режет его по высоте. ⚠️ Не :has(> li[style*=…]): из-за него запись в style у
+     любого узла страницы пересчитывает стиль всего документа (7 тысяч узлов — 35 мс на движение мыши) */
+  .dumb-side-panel > ul:active { overflow-y: visible }
 
   .dumb-side-bottom { flex: none; padding: 0.5rem var(--_pad) 0.625rem; border-top: 1px solid var(--dumb-side-line) }
 
