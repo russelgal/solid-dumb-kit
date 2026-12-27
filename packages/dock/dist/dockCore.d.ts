@@ -32,8 +32,8 @@ export type DockEngine = {
     attach: (root: HTMLElement) => () => void;
     /** Разметка сменилась: порядок, состав, размеры, край */
     sync: () => void;
-    /** Не увеличивать: открыт список или меню */
-    still: (value: boolean) => void;
+    /** Открыт список или меню: `true` — не увеличивать, `hold` — замереть как есть */
+    still: (value: boolean | 'hold') => void;
     destroy: () => void;
 };
 export declare function createDockEngine(o: DockEngineOptions): DockEngine;

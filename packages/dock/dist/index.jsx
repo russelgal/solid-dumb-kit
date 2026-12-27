@@ -213,6 +213,7 @@ function createDockEngine(o) {
   let seen;
   let near = false;
   let paused = false;
+  let frozen;
   let now = 0;
   let goal = 0;
   let frame = 0;
@@ -247,7 +248,7 @@ function createDockEngine(o) {
   };
   const wave = () => {
     if (from === void 0 || !rest.length) return void 0;
-    return Math.max(rest[0], Math.min(rest[rest.length - 1], real + lag - from));
+    return Math.max(rest[0], Math.min(rest[rest.length - 1], (frozen ?? real + lag) - from));
   };
   function paint() {
     const m = wave();
@@ -330,7 +331,7 @@ function createDockEngine(o) {
     frame = now === goal && !lag && !busy ? 0 : requestAnimationFrame(step);
   }
   function draw() {
-    goal = near && !paused && !held() && o.zoom() > 1 && !calm() ? 1 : 0;
+    goal = (frozen !== void 0 || near && !paused) && !held() && o.zoom() > 1 && !calm() ? 1 : 0;
     if (frame) return;
     last = performance.now();
     frame = requestAnimationFrame(step);
@@ -545,7 +546,8 @@ function createDockEngine(o) {
     if (!left) exit.move(e);
     const place = left ? exit.leave(e, width, height) : e;
     const deep = (o.size() + o.pad() * 2) * (near ? 3 : 2);
-    const inside = depthOf(place) < deep || !left && !!root?.contains(e.target);
+    const target = e.target;
+    const inside = depthOf(place) < deep || !left && !!root?.contains(target) && !root.contains(target.closest("[popover]"));
     if (inside && !near) locate();
     if (inside) {
       if ((gone || !near) && now > 0) lag += real - along(place);
@@ -560,6 +562,7 @@ function createDockEngine(o) {
     width = window.innerWidth;
     height = window.innerHeight;
     near = false;
+    frozen = void 0;
     from = void 0;
     letGo();
     draw();
@@ -588,6 +591,13 @@ function createDockEngine(o) {
     still(value) {
       if (paused === value) return;
       paused = value;
+      if (value === "hold") {
+        if (near) frozen = real + lag;
+      } else if (frozen !== void 0) {
+        if (near) lag = frozen - real;
+        else [real, lag] = [frozen, 0];
+        frozen = void 0;
+      }
       draw();
     },
     destroy() {
@@ -842,7 +852,7 @@ function DumbDock(props) {
     }
   );
   createEffect3(
-    () => !!props.still || listOpen(),
+    () => listOpen() || (props.still ?? false),
     (value) => {
       engine?.still(value);
     }

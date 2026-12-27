@@ -122,8 +122,8 @@ export type DumbDockProps = {
   zoom?: number
   /** Сколько места у дока, px; по умолчанию — окно без полей по 64 px */
   room?: number
-  /** Не увеличивать: рядом открыто меню */
-  still?: boolean
+  /** Рядом открыто меню: `true` — не увеличивать, `hold` — замереть как есть, пока оно открыто */
+  still?: boolean | 'hold'
   /** `false` — без движения; не задан — по системной настройке */
   animate?: boolean
   closeSide?: CloseSideOption
@@ -413,7 +413,7 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
     () => { engine?.sync() },
   )
   createEffect(
-    () => !!props.still || listOpen(),
+    () => listOpen() || (props.still ?? false),
     (value) => { engine?.still(value) },
   )
 

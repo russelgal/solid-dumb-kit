@@ -65,8 +65,8 @@ export type DockEngine = {
   attach: (root: HTMLElement) => () => void
   /** Разметка сменилась: порядок, состав, размеры, край */
   sync: () => void
-  /** Не увеличивать: открыт список или меню */
-  still: (value: boolean) => void
+  /** Открыт список или меню: `true` — не увеличивать, `hold` — замереть как есть */
+  still: (value: boolean | 'hold') => void
   destroy: () => void
 }
 
@@ -109,7 +109,9 @@ export function createDockEngine(o: DockEngineOptions): DockEngine {
   let seen: IntersectionObserver | undefined
 
   let near = false
-  let paused = false
+  let paused: boolean | 'hold' = false
+  /** Где мышь была, когда док замер (`hold`) */
+  let frozen: number | undefined
   /** Сила увеличения, 0…1, и к чему идёт */
   let now = 0
   let goal = 0
@@ -160,7 +162,7 @@ export function createDockEngine(o: DockEngineOptions): DockEngine {
   /** Мышь вдоль дока, не дальше середины крайних: сбоку от дока растёт крайний */
   const wave = () => {
     if (from === undefined || !rest.length) return undefined
-    return Math.max(rest[0]!, Math.min(rest[rest.length - 1]!, real + lag - from))
+    return Math.max(rest[0]!, Math.min(rest[rest.length - 1]!, (frozen ?? real + lag) - from))
   }
 
   function paint() {
@@ -253,7 +255,7 @@ export function createDockEngine(o: DockEngineOptions): DockEngine {
   }
   /** Событий мыши за кадр сколько угодно, проход — один */
   function draw() {
-    goal = near && !paused && !held() && o.zoom() > 1 && !calm() ? 1 : 0
+    goal = (frozen !== undefined || (near && !paused)) && !held() && o.zoom() > 1 && !calm() ? 1 : 0
     if (frame) return
     last = performance.now()
     frame = requestAnimationFrame(step)
@@ -496,7 +498,9 @@ export function createDockEngine(o: DockEngineOptions): DockEngine {
     const place = left ? exit.leave(e, width, height) : e
     // Берёт раньше, чем отпускает: мышь на самой границе не дёргает док туда-сюда
     const deep = (o.size() + o.pad() * 2) * (near ? 3 : 2)
-    const inside = depthOf(place) < deep || (!left && !!root?.contains(e.target as Node))
+    // Меню и папки лежат в разметке дока, а стоят поверх окна: мышь в них — уже не на доке
+    const target = e.target as Element
+    const inside = depthOf(place) < deep || (!left && !!root?.contains(target) && !root.contains(target.closest('[popover]')))
     if (inside && !near) locate()
     if (inside) {
       // Вернулась в другом месте, а значки ещё выросшие — волна доезжает, а не прыгает
@@ -512,6 +516,7 @@ export function createDockEngine(o: DockEngineOptions): DockEngine {
     width = window.innerWidth
     height = window.innerHeight
     near = false
+    frozen = undefined
     from = undefined
     letGo()
     draw()
@@ -544,6 +549,14 @@ export function createDockEngine(o: DockEngineOptions): DockEngine {
     still(value) {
       if (paused === value) return
       paused = value
+      if (value === 'hold') {
+        if (near) frozen = real + lag
+      } else if (frozen !== undefined) {
+        // Мышь на доке — волна доезжает до неё, ушла — опадает на месте
+        if (near) lag = frozen - real
+        else [real, lag] = [frozen, 0]
+        frozen = undefined
+      }
       draw()
     },
     destroy() {

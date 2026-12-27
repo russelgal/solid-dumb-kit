@@ -159,6 +159,34 @@ describe('долгое нажатие', () => {
   })
 })
 
+describe('рост под мышью', () => {
+  const scale = (id: string) => (tile(id).children[1] as HTMLElement).style.transform
+  it('still: hold — замирает как есть и опадает, когда отпустили; true — опадает сразу', () => {
+    const [still, setStill] = createSignal<boolean | 'hold'>(false)
+    dispose = render(() => <DumbDock groups={GROUPS} room={2000} zoom={1.6} still={still()} />, host)
+    flush()
+    pointer(document.documentElement, 'pointermove', X.b, undefined, 0)
+    settle()
+    const grown = scale('b')
+    expect(grown).toMatch(/^scale\(1\.[56]/)
+    setStill('hold')
+    flush()
+    pointer(document.documentElement, 'pointermove', X.b, 100, 0)
+    settle()
+    expect(scale('b')).toBe(grown)
+    setStill(false)
+    flush()
+    settle()
+    expect(scale('b')).toBe('')
+    pointer(document.documentElement, 'pointermove', X.b, undefined, 0)
+    settle()
+    setStill(true)
+    flush()
+    settle()
+    expect(scale('b')).toBe('')
+  })
+})
+
 describe('без мыши и вид', () => {
   const key = (id: string, k: string, altKey = false) =>
     tile(id).querySelector('.dumb-dock-face')!.dispatchEvent(new KeyboardEvent('keydown', { key: k, altKey, bubbles: true, cancelable: true }))
