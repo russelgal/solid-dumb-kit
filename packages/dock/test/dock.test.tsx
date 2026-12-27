@@ -403,11 +403,11 @@ describe('папка', () => {
     expect(document.activeElement!.closest<HTMLElement>('[data-leaf]')!.dataset.leaf).toBe('one')
   })
 
-  it('слоёв столько, сколько подпунктов, но не больше пяти; число — в подписи', () => {
+  it('листов вместе с плиткой столько, сколько подпунктов, слоёв не больше пяти; число — в подписи', () => {
     const many = (n: number) => Array.from({ length: n }, (_, i) => item(`i${i}`))
     mount({ groups: [{ id: 'g', items: [item('a'), item('b', { items: many(3) }), item('c', { items: many(20) })] }] })
     const layers = (id: string) => tile(id).querySelector<HTMLElement>('.dumb-dock-body')!.style.getPropertyValue('--dumb-dock-stack')
-    expect(['a', 'b', 'c'].map(layers)).toEqual(['', '3', '5'])
+    expect(['a', 'b', 'c'].map(layers)).toEqual(['', '2', '5'])
     expect(tile('c').querySelector('.dumb-dock-hint')!.textContent).toBe('20')
     expect(tile('a').querySelector('.dumb-dock-hint')).toBeNull()
   })

@@ -180,6 +180,7 @@ var _tmpl$9 = /* @__PURE__ */ template(`<span>`);
 var _tmpl$0 = /* @__PURE__ */ template(`<img alt draggable=false>`);
 var _tmpl$1 = /* @__PURE__ */ template(`<button type=button class=dumb-dock-leaf-action><span aria-hidden=true>`);
 var STACK_MAX = 5;
+var layersOf = (items) => Math.min(Math.max(items - 1, 1), STACK_MAX);
 var layer = (at) => {
   const nth = `min(${at}, var(--dumb-dock-stack))`;
   const shift = `${nth} * (min(3.5px, var(--dumb-dock-peek) / var(--dumb-dock-stack)) + 1.3px)`;
@@ -308,7 +309,7 @@ function DockBody(props) {
     effect(() => ({
       e: ["dumb-dock-body", props.class],
       t: props.stack && items().length ? "" : void 0,
-      a: props.stack && items().length ? Math.min(items().length, STACK_MAX) : void 0
+      a: props.stack && items().length ? layersOf(items().length) : void 0
     }), ({
       e,
       t,

@@ -10,6 +10,9 @@ import { folderPlace, TAIL } from './dockMath'
 /** Слоёв в стопке не больше: тоньше двух пикселей их не различить */
 const STACK_MAX = 5
 
+/** Листов в стопке — по числу подпунктов, и верхний — сама плитка. Подпункт один — слой всё равно есть: иначе папку не отличить от ссылки */
+const layersOf = (items: number) => Math.min(Math.max(items - 1, 1), STACK_MAX)
+
 /** Слой стопки и белая линия под ним. Слоёв меньше `at` — ложится ровно под последний */
 const layer = (at: number) => {
   const nth = `min(${at}, var(--dumb-dock-stack))`
@@ -136,7 +139,7 @@ export function DockBody(props: {
         ref={attach}
         class={['dumb-dock-body', props.class]}
         data-stack={props.stack && items().length ? '' : undefined}
-        style={{ '--dumb-dock-stack': props.stack && items().length ? Math.min(items().length, STACK_MAX) : undefined }}
+        style={{ '--dumb-dock-stack': props.stack && items().length ? layersOf(items().length) : undefined }}
         onPointerDown={(e) => {
           pressed = e.pointerId
           wasOpen = props.shown

@@ -175,6 +175,7 @@ function folderPlace(side, face, dock, folder, screen) {
 
 // src/DockFolder.tsx
 var STACK_MAX = 5;
+var layersOf = (items) => Math.min(Math.max(items - 1, 1), STACK_MAX);
 var layer = (at) => {
   const nth = `min(${at}, var(--dumb-dock-stack))`;
   const shift = `${nth} * (min(3.5px, var(--dumb-dock-peek) / var(--dumb-dock-stack)) + 1.3px)`;
@@ -260,7 +261,7 @@ function DockBody(props) {
     ref={attach}
     class={["dumb-dock-body", props.class]}
     data-stack={props.stack && items().length ? "" : void 0}
-    style={{ "--dumb-dock-stack": props.stack && items().length ? Math.min(items().length, STACK_MAX) : void 0 }}
+    style={{ "--dumb-dock-stack": props.stack && items().length ? layersOf(items().length) : void 0 }}
     onPointerDown={(e) => {
       pressed = e.pointerId;
       wasOpen = props.shown;

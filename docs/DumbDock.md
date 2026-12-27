@@ -57,8 +57,9 @@ arrow pointing away from the dock; without releasing you can move to a sub-item 
 there. Cmd/Ctrl + click opens the item's own link in a new tab. Sub-items are rendered by
 the same `face`; clicks on them arrive in `onOpen`.
 
-A stack shows under the icon — one layer per sub-item, up to five; the exact number is in
-the label. The layers take their colour from the `--dumb-dock-tone` CSS variable on the
+A stack shows under the icon: counting the tile itself, as many sheets as there are
+sub-items (at most five layers behind it, one for a single sub-item); the exact number is
+in the label. The layers take their colour from the `--dumb-dock-tone` CSS variable on the
 tile. A custom `face` should pass `aria-haspopup` and `aria-expanded` to its link.
 
 `more="folder"` shows the overflow as a folder too. `onFolder` tells that a folder is open,
