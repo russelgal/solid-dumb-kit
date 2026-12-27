@@ -1,5 +1,5 @@
 import { delegateEvents, createComponent, ref, insert, effect, setAttribute, className, memo, style, template } from '@solidjs/web';
-import { createContext, useContext, For, untrack, createSignal, createMemo, onSettled, Show, createUniqueId, createEffect, onCleanup } from 'solid-js';
+import { createContext, useContext, For, untrack, createSignal, createEffect, createMemo, onSettled, Show, createUniqueId, onCleanup } from 'solid-js';
 
 // src/DumbSidebar.tsx
 var done = /* @__PURE__ */ new Set();
@@ -20,26 +20,42 @@ function injectStyle(id, css) {
 var DockContext = createContext(null);
 var InGroupContext = createContext(false);
 var OPEN_MS = 90;
-var CLOSE_MS = 180;
+var NEXT_MS = 50;
+var CLOSE_MS = 140;
+var WARM_MS = 400;
 function dockTimer(opened, set) {
   let timer;
+  let touched = -WARM_MS;
+  let warm = false;
   const show = (id) => {
     clearTimeout(timer);
+    warm = opened() !== null || performance.now() - touched < WARM_MS;
+    touched = performance.now();
     set(id);
   };
   const later = (id, ms) => {
     clearTimeout(timer);
-    timer = setTimeout(() => set(id), ms);
+    timer = setTimeout(() => show(id), ms);
   };
   return {
     show,
-    enter: (id) => opened() === null ? later(id, OPEN_MS) : show(id),
+    warm: () => warm,
+    /** курсор перешёл на другой значок */
+    touch: () => {
+      touched = performance.now();
+    },
+    enter: (id) => {
+      if (opened() === id) clearTimeout(timer);
+      else later(id, opened() === null ? OPEN_MS : NEXT_MS);
+    },
     leave: () => later(null, CLOSE_MS),
     stop: () => clearTimeout(timer)
   };
 }
-function dockTip(tip) {
+function dockTip(tip, touch) {
   let row = null;
+  let busy = false;
+  let since = -WARM_MS;
   const mark = (next) => {
     const item = row?.closest("li");
     for (const near of [item?.previousElementSibling, item?.nextElementSibling]) near?.removeAttribute("data-dumb-near");
@@ -49,23 +65,35 @@ function dockTip(tip) {
     const now = row?.closest("li");
     for (const near of [now?.previousElementSibling, now?.nextElementSibling]) near?.setAttribute("data-dumb-near", "");
   };
+  const sync = () => {
+    const box = tip();
+    if (!box) return;
+    const text = !busy && row && !row.classList.contains("dumb-side-head") ? row.querySelector(".dumb-side-label")?.textContent : "";
+    const shown = box.matches(":popover-open");
+    if (text) {
+      box.textContent = text;
+      if (!shown) box.showPopover?.();
+    } else if (shown) box.hidePopover();
+  };
   const hide = () => {
     mark(null);
-    const box = tip();
-    if (box?.matches(":popover-open")) box.hidePopover();
+    sync();
   };
   const point = (target) => {
     const el = target;
     const next = el?.closest(".dumb-side-panel") ? null : el?.closest(".dumb-side-row") ?? null;
     if (next === row) return;
-    hide();
+    const now = performance.now();
+    if (row && next && now - since < WARM_MS) touch();
+    since = now;
     mark(next);
-    const box = tip();
-    if (!box || !next || next.classList.contains("dumb-side-head")) return;
-    box.textContent = next.querySelector(".dumb-side-label")?.textContent ?? "";
-    if (box.textContent) box.showPopover?.();
+    sync();
   };
-  return { point, hide };
+  const cover = (open) => {
+    busy = open;
+    sync();
+  };
+  return { point, hide, cover };
 }
 function prefersReducedMotion() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1050,8 +1078,13 @@ var STYLES = `
     backdrop-filter: var(--dumb-side-fly-filter, none);
     box-shadow: var(--dumb-side-fly-shadow, 0 0 0 1px ${tone("base-content", 12)}, 0 12px 32px -8px rgb(0 0 0 / 0.35));
     transform-origin: left center;
-    transition: opacity 0.12s ease-out, scale 0.34s var(--_spring);
-    @starting-style { opacity: 0; scale: 0.86 }
+    transition: opacity 0.08s ease-out, scale 0.34s var(--_spring);
+    @starting-style { opacity: 0; scale: 0.9 }
+  }
+  /* \u0421\u0440\u0430\u0437\u0443 \u0437\u0430 \u0441\u043E\u0441\u0435\u0434\u043D\u0438\u043C \u043E\u043A\u043E\u0448\u043A\u043E \u0432\u0441\u0442\u0430\u0451\u0442 \u0433\u043E\u0442\u043E\u0432\u044B\u043C: \u0438\u043D\u0430\u0447\u0435 \u043F\u0440\u043E\u0435\u0437\u0434 \u0432\u0434\u043E\u043B\u044C \u0440\u0435\u0439\u043A\u0438 \u043C\u0438\u0433\u0430\u0435\u0442 */
+  .dumb-side[data-dock] .dumb-side-panel[data-warm]:popover-open {
+    transition: none;
+    & li { animation: none }
   }
   .dumb-side-tip {
     position-anchor: --dumb-side-tip;
@@ -1087,10 +1120,18 @@ var STYLES = `
     gap: 0.25rem 0;
     width: auto;
     max-width: 24rem;
-    max-height: calc(100dvh - 6rem);
-    overflow: hidden auto;
+    overflow: visible;
   }
-  .dumb-side[data-dock] .dumb-side-panel[data-wide] > ul { max-width: 30rem }
+  /* \u041F\u0440\u043E\u043A\u0440\u0443\u0442\u043A\u0430 \u2014 \u0442\u043E\u043B\u044C\u043A\u043E \u0443 \u0431\u043E\u043B\u044C\u0448\u043E\u0439 \u0433\u0440\u0443\u043F\u043F\u044B \u0438 \u0441 \u0437\u0430\u043F\u0430\u0441\u043E\u043C \u043F\u043E \u043A\u0440\u0430\u044F\u043C: \u043F\u0440\u0443\u0436\u0438\u043D\u0430 \u043F\u043B\u0438\u0442\u043E\u043A \u043D\u0430 \u043C\u0438\u0433 \u0432\u044B\u0445\u043E\u0434\u0438\u0442 \u0437\u0430 \u0441\u043F\u0438\u0441\u043E\u043A, \u0438 \u043F\u043E\u043B\u043E\u0441\u0430,
+     \u043F\u043E\u044F\u0432\u043B\u044F\u044F\u0441\u044C, \u043F\u0435\u0440\u0435\u043A\u043B\u0430\u0434\u044B\u0432\u0430\u043B\u0430 \u0431\u044B \u0440\u044F\u0434\u044B */
+  .dumb-side[data-dock] .dumb-side-panel[data-wide] > ul {
+    box-sizing: border-box;
+    max-width: 31.5rem;
+    max-height: calc(100dvh - 6rem);
+    padding: 0.5rem 0.25rem;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+  }
   .dumb-side[data-dock] .dumb-side-panel li { --_tile: var(--dumb-side-tile-1, oklch(66% 0.14 165)); flex: none; width: 6rem }
   .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 2) { --_tile: var(--dumb-side-tile-2, oklch(65% 0.14 240)) }
   .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 3) { --_tile: var(--dumb-side-tile-3, oklch(70% 0.14 65)) }
@@ -1194,10 +1235,12 @@ function DumbSidebar(props) {
   const [opened, setOpened] = createSignal(null);
   const {
     stop,
+    touch,
     ...fly
   } = dockTimer(opened, setOpened);
   let tipBox;
-  const tip = dockTip(() => tipBox);
+  const tip = dockTip(() => tipBox, touch);
+  createEffect(opened, (id) => tip.cover(id !== null));
   const top = createMemo(() => props.top);
   const brand = createMemo(() => props.brand);
   const toggleTitle = () => rail() ? props.labels?.pinTitle ?? "\u0417\u0430\u043A\u0440\u0435\u043F\u0438\u0442\u044C \u043C\u0435\u043D\u044E \u0440\u0430\u0437\u0432\u0451\u0440\u043D\u0443\u0442\u044B\u043C" : props.labels?.collapseTitle ?? "\u0421\u0432\u0435\u0440\u043D\u0443\u0442\u044C \u043C\u0435\u043D\u044E \u0434\u043E \u0437\u043D\u0430\u0447\u043A\u043E\u0432";
@@ -1474,6 +1517,7 @@ function DumbSidebarGroup(props) {
     if (!panel || panel.matches(":popover-open") === show) return;
     if (show) {
       panel.toggleAttribute("data-wide", panel.querySelectorAll("li").length > 12);
+      panel.toggleAttribute("data-warm", dock?.warm() === true);
       panel.showPopover?.();
     } else if (panel.hasAttribute("popover")) panel.hidePopover?.();
   });

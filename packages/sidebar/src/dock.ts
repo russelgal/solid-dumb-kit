@@ -10,6 +10,8 @@ export type DumbSidebarDock = {
   enter: (id: string) => void
   /** закрыть через паузу: курсор успевает дойти до окошка */
   leave: () => void
+  /** открыто сразу за соседним: проявлять не нужно */
+  warm: () => boolean
   /** открыть или закрыть сейчас же */
   show: (id: string | null) => void
 }
@@ -19,22 +21,36 @@ export const DockContext = createContext<DumbSidebarDock | null>(null)
 export const InGroupContext = createContext(false)
 
 const OPEN_MS = 90
-const CLOSE_MS = 180
+/** Соседнее — почти сразу, но проезд курсора через значок окошко не дёргает */
+const NEXT_MS = 50
+const CLOSE_MS = 140
+/** Столько меню остаётся «разогретым»: следующее окошко встаёт готовым, без проявления */
+const WARM_MS = 400
 
 /** Очередь показа: одно окошко на всё меню */
 export function dockTimer(opened: () => string | null, set: (id: string | null) => void) {
   let timer: ReturnType<typeof setTimeout> | undefined
+  let touched = -WARM_MS
+  let warm = false
   const show = (id: string | null) => {
     clearTimeout(timer)
+    warm = opened() !== null || performance.now() - touched < WARM_MS
+    touched = performance.now()
     set(id)
   }
   const later = (id: string | null, ms: number) => {
     clearTimeout(timer)
-    timer = setTimeout(() => set(id), ms)
+    timer = setTimeout(() => show(id), ms)
   }
   return {
     show,
-    enter: (id: string) => (opened() === null ? later(id, OPEN_MS) : show(id)),
+    warm: () => warm,
+    /** курсор перешёл на другой значок */
+    touch: () => { touched = performance.now() },
+    enter: (id: string) => {
+      if (opened() === id) clearTimeout(timer)
+      else later(id, opened() === null ? OPEN_MS : NEXT_MS)
+    },
     leave: () => later(null, CLOSE_MS),
     stop: () => clearTimeout(timer),
   }
@@ -42,10 +58,13 @@ export function dockTimer(opened: () => string | null, set: (id: string | null) 
 
 /**
  * Подпись у значка и рост значка под курсором. Узел подписи один на меню, место ему даёт якорь —
- * строка с атрибутом `data-dumb-tip`; сигналов нет, меню на движение мыши не пересчитывается
+ * строка с атрибутом `data-dumb-tip`; сигналов нет, меню на движение мыши не пересчитывается.
+ * Между соседними значками подпись не прячется, а переезжает; пока открыто окошко, её нет
  */
-export function dockTip(tip: () => HTMLElement | undefined) {
+export function dockTip(tip: () => HTMLElement | undefined, touch: () => void) {
   let row: Element | null = null
+  let busy = false
+  let since = -WARM_MS
   const mark = (next: Element | null) => {
     const item = row?.closest('li')
     for (const near of [item?.previousElementSibling, item?.nextElementSibling]) near?.removeAttribute('data-dumb-near')
@@ -55,22 +74,37 @@ export function dockTip(tip: () => HTMLElement | undefined) {
     const now = row?.closest('li')
     for (const near of [now?.previousElementSibling, now?.nextElementSibling]) near?.setAttribute('data-dumb-near', '')
   }
+  /** привести подпись к строке под курсором */
+  const sync = () => {
+    const box = tip()
+    if (!box) return
+    // У группы вместо подписи окошко, название — в нём
+    const text = !busy && row && !row.classList.contains('dumb-side-head') ? row.querySelector('.dumb-side-label')?.textContent : ''
+    const shown = box.matches(':popover-open')
+    if (text) {
+      box.textContent = text
+      if (!shown) box.showPopover?.()
+    } else if (shown) box.hidePopover()
+  }
   const hide = () => {
     mark(null)
-    const box = tip()
-    if (box?.matches(':popover-open')) box.hidePopover()
+    sync()
   }
   const point = (target: EventTarget | null) => {
     const el = target as Element | null
     const next = el?.closest('.dumb-side-panel') ? null : (el?.closest('.dumb-side-row') ?? null)
     if (next === row) return
-    hide()
+    // Курсор ведут вдоль рейки, а не остановились на значке: следующее окошко проявлять незачем
+    const now = performance.now()
+    if (row && next && now - since < WARM_MS) touch()
+    since = now
     mark(next)
-    const box = tip()
-    // У группы вместо подписи окошко, название — в нём
-    if (!box || !next || next.classList.contains('dumb-side-head')) return
-    box.textContent = next.querySelector('.dumb-side-label')?.textContent ?? ''
-    if (box.textContent) box.showPopover?.()
+    sync()
   }
-  return { point, hide }
+  /** окошко открылось или закрылось */
+  const cover = (open: boolean) => {
+    busy = open
+    sync()
+  }
+  return { point, hide, cover }
 }

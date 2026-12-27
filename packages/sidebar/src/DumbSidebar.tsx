@@ -77,9 +77,10 @@ export function DumbSidebar(props: DumbSidebarProps): JSX.Element {
   const docked = () => rail() && props.hover === 'dock'
   const peek = () => rail() && !docked() && (hovered() || keyboardInside())
   const [opened, setOpened] = createSignal<string | null>(null)
-  const { stop, ...fly } = dockTimer(opened, setOpened)
+  const { stop, touch, ...fly } = dockTimer(opened, setOpened)
   let tipBox: HTMLElement | undefined
-  const tip = dockTip(() => tipBox)
+  const tip = dockTip(() => tipBox, touch)
+  createEffect(opened, (id) => tip.cover(id !== null))
   const top = createMemo(() => props.top)
   const brand = createMemo(() => props.brand)
   const toggleTitle = () =>
@@ -270,6 +271,7 @@ export function DumbSidebarGroup(props: DumbSidebarGroupProps): JSX.Element {
     if (show) {
       // Больше трёх рядов по четыре — окошко шире, иначе оно во всю высоту окна
       panel.toggleAttribute('data-wide', panel.querySelectorAll('li').length > 12)
+      panel.toggleAttribute('data-warm', dock?.warm() === true)
       panel.showPopover?.()
     }
     // Меню закрепили — у панели уже нет popover, и прятать нечего

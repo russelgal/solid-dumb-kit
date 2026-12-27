@@ -375,8 +375,13 @@ export const STYLES = `
     backdrop-filter: var(--dumb-side-fly-filter, none);
     box-shadow: var(--dumb-side-fly-shadow, 0 0 0 1px ${tone('base-content', 12)}, 0 12px 32px -8px rgb(0 0 0 / 0.35));
     transform-origin: left center;
-    transition: opacity 0.12s ease-out, scale 0.34s var(--_spring);
-    @starting-style { opacity: 0; scale: 0.86 }
+    transition: opacity 0.08s ease-out, scale 0.34s var(--_spring);
+    @starting-style { opacity: 0; scale: 0.9 }
+  }
+  /* Сразу за соседним окошко встаёт готовым: иначе проезд вдоль рейки мигает */
+  .dumb-side[data-dock] .dumb-side-panel[data-warm]:popover-open {
+    transition: none;
+    & li { animation: none }
   }
   .dumb-side-tip {
     position-anchor: --dumb-side-tip;
@@ -412,10 +417,18 @@ export const STYLES = `
     gap: 0.25rem 0;
     width: auto;
     max-width: 24rem;
-    max-height: calc(100dvh - 6rem);
-    overflow: hidden auto;
+    overflow: visible;
   }
-  .dumb-side[data-dock] .dumb-side-panel[data-wide] > ul { max-width: 30rem }
+  /* Прокрутка — только у большой группы и с запасом по краям: пружина плиток на миг выходит за список, и полоса,
+     появляясь, перекладывала бы ряды */
+  .dumb-side[data-dock] .dumb-side-panel[data-wide] > ul {
+    box-sizing: border-box;
+    max-width: 31.5rem;
+    max-height: calc(100dvh - 6rem);
+    padding: 0.5rem 0.25rem;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+  }
   .dumb-side[data-dock] .dumb-side-panel li { --_tile: var(--dumb-side-tile-1, oklch(66% 0.14 165)); flex: none; width: 6rem }
   .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 2) { --_tile: var(--dumb-side-tile-2, oklch(65% 0.14 240)) }
   .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 3) { --_tile: var(--dumb-side-tile-3, oklch(70% 0.14 65)) }
