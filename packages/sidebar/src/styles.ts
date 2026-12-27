@@ -243,13 +243,15 @@ export const STYLES = `
   .dumb-side-icon > :is(img, svg) { display: block; max-width: 100%; max-height: 100%; object-fit: contain }
   .dumb-side-row:hover .dumb-side-icon { color: ${tone('base-content', 86)} }
   .dumb-side-label { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis }
-  /* Чего в рейке нет, стоит на месте: открывает и прячет его край пластины, она режет лишнее.
-     При сворачивании ещё и гаснет, с первого же кадра; при раскрытии видно сразу */
+  /* Чего в рейке нет, стоит на месте и не гаснет: открывает и прячет его край — пластины или группы.
+     Прозрачность — когда край уже доехал, чтобы в рейку не торчали начала слов */
   .dumb-side-chevron { transition: rotate 0.2s var(--_ease) }
+  /* Многоточие — когда раскрылись: на ходу оно мелькало бы у текущего пункта */
+  .dumb-side-label { transition: text-overflow 0s var(--_dur) allow-discrete }
   .dumb-side[data-rail] .dumb-side-label { text-overflow: clip }
   .dumb-side[data-rail] :is(.dumb-side-label, .dumb-side-chevron, .dumb-side-fade) {
     opacity: 0;
-    transition: opacity 140ms ease-out;
+    transition: opacity 0s var(--_dur);
   }
   /* Текст текущего пункта — цветом темы, а не primary: тому не хватает контраста. Акцент несут фон и значок */
   .dumb-side-row[aria-current='page'] {
@@ -282,7 +284,30 @@ export const STYLES = `
   }
 
   /* Раскрытая группа — на общей подложке; в рейке она сужается в капсулу вокруг значков */
-  .dumb-side-group { border-radius: var(--_group-radius); transition: background-color 0.2s }
+  .dumb-side-group {
+    width: calc(var(--_wide) - 2 * var(--_pad));
+    border-radius: var(--_group-radius);
+    overflow-x: clip;
+    transition: background-color 0.2s, width var(--_dur) var(--_ease);
+  }
+  /* Едет рамка группы, а содержимое держит полную ширину до конца — рамка его режет, подписи не верстаются.
+     В покое рейка не режет: счётчик вложенного пункта выходит за неё */
+  .dumb-side[data-rail] .dumb-side-group {
+    width: calc(var(--_rail) - 2 * var(--_pad));
+    overflow-x: visible;
+    transition: background-color 0.2s, width var(--_dur) var(--_ease), overflow-x 0s var(--_dur) allow-discrete;
+  }
+  .dumb-side-group > .dumb-side-head { width: calc(var(--_wide) - 2 * var(--_pad)) }
+  .dumb-side-panel > ul { width: calc(var(--_wide) - 2 * var(--_pad) - 0.5rem) }
+  .dumb-side[data-rail] .dumb-side-group > .dumb-side-head,
+  .dumb-side[data-rail] .dumb-side-panel > ul { width: 100%; transition: width 0s var(--_dur) }
+  /* Подсветка текущего пункта вне групп сужается так же */
+  .dumb-side-list .dumb-side-row[aria-current='page'] {
+    width: calc(var(--_wide) - 2 * var(--_pad));
+    transition: background-color 0.15s, color 0.15s, width var(--_dur) var(--_ease);
+  }
+  .dumb-side[data-rail] .dumb-side-list .dumb-side-row[aria-current='page'] { width: calc(var(--_rail) - 2 * var(--_pad)) }
+  .dumb-side .dumb-side-panel .dumb-side-row[aria-current='page'] { width: 100% }
   .dumb-side-group[data-open] { background: var(--dumb-side-group-bg); box-shadow: var(--dumb-side-layer-edge) }
   li:has(> .dumb-side-group[data-open]) + li > .dumb-side-group[data-open] { margin-top: 4px }
   .dumb-side-group[data-open] > .dumb-side-head { color: var(--dumb-side-text-dim) }
