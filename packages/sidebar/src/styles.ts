@@ -243,13 +243,13 @@ export const STYLES = `
   .dumb-side-icon > :is(img, svg) { display: block; max-width: 100%; max-height: 100%; object-fit: contain }
   .dumb-side-row:hover .dumb-side-icon { color: ${tone('base-content', 86)} }
   .dumb-side-label { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis }
-  /* Чего в рейке нет, стоит на месте и не гаснет: открывает и прячет его край пластины, она режет
-     лишнее. Прозрачность — в самом конце сворачивания, чтобы в рейку не торчали начала слов */
+  /* Чего в рейке нет, стоит на месте: открывает и прячет его край пластины, она режет лишнее.
+     При сворачивании ещё и гаснет, с первого же кадра; при раскрытии видно сразу */
   .dumb-side-chevron { transition: rotate 0.2s var(--_ease) }
   .dumb-side[data-rail] .dumb-side-label { text-overflow: clip }
   .dumb-side[data-rail] :is(.dumb-side-label, .dumb-side-chevron, .dumb-side-fade) {
     opacity: 0;
-    transition: opacity 0s var(--_dur);
+    transition: opacity 140ms ease-out;
   }
   /* Текст текущего пункта — цветом темы, а не primary: тому не хватает контраста. Акцент несут фон и значок */
   .dumb-side-row[aria-current='page'] {
