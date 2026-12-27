@@ -151,6 +151,7 @@ const STYLES = `
   .dumb-dock:is([data-side=left], [data-side=right]) { flex-direction: column }
   .dumb-dock[data-view=labels]:is([data-side=left], [data-side=right]) { align-items: stretch }
   .dumb-dock-plate { position: absolute; inset: 0 }
+  .dumb-dock-hint { margin-left: .5em; opacity: .75; font-variant-numeric: tabular-nums }
   .dumb-dock-tile { position: relative; flex: none; height: var(--dumb-dock-size); touch-action: none }
   .dumb-dock[data-view=icons] .dumb-dock-tile { width: var(--dumb-dock-size) }
   .dumb-dock-tile[data-fresh] { position: absolute; width: max-content; visibility: hidden }
@@ -464,7 +465,7 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
       <span class="dumb-dock-name">
         {p.label}
         <Show when={p.hint}>
-          <span class="ml-1.5 opacity-85">{p.hint}</span>
+          <span class="dumb-dock-hint">{p.hint}</span>
         </Show>
       </span>
       <span class="dumb-dock-bye">{p.pinned ? (props.labels?.unpin ?? 'Открепить') : (props.labels?.close ?? 'Закрыть')}</span>

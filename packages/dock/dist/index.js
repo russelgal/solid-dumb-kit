@@ -621,7 +621,7 @@ function createDockEngine(o) {
 // src/DumbDock.tsx
 var _tmpl$ = /* @__PURE__ */ template(`<button type=button>`);
 var _tmpl$2 = /* @__PURE__ */ template(`<a draggable=false>`);
-var _tmpl$3 = /* @__PURE__ */ template(`<span class="ml-1.5 opacity-85">`);
+var _tmpl$3 = /* @__PURE__ */ template(`<span class=dumb-dock-hint>`);
 var _tmpl$4 = /* @__PURE__ */ template(`<span aria-hidden=true><span class=dumb-dock-name><!><!></span><span class=dumb-dock-bye>`);
 var _tmpl$5 = /* @__PURE__ */ template(`<span aria-hidden=true>`);
 var _tmpl$6 = /* @__PURE__ */ template(`<span>`);
@@ -650,6 +650,7 @@ var STYLES = `
   .dumb-dock:is([data-side=left], [data-side=right]) { flex-direction: column }
   .dumb-dock[data-view=labels]:is([data-side=left], [data-side=right]) { align-items: stretch }
   .dumb-dock-plate { position: absolute; inset: 0 }
+  .dumb-dock-hint { margin-left: .5em; opacity: .75; font-variant-numeric: tabular-nums }
   .dumb-dock-tile { position: relative; flex: none; height: var(--dumb-dock-size); touch-action: none }
   .dumb-dock[data-view=icons] .dumb-dock-tile { width: var(--dumb-dock-size) }
   .dumb-dock-tile[data-fresh] { position: absolute; width: max-content; visibility: hidden }
