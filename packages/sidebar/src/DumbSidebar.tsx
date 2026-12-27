@@ -7,9 +7,10 @@
 // Про роутер, права и память пакет не знает: свёрнуто ли меню и какие группы раскрыты,
 // держит потребитель, ссылку рисует он же. Текущий пункт узнаётся по aria-current="page",
 // как его ставит любой роутер.
-import { Show, createMemo, createSignal, onSettled } from 'solid-js'
+import { Show, createEffect, createMemo, createSignal, createUniqueId, onSettled, useContext } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { injectStyle } from '@solid-dumb-kit/shared'
+import { DockContext, InGroupContext, dockTimer, dockTip } from './dock'
 import { swallowDropClick } from './DumbSidebarItems'
 import { STYLES } from './styles'
 
@@ -37,6 +38,11 @@ export type DumbSidebarProps = {
   rail?: boolean
   /** нажали «Свернуть» или «Закрепить»; не задан — кнопки нет */
   onRail?: (rail: boolean) => void
+  /**
+   * свёрнутое меню под курсором: `peek` (по умолчанию) раскрывается поверх страницы, `dock` стоит на месте —
+   * значок подрастает, сбоку его подпись, а у группы окошко с её пунктами плиткой. Кнопка закрепления — внизу
+   */
+  hover?: 'peek' | 'dock'
   /** название навигации для программ чтения с экрана */
   label?: string
   /** тексты кнопки */
@@ -66,7 +72,12 @@ export function DumbSidebar(props: DumbSidebarProps): JSX.Element {
   const [hovered, setHovered] = createSignal(false)
   const [keyboardInside, setKeyboardInside] = createSignal(false)
   const rail = () => props.rail === true
-  const peek = () => rail() && (hovered() || keyboardInside())
+  const docked = () => rail() && props.hover === 'dock'
+  const peek = () => rail() && !docked() && (hovered() || keyboardInside())
+  const [opened, setOpened] = createSignal<string | null>(null)
+  const { stop, ...fly } = dockTimer(opened, setOpened)
+  let tipBox: HTMLElement | undefined
+  const tip = dockTip(() => tipBox)
   const top = createMemo(() => props.top)
   const brand = createMemo(() => props.brand)
   const toggleTitle = () =>
@@ -80,13 +91,18 @@ export function DumbSidebar(props: DumbSidebarProps): JSX.Element {
   onSettled(() => {
     // Список длинный: текущий пункт может оказаться ниже видимой части
     nav?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'center' })
-    return () => clearTimeout(hoverTimer)
+    return () => {
+      clearTimeout(hoverTimer)
+      stop()
+    }
   })
 
   const toggle = () => {
     clearTimeout(hoverTimer)
     setHovered(false)
     setKeyboardInside(false)
+    fly.show(null)
+    tip.hide()
     props.onRail?.(!rail())
   }
 
@@ -97,9 +113,10 @@ export function DumbSidebar(props: DumbSidebarProps): JSX.Element {
       style={props.style}
       data-rail={rail() && !peek() ? '' : undefined}
       data-peek={peek() ? '' : undefined}
+      data-dock={docked() ? '' : undefined}
       data-glass={props.glass ? '' : undefined}
       onMouseEnter={() => {
-        if (!rail()) return
+        if (!rail() || docked()) return
         clearTimeout(hoverTimer)
         hoverTimer = setTimeout(() => setHovered(true), HOVER_DELAY_MS)
       }}
@@ -112,11 +129,19 @@ export function DumbSidebar(props: DumbSidebarProps): JSX.Element {
         class="dumb-side-plate"
         // Только клавиатурный фокус: после щелчка он остаётся на ссылке, и меню зависло бы раскрытым
         onFocusIn={(e) => {
-          if (rail() && (e.target as HTMLElement).matches(':focus-visible')) setKeyboardInside(true)
+          if (!rail() || !(e.target as HTMLElement).matches(':focus-visible')) return
+          if (docked()) tip.point(e.target)
+          else setKeyboardInside(true)
         }}
         onFocusOut={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setKeyboardInside(false)
+          if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+          setKeyboardInside(false)
+          tip.hide()
         }}
+        onMouseOver={(e) => {
+          if (docked()) tip.point(e.target)
+        }}
+        onMouseLeave={() => tip.hide()}
       >
         <Show when={props.onRail || top() || brand()}>
           <div class="dumb-side-top">
@@ -159,11 +184,25 @@ export function DumbSidebar(props: DumbSidebarProps): JSX.Element {
           </div>
         </Show>
         <nav class="dumb-side-scroll" aria-label={props.label ?? 'Разделы'} ref={[(el) => { nav = el }, swallowDropClick]}>
-          <ul class="dumb-side-list">{props.children}</ul>
+          <DockContext value={{ on: docked, opened, ...fly }}>
+            <ul class="dumb-side-list">{props.children}</ul>
+          </DockContext>
         </nav>
-        <Show when={bottom()}>
-          <div class="dumb-side-bottom">{bottom()}</div>
+        <Show when={bottom() || (docked() && brand() && props.onRail)}>
+          <div class="dumb-side-bottom">
+            {bottom()}
+            {/* При знаке кнопка сворачивания живёт справа от него, а в доке справа места нет */}
+            <Show when={docked() && brand() && props.onRail}>
+              <button type="button" class={DUMB_SIDE_ROW} aria-expanded="false" onClick={toggle}>
+                <DumbSidebarFace
+                  icon={props.toggleIcon ?? <Glyph path="M4 6h16M4 12h16M4 18h16" />}
+                  label={props.labels?.pin ?? 'Закрепить меню'}
+                />
+              </button>
+            </Show>
+          </div>
         </Show>
+        <div class="dumb-side-tip" popover="manual" aria-hidden="true" ref={(el) => { tipBox = el }} />
       </aside>
     </div>
   )
@@ -215,14 +254,59 @@ export type DumbSidebarGroupProps = DumbSidebarFaceProps & {
 }
 
 export function DumbSidebarGroup(props: DumbSidebarGroupProps): JSX.Element {
+  const dock = useContext(DockContext)
+  const id = createUniqueId()
+  const docked = () => dock?.on() === true
+  const flying = () => docked() && dock?.opened() === id
+  const open = () => (docked() ? flying() : props.open === true)
+  let head: HTMLButtonElement | undefined
+  let panel: HTMLElement | undefined
+
+  createEffect(flying, (show) => {
+    if (!panel || panel.matches(':popover-open') === show) return
+    if (show) {
+      // Больше трёх рядов по четыре — окошко шире, иначе оно во всю высоту окна
+      panel.toggleAttribute('data-wide', panel.querySelectorAll('li').length > 12)
+      panel.showPopover?.()
+    }
+    // Меню закрепили — у панели уже нет popover, и прятать нечего
+    else if (panel.hasAttribute('popover')) panel.hidePopover?.()
+  })
+
   return (
-    <div class="dumb-side-group" data-open={props.open ? '' : undefined} data-active={props.active ? '' : undefined}>
+    // Окошко — потомок группы: пока курсор в нём, группа его не теряет
+    <div
+      class="dumb-side-group"
+      data-open={props.open && !docked() ? '' : undefined}
+      data-active={props.active ? '' : undefined}
+      data-fly={flying() ? '' : undefined}
+      onMouseEnter={() => {
+        if (docked()) dock?.enter(id)
+      }}
+      onMouseLeave={() => {
+        if (docked()) dock?.leave()
+      }}
+      onFocusOut={(e) => {
+        if (flying() && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) dock?.show(null)
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !flying()) return
+        e.stopPropagation()
+        dock?.show(null)
+        head?.focus()
+      }}
+    >
       <button
         type="button"
         class={[DUMB_SIDE_ROW, 'dumb-side-head']}
-        aria-expanded={props.open ? 'true' : 'false'}
-        title={props.title ?? (typeof props.label === 'string' ? props.label : undefined)}
-        onClick={() => props.onToggle?.(!props.open)}
+        ref={(el) => { head = el }}
+        aria-expanded={open() ? 'true' : 'false'}
+        title={docked() ? undefined : (props.title ?? (typeof props.label === 'string' ? props.label : undefined))}
+        onClick={(e) => {
+          if (!docked()) props.onToggle?.(!props.open)
+          // Мышью окошко уже открыто наведением: щелчок его не прячет. С клавиатуры — туда и обратно
+          else dock?.show(flying() && !e.detail ? null : id)
+        }}
         onPointerDown={(e) => props.onPress?.(e)}
       >
         <DumbSidebarFace icon={props.icon} label={props.label} badge={props.badge} />
@@ -230,8 +314,20 @@ export function DumbSidebarGroup(props: DumbSidebarGroupProps): JSX.Element {
           <span class={['dumb-side-chevron', props.chevronIcon]} aria-hidden="true" />
         </Show>
       </button>
-      <div class="dumb-side-panel">
-        <ul>{props.children}</ul>
+      <div
+        class="dumb-side-panel"
+        popover={docked() ? 'manual' : undefined}
+        ref={(el) => { panel = el }}
+        onClick={(e) => {
+          if (flying() && (e.target as Element).closest('a, button')) dock?.show(null)
+        }}
+      >
+        <Show when={docked()}>
+          <div class="dumb-side-fly-title">{props.title ?? (typeof props.label === 'string' ? props.label : undefined)}</div>
+        </Show>
+        <InGroupContext value={true}>
+          <ul>{props.children}</ul>
+        </InGroupContext>
       </div>
     </div>
   )

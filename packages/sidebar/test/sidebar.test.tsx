@@ -252,4 +252,57 @@ describe('DumbSidebarGroup', () => {
     head().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
     expect(onPress).toHaveBeenCalledOnce()
   })
+
+  it('док: рейка не раскрывается, группа показывает окошко, щелчок по пункту его закрывает', () => {
+    const onToggle = vi.fn()
+    const onRail = vi.fn()
+    dispose = render(
+      () => (
+        <DumbSidebar rail hover="dock" brand={<b>Б</b>} onRail={onRail}>
+          <li>
+            <a href="#stock" class={DUMB_SIDE_ROW}><DumbSidebarFace icon="icon-box" label="Склад" /></a>
+          </li>
+          <li>
+            <DumbSidebarGroup icon="icon-pan" label="Кухня" open onToggle={onToggle}>
+              <li><a href="#menu" class={DUMB_SIDE_ROW}><DumbSidebarFace icon="icon-menu" label="Меню" /></a></li>
+            </DumbSidebarGroup>
+          </li>
+        </DumbSidebar>
+      ),
+      host,
+    )
+    flush()
+    const group = one('.dumb-side-group')
+    const look = () => [group.hasAttribute('data-open'), group.hasAttribute('data-fly'), one('.dumb-side-head').getAttribute('aria-expanded')]
+    mouse('mouseenter')
+    wait(500)
+    expect(state()).toEqual(RAIL)
+    expect(look()).toEqual([false, false, 'false'])
+    group.dispatchEvent(new MouseEvent('mouseenter'))
+    wait(90)
+    expect(look()).toEqual([false, true, 'true'])
+    // Ушли и вернулись раньше паузы — окошко осталось
+    group.dispatchEvent(new MouseEvent('mouseleave'))
+    wait(100)
+    group.dispatchEvent(new MouseEvent('mouseenter'))
+    wait(300)
+    expect(look()).toEqual([false, true, 'true'])
+    one('.dumb-side-panel a').click()
+    flush()
+    expect(look()).toEqual([false, false, 'false'])
+    expect(onToggle).not.toHaveBeenCalled()
+    one('.dumb-side-bottom button').click()
+    expect(onRail).toHaveBeenCalledWith(false)
+  })
+
+  it('док: подпись у значка под курсором, у группы её нет', () => {
+    mount({ hover: 'dock' })
+    const over = (selector: string) => one(selector).dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+    over('a[href="#orders"] .dumb-side-icon')
+    expect(one('.dumb-side-tip').textContent).toBe('Заказы')
+    expect(one('a[href="#orders"]').hasAttribute('data-dumb-tip')).toBe(true)
+    over('a[href="#stock"]')
+    expect(one('.dumb-side-tip').textContent).toBe('Склад')
+    expect(one('a[href="#orders"]').hasAttribute('data-dumb-tip')).toBe(false)
+  })
 })

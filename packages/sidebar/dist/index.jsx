@@ -1,5 +1,5 @@
 // src/DumbSidebar.tsx
-import { Show, createMemo, createSignal as createSignal2, onSettled } from "solid-js";
+import { Show, createEffect as createEffect2, createMemo, createSignal as createSignal2, createUniqueId, onSettled, useContext as useContext2 } from "solid-js";
 
 // ../shared/dist/index.js
 import { onCleanup, createSignal, createEffect } from "solid-js";
@@ -19,8 +19,61 @@ function injectStyle(id, css) {
   document.head.appendChild(el);
 }
 
+// src/dock.ts
+import { createContext } from "solid-js";
+var DockContext = createContext(null);
+var InGroupContext = createContext(false);
+var OPEN_MS = 90;
+var CLOSE_MS = 180;
+function dockTimer(opened, set) {
+  let timer;
+  const show = (id) => {
+    clearTimeout(timer);
+    set(id);
+  };
+  const later = (id, ms) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => set(id), ms);
+  };
+  return {
+    show,
+    enter: (id) => opened() === null ? later(id, OPEN_MS) : show(id),
+    leave: () => later(null, CLOSE_MS),
+    stop: () => clearTimeout(timer)
+  };
+}
+function dockTip(tip) {
+  let row = null;
+  const mark = (next) => {
+    const item = row?.closest("li");
+    for (const near of [item?.previousElementSibling, item?.nextElementSibling]) near?.removeAttribute("data-dumb-near");
+    row?.removeAttribute("data-dumb-tip");
+    row = next;
+    row?.setAttribute("data-dumb-tip", "");
+    const now = row?.closest("li");
+    for (const near of [now?.previousElementSibling, now?.nextElementSibling]) near?.setAttribute("data-dumb-near", "");
+  };
+  const hide = () => {
+    mark(null);
+    const box = tip();
+    if (box?.matches(":popover-open")) box.hidePopover();
+  };
+  const point = (target) => {
+    const el = target;
+    const next = el?.closest(".dumb-side-panel") ? null : el?.closest(".dumb-side-row") ?? null;
+    if (next === row) return;
+    hide();
+    mark(next);
+    const box = tip();
+    if (!box || !next || next.classList.contains("dumb-side-head")) return;
+    box.textContent = next.querySelector(".dumb-side-label")?.textContent ?? "";
+    if (box.textContent) box.showPopover?.();
+  };
+  return { point, hide };
+}
+
 // src/DumbSidebarItems.tsx
-import { For as For2, untrack as untrack2 } from "solid-js";
+import { For as For2, untrack as untrack2, useContext } from "solid-js";
 
 // ../sortable/dist/index.js
 import { createComponent } from "@solidjs/web";
@@ -596,9 +649,11 @@ function createDumbSortable(opts) {
 var DRAG_PRESS_MS = 300;
 var DRAG_MIN_PX = 4;
 function DumbSidebarItems(props) {
+  const dock = useContext(DockContext);
+  const inGroup = useContext(InGroupContext);
   const sortable = createDumbSortable({
     order: () => untrack2(() => props.items.map((i) => i.id)),
-    disabled: () => untrack2(() => !props.onMove),
+    disabled: () => untrack2(() => !props.onMove || inGroup && dock?.on() === true),
     mousePressDelay: DRAG_PRESS_MS,
     onEnd: (from, to) => props.onMove?.(from, to)
   });
@@ -699,6 +754,7 @@ var STYLES = `
     --_pad: calc((var(--_rail) - 2.5rem) / 2);
     --_dur: 260ms;
     --_ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --_spring: linear(0, 0.35 12%, 0.78 26%, 1.02 40%, 1.06 52%, 1.02 70%, 1);
     ${DENSE}
     flex: none;
     width: calc(var(--_wide) + 2 * var(--_gap));
@@ -792,9 +848,9 @@ var STYLES = `
     min-height: 0;
     overflow: hidden auto;
     scroll-behavior: smooth;
-    padding: 0.5rem 0 1.25rem var(--_pad);
+    padding: 0.5rem 0 2.5rem var(--_pad);
     /* \u0441\u0442\u0440\u043E\u043A\u0438 \u0443 \u043A\u0440\u0430\u0451\u0432 \u0443\u0445\u043E\u0434\u044F\u0442 \u0432 \u043F\u0440\u043E\u0437\u0440\u0430\u0447\u043D\u043E\u0441\u0442\u044C \u2014 \u0432\u0438\u0434\u043D\u043E, \u0447\u0442\u043E \u0441\u043F\u0438\u0441\u043E\u043A \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0430\u0435\u0442\u0441\u044F */
-    mask-image: linear-gradient(to bottom, transparent, #000 0.5rem, #000 calc(100% - 1.25rem), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 0.5rem, #000 calc(100% - 2.5rem), transparent);
   }
   .dumb-side-scroll::-webkit-scrollbar { width: 6px }
   .dumb-side-scroll::-webkit-scrollbar-thumb { border-radius: 3px; background: transparent }
@@ -964,8 +1020,139 @@ var STYLES = `
 
   .dumb-side-bottom { flex: none; padding: 0.5rem var(--_pad) 0.625rem; border-top: 1px solid var(--dumb-side-line) }
 
+  /* \u0414\u041E\u041A: \u0440\u0435\u0439\u043A\u0430 \u0441\u0442\u043E\u0438\u0442 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435. \u0417\u043D\u0430\u0447\u043E\u043A \u043F\u043E\u0434 \u043A\u0443\u0440\u0441\u043E\u0440\u043E\u043C \u043F\u043E\u0434\u0440\u0430\u0441\u0442\u0430\u0435\u0442, \u0441\u043E\u0441\u0435\u0434\u0438 \u2014 \u0447\u0443\u0442\u044C; \u0440\u044F\u0434 \u043D\u0435 \u0435\u0434\u0435\u0442 */
+  .dumb-side[data-dock] .dumb-side-icon { transition: color 0.15s, scale 0.18s var(--_ease) }
+  .dumb-side[data-dock] .dumb-side-list > [data-dumb-near] .dumb-side-icon { scale: 1.1 }
+  .dumb-side[data-dock] .dumb-side-row[data-dumb-tip] > .dumb-side-icon { scale: 1.35 }
+  .dumb-side[data-dock] .dumb-side-group[data-fly] > .dumb-side-head { background: ${tone("base-content", 12)} }
+  .dumb-side[data-dock] .dumb-side-group[data-active] > .dumb-side-head {
+    background: var(--dumb-side-active-bg);
+    box-shadow: var(--dumb-side-active-edge);
+  }
+
+  /* \u041F\u043E\u0434\u043F\u0438\u0441\u044C \u0438 \u043E\u043A\u043E\u0448\u043A\u043E \u2014 \u0432 \u0432\u0435\u0440\u0445\u043D\u0435\u043C \u0441\u043B\u043E\u0435: \u043A\u0440\u0430\u0439 \u0440\u0435\u0439\u043A\u0438 \u0438 \u0435\u0451 \u043F\u0440\u043E\u043A\u0440\u0443\u0442\u043A\u0430 \u0438\u0445 \u043D\u0435 \u0440\u0435\u0436\u0443\u0442 */
+  .dumb-side-row[data-dumb-tip]:not(.dumb-side-head) { anchor-name: --dumb-side-tip }
+  .dumb-side-tip:popover-open, .dumb-side-panel:popover-open {
+    position: fixed;
+    inset: auto;
+    margin: 0 0 0 0.75rem;
+    border: 0;
+    position-area: right span-all;
+    align-self: anchor-center;
+    background: var(--dumb-side-fly-bg, var(--color-base-100));
+    color: var(--color-base-content);
+    -webkit-backdrop-filter: var(--dumb-side-fly-filter, none);
+    backdrop-filter: var(--dumb-side-fly-filter, none);
+    box-shadow: var(--dumb-side-fly-shadow, 0 0 0 1px ${tone("base-content", 12)}, 0 12px 32px -8px rgb(0 0 0 / 0.35));
+    transform-origin: left center;
+    transition: opacity 0.12s ease-out, scale 0.34s var(--_spring);
+    @starting-style { opacity: 0; scale: 0.86 }
+  }
+  .dumb-side-tip {
+    position-anchor: --dumb-side-tip;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--_row-radius);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .dumb-side-group { anchor-scope: --dumb-side-head }
+  .dumb-side-head { anchor-name: --dumb-side-head }
+  .dumb-side[data-dock] .dumb-side-panel {
+    position-anchor: --dumb-side-head;
+    padding: 1rem 0.875rem 0.875rem;
+    border-radius: 1.75rem;
+    overflow: visible;
+  }
+  .dumb-side-panel:popover-open { display: block; width: max-content; visibility: visible }
+  /* \u041C\u043E\u0441\u0442\u0438\u043A \u0447\u0435\u0440\u0435\u0437 \u0437\u0430\u0437\u043E\u0440: \u043A\u0443\u0440\u0441\u043E\u0440 \u043F\u043E \u0434\u043E\u0440\u043E\u0433\u0435 \u043A \u043E\u043A\u043E\u0448\u043A\u0443 \u0433\u0440\u0443\u043F\u043F\u0443 \u043D\u0435 \u0442\u0435\u0440\u044F\u0435\u0442 */
+  .dumb-side-panel:popover-open::before { content: ''; position: absolute; inset: 0 100% 0 -0.75rem }
+  .dumb-side-fly-title {
+    padding-bottom: 0.75rem;
+    font-size: 1.0625rem;
+    line-height: 1.375rem;
+    font-weight: 600;
+    text-align: center;
+  }
+  /* \u041F\u0430\u043F\u043A\u0430: \u0446\u0432\u0435\u0442\u043D\u044B\u0435 \u043F\u043B\u0438\u0442\u043A\u0438 \u0441 \u0431\u0435\u043B\u044B\u043C \u0437\u043D\u0430\u0447\u043A\u043E\u043C \u0438 \u043F\u043E\u0434\u043F\u0438\u0441\u044C\u044E, \u0434\u043E \u0447\u0435\u0442\u044B\u0440\u0451\u0445 \u0432 \u0440\u044F\u0434, \u0432 \u0431\u043E\u043B\u044C\u0448\u043E\u0439 \u0433\u0440\u0443\u043F\u043F\u0435 \u2014 \u0434\u043E \u043F\u044F\u0442\u0438 \u0438 \u043C\u0435\u043B\u044C\u0447\u0435 */
+  .dumb-side[data-dock] .dumb-side-panel > ul {
+    flex-flow: row wrap;
+    gap: 0.25rem 0;
+    width: auto;
+    max-width: 24rem;
+    max-height: calc(100dvh - 6rem);
+    overflow: hidden auto;
+  }
+  .dumb-side[data-dock] .dumb-side-panel[data-wide] > ul { max-width: 30rem }
+  .dumb-side[data-dock] .dumb-side-panel li { --_tile: var(--dumb-side-tile-1, oklch(66% 0.14 165)); flex: none; width: 6rem }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 2) { --_tile: var(--dumb-side-tile-2, oklch(65% 0.14 240)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 3) { --_tile: var(--dumb-side-tile-3, oklch(70% 0.14 65)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 4) { --_tile: var(--dumb-side-tile-4, oklch(61% 0.16 285)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 5) { --_tile: var(--dumb-side-tile-5, oklch(66% 0.11 205)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 6) { --_tile: var(--dumb-side-tile-6, oklch(65% 0.15 345)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 7) { --_tile: var(--dumb-side-tile-7, oklch(67% 0.15 140)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n) { --_tile: var(--dumb-side-tile-8, oklch(56% 0.03 250)) }
+  .dumb-side[data-dock] .dumb-side-panel li.dumb-side-fade { flex: 0 0 100%; opacity: 1 }
+  .dumb-side[data-dock] .dumb-side-list .dumb-side-panel .dumb-side-row,
+  .dumb-side[data-dock] .dumb-side-list .dumb-side-panel .dumb-side-row[aria-current='page'] {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0.375rem;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0.375rem 0.25rem;
+    background: none;
+    box-shadow: none;
+    white-space: normal;
+  }
+  .dumb-side[data-dock] .dumb-side-panel .dumb-side-icon {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 1rem;
+    background:
+      linear-gradient(oklch(100% 0 0 / 0.28), oklch(100% 0 0 / 0.04) 48%, oklch(0% 0 0 / 0.1)),
+      var(--_tile);
+    box-shadow:
+      inset 0 1px 0 oklch(100% 0 0 / 0.45),
+      inset 0 0 0 1px oklch(100% 0 0 / 0.1),
+      0 6px 14px -6px oklch(0% 0 0 / 0.45);
+    color: oklch(100% 0 0);
+    font-size: 1.875rem;
+    transition: scale 0.34s var(--_spring), filter 0.15s;
+  }
+  .dumb-side[data-dock] .dumb-side-panel[data-wide] .dumb-side-icon { width: 3rem; height: 3rem; font-size: 1.625rem }
+  @supports (corner-shape: squircle) {
+    .dumb-side[data-dock] .dumb-side-panel .dumb-side-icon { border-radius: 1.75rem; corner-shape: squircle }
+  }
+  .dumb-side[data-dock] .dumb-side-panel .dumb-side-row:hover .dumb-side-icon { scale: 1.1 }
+  /* \u041D\u0430\u0436\u0430\u0442\u0438\u0435: \u043F\u043B\u0438\u0442\u043A\u0430 \u043F\u0440\u043E\u0441\u0435\u0434\u0430\u0435\u0442 \u0438 \u0442\u0435\u043C\u043D\u0435\u0435\u0442, \u043A\u0430\u043A \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0435 */
+  .dumb-side[data-dock] .dumb-side-panel .dumb-side-row:active .dumb-side-icon { scale: 0.92; filter: brightness(0.8) }
+  .dumb-side[data-dock] .dumb-side-panel .dumb-side-row[aria-current='page'] .dumb-side-icon {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  .dumb-side[data-dock] .dumb-side-panel .dumb-side-label {
+    flex: none;
+    width: 100%;
+    opacity: 1;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  /* \u041F\u043B\u0438\u0442\u043A\u0438 \u043F\u043E\u0434\u043D\u0438\u043C\u0430\u044E\u0442\u0441\u044F \u0432\u043E\u043B\u043D\u043E\u0439 \u0441\u043B\u0435\u0432\u0430 \u043D\u0430\u043F\u0440\u0430\u0432\u043E */
+  .dumb-side[data-dock] .dumb-side-panel:popover-open li { animation: dumb-side-pop 0.36s var(--_spring) backwards }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(4n + 2) { animation-delay: 25ms }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(4n + 3) { animation-delay: 50ms }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(4n) { animation-delay: 75ms }
+  @keyframes dumb-side-pop { from { opacity: 0; scale: 0.7 } }
+
   @media (prefers-reduced-motion: reduce) {
-    .dumb-side, .dumb-side * { transition: none !important }
+    .dumb-side, .dumb-side * { transition: none !important; animation: none !important }
     .dumb-side-scroll { scroll-behavior: auto }
   }
 }
@@ -980,7 +1167,12 @@ function DumbSidebar(props) {
   const [hovered, setHovered] = createSignal2(false);
   const [keyboardInside, setKeyboardInside] = createSignal2(false);
   const rail = () => props.rail === true;
-  const peek = () => rail() && (hovered() || keyboardInside());
+  const docked = () => rail() && props.hover === "dock";
+  const peek = () => rail() && !docked() && (hovered() || keyboardInside());
+  const [opened, setOpened] = createSignal2(null);
+  const { stop, ...fly } = dockTimer(opened, setOpened);
+  let tipBox;
+  const tip = dockTip(() => tipBox);
   const top = createMemo(() => props.top);
   const brand = createMemo(() => props.brand);
   const toggleTitle = () => rail() ? props.labels?.pinTitle ?? "\u0417\u0430\u043A\u0440\u0435\u043F\u0438\u0442\u044C \u043C\u0435\u043D\u044E \u0440\u0430\u0437\u0432\u0451\u0440\u043D\u0443\u0442\u044B\u043C" : props.labels?.collapseTitle ?? "\u0421\u0432\u0435\u0440\u043D\u0443\u0442\u044C \u043C\u0435\u043D\u044E \u0434\u043E \u0437\u043D\u0430\u0447\u043A\u043E\u0432";
@@ -989,12 +1181,17 @@ function DumbSidebar(props) {
   let nav;
   onSettled(() => {
     nav?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "center" });
-    return () => clearTimeout(hoverTimer);
+    return () => {
+      clearTimeout(hoverTimer);
+      stop();
+    };
   });
   const toggle = () => {
     clearTimeout(hoverTimer);
     setHovered(false);
     setKeyboardInside(false);
+    fly.show(null);
+    tip.hide();
     props.onRail?.(!rail());
   };
   return (
@@ -1004,9 +1201,10 @@ function DumbSidebar(props) {
       style={props.style}
       data-rail={rail() && !peek() ? "" : void 0}
       data-peek={peek() ? "" : void 0}
+      data-dock={docked() ? "" : void 0}
       data-glass={props.glass ? "" : void 0}
       onMouseEnter={() => {
-        if (!rail()) return;
+        if (!rail() || docked()) return;
         clearTimeout(hoverTimer);
         hoverTimer = setTimeout(() => setHovered(true), HOVER_DELAY_MS);
       }}
@@ -1018,11 +1216,19 @@ function DumbSidebar(props) {
       <aside
       class="dumb-side-plate"
       onFocusIn={(e) => {
-        if (rail() && e.target.matches(":focus-visible")) setKeyboardInside(true);
+        if (!rail() || !e.target.matches(":focus-visible")) return;
+        if (docked()) tip.point(e.target);
+        else setKeyboardInside(true);
       }}
       onFocusOut={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setKeyboardInside(false);
+        if (e.currentTarget.contains(e.relatedTarget)) return;
+        setKeyboardInside(false);
+        tip.hide();
       }}
+      onMouseOver={(e) => {
+        if (docked()) tip.point(e.target);
+      }}
+      onMouseLeave={() => tip.hide()}
     >
         <Show when={props.onRail || top() || brand()}>
           <div class="dumb-side-top">
@@ -1067,11 +1273,29 @@ function DumbSidebar(props) {
         <nav class="dumb-side-scroll" aria-label={props.label ?? "\u0420\u0430\u0437\u0434\u0435\u043B\u044B"} ref={[(el) => {
       nav = el;
     }, swallowDropClick]}>
-          <ul class="dumb-side-list">{props.children}</ul>
+          <DockContext value={{ on: docked, opened, ...fly }}>
+            <ul class="dumb-side-list">{props.children}</ul>
+          </DockContext>
         </nav>
-        <Show when={bottom()}>
-          <div class="dumb-side-bottom">{bottom()}</div>
+        <Show when={bottom() || docked() && brand() && props.onRail}>
+          <div class="dumb-side-bottom">
+            {bottom()}
+            {
+      /* При знаке кнопка сворачивания живёт справа от него, а в доке справа места нет */
+    }
+            <Show when={docked() && brand() && props.onRail}>
+              <button type="button" class={DUMB_SIDE_ROW} aria-expanded="false" onClick={toggle}>
+                <DumbSidebarFace
+      icon={props.toggleIcon ?? <Glyph path="M4 6h16M4 12h16M4 18h16" />}
+      label={props.labels?.pin ?? "\u0417\u0430\u043A\u0440\u0435\u043F\u0438\u0442\u044C \u043C\u0435\u043D\u044E"}
+    />
+              </button>
+            </Show>
+          </div>
         </Show>
+        <div class="dumb-side-tip" popover="manual" aria-hidden="true" ref={(el) => {
+      tipBox = el;
+    }} />
       </aside>
     </div>
   );
@@ -1092,24 +1316,81 @@ function DumbSidebarFace(props) {
     </>;
 }
 function DumbSidebarGroup(props) {
-  return <div class="dumb-side-group" data-open={props.open ? "" : void 0} data-active={props.active ? "" : void 0}>
+  const dock = useContext2(DockContext);
+  const id = createUniqueId();
+  const docked = () => dock?.on() === true;
+  const flying = () => docked() && dock?.opened() === id;
+  const open = () => docked() ? flying() : props.open === true;
+  let head;
+  let panel;
+  createEffect2(flying, (show) => {
+    if (!panel || panel.matches(":popover-open") === show) return;
+    if (show) {
+      panel.toggleAttribute("data-wide", panel.querySelectorAll("li").length > 12);
+      panel.showPopover?.();
+    } else if (panel.hasAttribute("popover")) panel.hidePopover?.();
+  });
+  return (
+    // Окошко — потомок группы: пока курсор в нём, группа его не теряет
+    <div
+      class="dumb-side-group"
+      data-open={props.open && !docked() ? "" : void 0}
+      data-active={props.active ? "" : void 0}
+      data-fly={flying() ? "" : void 0}
+      onMouseEnter={() => {
+        if (docked()) dock?.enter(id);
+      }}
+      onMouseLeave={() => {
+        if (docked()) dock?.leave();
+      }}
+      onFocusOut={(e) => {
+        if (flying() && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) dock?.show(null);
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !flying()) return;
+        e.stopPropagation();
+        dock?.show(null);
+        head?.focus();
+      }}
+    >
       <button
-    type="button"
-    class={[DUMB_SIDE_ROW, "dumb-side-head"]}
-    aria-expanded={props.open ? "true" : "false"}
-    title={props.title ?? (typeof props.label === "string" ? props.label : void 0)}
-    onClick={() => props.onToggle?.(!props.open)}
-    onPointerDown={(e) => props.onPress?.(e)}
-  >
+      type="button"
+      class={[DUMB_SIDE_ROW, "dumb-side-head"]}
+      ref={(el) => {
+        head = el;
+      }}
+      aria-expanded={open() ? "true" : "false"}
+      title={docked() ? void 0 : props.title ?? (typeof props.label === "string" ? props.label : void 0)}
+      onClick={(e) => {
+        if (!docked()) props.onToggle?.(!props.open);
+        else dock?.show(flying() && !e.detail ? null : id);
+      }}
+      onPointerDown={(e) => props.onPress?.(e)}
+    >
         <DumbSidebarFace icon={props.icon} label={props.label} badge={props.badge} />
         <Show when={props.chevronIcon} fallback={<Glyph class="dumb-side-chevron" path="m6 9 6 6 6-6" />}>
           <span class={["dumb-side-chevron", props.chevronIcon]} aria-hidden="true" />
         </Show>
       </button>
-      <div class="dumb-side-panel">
-        <ul>{props.children}</ul>
+      <div
+      class="dumb-side-panel"
+      popover={docked() ? "manual" : void 0}
+      ref={(el) => {
+        panel = el;
+      }}
+      onClick={(e) => {
+        if (flying() && e.target.closest("a, button")) dock?.show(null);
+      }}
+    >
+        <Show when={docked()}>
+          <div class="dumb-side-fly-title">{props.title ?? (typeof props.label === "string" ? props.label : void 0)}</div>
+        </Show>
+        <InGroupContext value={true}>
+          <ul>{props.children}</ul>
+        </InGroupContext>
       </div>
-    </div>;
+    </div>
+  );
 }
 function Glyph(props) {
   return <svg

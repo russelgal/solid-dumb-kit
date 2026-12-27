@@ -2,9 +2,10 @@
 //
 // Каждый список переставляется сам в себе. Строки ключуются по id: перестановка их не
 // пересоздаёт, и группы не теряют раскрытость.
-import { For, untrack } from 'solid-js'
+import { For, untrack, useContext } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { createDumbSortable } from '@solid-dumb-kit/sortable'
+import { DockContext, InGroupContext } from './dock'
 
 /** Удержание, после которого пункт можно тащить; короче — обычный щелчок */
 const DRAG_PRESS_MS = 300
@@ -26,9 +27,11 @@ export type DumbSidebarItemsProps<T extends { id: string }> = {
 }
 
 export function DumbSidebarItems<T extends { id: string }>(props: DumbSidebarItemsProps<T>): JSX.Element {
+  const dock = useContext(DockContext)
+  const inGroup = useContext(InGroupContext)
   const sortable = createDumbSortable({
     order: () => untrack(() => props.items.map((i) => i.id)),
-    disabled: () => untrack(() => !props.onMove),
+    disabled: () => untrack(() => !props.onMove || (inGroup && dock?.on() === true)),
     mousePressDelay: DRAG_PRESS_MS,
     onEnd: (from, to) => props.onMove?.(from, to),
   })

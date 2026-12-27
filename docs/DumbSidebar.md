@@ -130,6 +130,7 @@ The spacer is `base-200` to match the page: if yours differs, use `class="bg-bas
 | `label` | `string` | navigation name; «Разделы» |
 | `labels` | `{ collapse, pin, collapseTitle, pinTitle }` | button texts and tooltips |
 | `toggleIcon` | `string` | button icon class; three lines by default |
+| `hover` | `'peek' \| 'dock'` | collapsed menu under the cursor: `peek` (default) expands over the page; `dock` stays put — the icon grows, its label shows beside it, a group opens a tiled popover |
 | `glass` | `boolean` | glass |
 | `brand` | `JSX.Element` | app mark at the start of the top row (a link home); with it the collapse button becomes an icon on the right and fades in the rail |
 | `top` | `JSX.Element` | your content right of the button, fades in the rail |

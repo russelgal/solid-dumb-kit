@@ -84,6 +84,7 @@ export const STYLES = `
     --_pad: calc((var(--_rail) - 2.5rem) / 2);
     --_dur: 260ms;
     --_ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --_spring: linear(0, 0.35 12%, 0.78 26%, 1.02 40%, 1.06 52%, 1.02 70%, 1);
     ${DENSE}
     flex: none;
     width: calc(var(--_wide) + 2 * var(--_gap));
@@ -177,9 +178,9 @@ export const STYLES = `
     min-height: 0;
     overflow: hidden auto;
     scroll-behavior: smooth;
-    padding: 0.5rem 0 1.25rem var(--_pad);
+    padding: 0.5rem 0 2.5rem var(--_pad);
     /* строки у краёв уходят в прозрачность — видно, что список продолжается */
-    mask-image: linear-gradient(to bottom, transparent, #000 0.5rem, #000 calc(100% - 1.25rem), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 0.5rem, #000 calc(100% - 2.5rem), transparent);
   }
   .dumb-side-scroll::-webkit-scrollbar { width: 6px }
   .dumb-side-scroll::-webkit-scrollbar-thumb { border-radius: 3px; background: transparent }
@@ -349,8 +350,139 @@ export const STYLES = `
 
   .dumb-side-bottom { flex: none; padding: 0.5rem var(--_pad) 0.625rem; border-top: 1px solid var(--dumb-side-line) }
 
+  /* ДОК: рейка стоит на месте. Значок под курсором подрастает, соседи — чуть; ряд не едет */
+  .dumb-side[data-dock] .dumb-side-icon { transition: color 0.15s, scale 0.18s var(--_ease) }
+  .dumb-side[data-dock] .dumb-side-list > [data-dumb-near] .dumb-side-icon { scale: 1.1 }
+  .dumb-side[data-dock] .dumb-side-row[data-dumb-tip] > .dumb-side-icon { scale: 1.35 }
+  .dumb-side[data-dock] .dumb-side-group[data-fly] > .dumb-side-head { background: ${tone('base-content', 12)} }
+  .dumb-side[data-dock] .dumb-side-group[data-active] > .dumb-side-head {
+    background: var(--dumb-side-active-bg);
+    box-shadow: var(--dumb-side-active-edge);
+  }
+
+  /* Подпись и окошко — в верхнем слое: край рейки и её прокрутка их не режут */
+  .dumb-side-row[data-dumb-tip]:not(.dumb-side-head) { anchor-name: --dumb-side-tip }
+  .dumb-side-tip:popover-open, .dumb-side-panel:popover-open {
+    position: fixed;
+    inset: auto;
+    margin: 0 0 0 0.75rem;
+    border: 0;
+    position-area: right span-all;
+    align-self: anchor-center;
+    background: var(--dumb-side-fly-bg, var(--color-base-100));
+    color: var(--color-base-content);
+    -webkit-backdrop-filter: var(--dumb-side-fly-filter, none);
+    backdrop-filter: var(--dumb-side-fly-filter, none);
+    box-shadow: var(--dumb-side-fly-shadow, 0 0 0 1px ${tone('base-content', 12)}, 0 12px 32px -8px rgb(0 0 0 / 0.35));
+    transform-origin: left center;
+    transition: opacity 0.12s ease-out, scale 0.34s var(--_spring);
+    @starting-style { opacity: 0; scale: 0.86 }
+  }
+  .dumb-side-tip {
+    position-anchor: --dumb-side-tip;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--_row-radius);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .dumb-side-group { anchor-scope: --dumb-side-head }
+  .dumb-side-head { anchor-name: --dumb-side-head }
+  .dumb-side[data-dock] .dumb-side-panel {
+    position-anchor: --dumb-side-head;
+    padding: 1rem 0.875rem 0.875rem;
+    border-radius: 1.75rem;
+    overflow: visible;
+  }
+  .dumb-side-panel:popover-open { display: block; width: max-content; visibility: visible }
+  /* Мостик через зазор: курсор по дороге к окошку группу не теряет */
+  .dumb-side-panel:popover-open::before { content: ''; position: absolute; inset: 0 100% 0 -0.75rem }
+  .dumb-side-fly-title {
+    padding-bottom: 0.75rem;
+    font-size: 1.0625rem;
+    line-height: 1.375rem;
+    font-weight: 600;
+    text-align: center;
+  }
+  /* Папка: цветные плитки с белым значком и подписью, до четырёх в ряд, в большой группе — до пяти и мельче */
+  .dumb-side[data-dock] .dumb-side-panel > ul {
+    flex-flow: row wrap;
+    gap: 0.25rem 0;
+    width: auto;
+    max-width: 24rem;
+    max-height: calc(100dvh - 6rem);
+    overflow: hidden auto;
+  }
+  .dumb-side[data-dock] .dumb-side-panel[data-wide] > ul { max-width: 30rem }
+  .dumb-side[data-dock] .dumb-side-panel li { --_tile: var(--dumb-side-tile-1, oklch(66% 0.14 165)); flex: none; width: 6rem }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 2) { --_tile: var(--dumb-side-tile-2, oklch(65% 0.14 240)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 3) { --_tile: var(--dumb-side-tile-3, oklch(70% 0.14 65)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 4) { --_tile: var(--dumb-side-tile-4, oklch(61% 0.16 285)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 5) { --_tile: var(--dumb-side-tile-5, oklch(66% 0.11 205)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 6) { --_tile: var(--dumb-side-tile-6, oklch(65% 0.15 345)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 7) { --_tile: var(--dumb-side-tile-7, oklch(67% 0.15 140)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n) { --_tile: var(--dumb-side-tile-8, oklch(56% 0.03 250)) }
+  .dumb-side[data-dock] .dumb-side-panel li.dumb-side-fade { flex: 0 0 100%; opacity: 1 }
+  .dumb-side[data-dock] .dumb-side-list .dumb-side-panel .dumb-side-row,
+  .dumb-side[data-dock] .dumb-side-list .dumb-side-panel .dumb-side-row[aria-current='page'] {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0.375rem;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0.375rem 0.25rem;
+    background: none;
+    box-shadow: none;
+    white-space: normal;
+  }
+  .dumb-side[data-dock] .dumb-side-panel .dumb-side-icon {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 1rem;
+    background:
+      linear-gradient(oklch(100% 0 0 / 0.28), oklch(100% 0 0 / 0.04) 48%, oklch(0% 0 0 / 0.1)),
+      var(--_tile);
+    box-shadow:
+      inset 0 1px 0 oklch(100% 0 0 / 0.45),
+      inset 0 0 0 1px oklch(100% 0 0 / 0.1),
+      0 6px 14px -6px oklch(0% 0 0 / 0.45);
+    color: oklch(100% 0 0);
+    font-size: 1.875rem;
+    transition: scale 0.34s var(--_spring), filter 0.15s;
+  }
+  .dumb-side[data-dock] .dumb-side-panel[data-wide] .dumb-side-icon { width: 3rem; height: 3rem; font-size: 1.625rem }
+  @supports (corner-shape: squircle) {
+    .dumb-side[data-dock] .dumb-side-panel .dumb-side-icon { border-radius: 1.75rem; corner-shape: squircle }
+  }
+  .dumb-side[data-dock] .dumb-side-panel .dumb-side-row:hover .dumb-side-icon { scale: 1.1 }
+  /* Нажатие: плитка проседает и темнеет, как на телефоне */
+  .dumb-side[data-dock] .dumb-side-panel .dumb-side-row:active .dumb-side-icon { scale: 0.92; filter: brightness(0.8) }
+  .dumb-side[data-dock] .dumb-side-panel .dumb-side-row[aria-current='page'] .dumb-side-icon {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  .dumb-side[data-dock] .dumb-side-panel .dumb-side-label {
+    flex: none;
+    width: 100%;
+    opacity: 1;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  /* Плитки поднимаются волной слева направо */
+  .dumb-side[data-dock] .dumb-side-panel:popover-open li { animation: dumb-side-pop 0.36s var(--_spring) backwards }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(4n + 2) { animation-delay: 25ms }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(4n + 3) { animation-delay: 50ms }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(4n) { animation-delay: 75ms }
+  @keyframes dumb-side-pop { from { opacity: 0; scale: 0.7 } }
+
   @media (prefers-reduced-motion: reduce) {
-    .dumb-side, .dumb-side * { transition: none !important }
+    .dumb-side, .dumb-side * { transition: none !important; animation: none !important }
     .dumb-side-scroll { scroll-behavior: auto }
   }
 }

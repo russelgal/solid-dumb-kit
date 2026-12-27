@@ -1,5 +1,5 @@
 import { delegateEvents, createComponent, ref, insert, effect, setAttribute, className, memo, style, template } from '@solidjs/web';
-import { For, untrack, createSignal, createMemo, onSettled, Show, onCleanup } from 'solid-js';
+import { createContext, useContext, For, untrack, createSignal, createMemo, onSettled, Show, createUniqueId, createEffect, onCleanup } from 'solid-js';
 
 // src/DumbSidebar.tsx
 var done = /* @__PURE__ */ new Set();
@@ -16,6 +16,56 @@ function injectStyle(id, css) {
   el.setAttribute("data-dumb-kit", id);
   el.textContent = css;
   document.head.appendChild(el);
+}
+var DockContext = createContext(null);
+var InGroupContext = createContext(false);
+var OPEN_MS = 90;
+var CLOSE_MS = 180;
+function dockTimer(opened, set) {
+  let timer;
+  const show = (id) => {
+    clearTimeout(timer);
+    set(id);
+  };
+  const later = (id, ms) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => set(id), ms);
+  };
+  return {
+    show,
+    enter: (id) => opened() === null ? later(id, OPEN_MS) : show(id),
+    leave: () => later(null, CLOSE_MS),
+    stop: () => clearTimeout(timer)
+  };
+}
+function dockTip(tip) {
+  let row = null;
+  const mark = (next) => {
+    const item = row?.closest("li");
+    for (const near of [item?.previousElementSibling, item?.nextElementSibling]) near?.removeAttribute("data-dumb-near");
+    row?.removeAttribute("data-dumb-tip");
+    row = next;
+    row?.setAttribute("data-dumb-tip", "");
+    const now = row?.closest("li");
+    for (const near of [now?.previousElementSibling, now?.nextElementSibling]) near?.setAttribute("data-dumb-near", "");
+  };
+  const hide = () => {
+    mark(null);
+    const box = tip();
+    if (box?.matches(":popover-open")) box.hidePopover();
+  };
+  const point = (target) => {
+    const el = target;
+    const next = el?.closest(".dumb-side-panel") ? null : el?.closest(".dumb-side-row") ?? null;
+    if (next === row) return;
+    hide();
+    mark(next);
+    const box = tip();
+    if (!box || !next || next.classList.contains("dumb-side-head")) return;
+    box.textContent = next.querySelector(".dumb-side-label")?.textContent ?? "";
+    if (box.textContent) box.showPopover?.();
+  };
+  return { point, hide };
 }
 function prefersReducedMotion() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -589,9 +639,11 @@ var _tmpl$ = /* @__PURE__ */ template(`<li>`);
 var DRAG_PRESS_MS = 300;
 var DRAG_MIN_PX = 4;
 function DumbSidebarItems(props) {
+  const dock = useContext(DockContext);
+  const inGroup = useContext(InGroupContext);
   const sortable = createDumbSortable({
     order: () => untrack(() => props.items.map((i) => i.id)),
-    disabled: () => untrack(() => !props.onMove),
+    disabled: () => untrack(() => !props.onMove || inGroup && dock?.on() === true),
     mousePressDelay: DRAG_PRESS_MS,
     onEnd: (from, to) => props.onMove?.(from, to)
   });
@@ -707,6 +759,7 @@ var STYLES = `
     --_pad: calc((var(--_rail) - 2.5rem) / 2);
     --_dur: 260ms;
     --_ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --_spring: linear(0, 0.35 12%, 0.78 26%, 1.02 40%, 1.06 52%, 1.02 70%, 1);
     ${DENSE}
     flex: none;
     width: calc(var(--_wide) + 2 * var(--_gap));
@@ -800,9 +853,9 @@ var STYLES = `
     min-height: 0;
     overflow: hidden auto;
     scroll-behavior: smooth;
-    padding: 0.5rem 0 1.25rem var(--_pad);
+    padding: 0.5rem 0 2.5rem var(--_pad);
     /* \u0441\u0442\u0440\u043E\u043A\u0438 \u0443 \u043A\u0440\u0430\u0451\u0432 \u0443\u0445\u043E\u0434\u044F\u0442 \u0432 \u043F\u0440\u043E\u0437\u0440\u0430\u0447\u043D\u043E\u0441\u0442\u044C \u2014 \u0432\u0438\u0434\u043D\u043E, \u0447\u0442\u043E \u0441\u043F\u0438\u0441\u043E\u043A \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0430\u0435\u0442\u0441\u044F */
-    mask-image: linear-gradient(to bottom, transparent, #000 0.5rem, #000 calc(100% - 1.25rem), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 0.5rem, #000 calc(100% - 2.5rem), transparent);
   }
   .dumb-side-scroll::-webkit-scrollbar { width: 6px }
   .dumb-side-scroll::-webkit-scrollbar-thumb { border-radius: 3px; background: transparent }
@@ -972,8 +1025,139 @@ var STYLES = `
 
   .dumb-side-bottom { flex: none; padding: 0.5rem var(--_pad) 0.625rem; border-top: 1px solid var(--dumb-side-line) }
 
+  /* \u0414\u041E\u041A: \u0440\u0435\u0439\u043A\u0430 \u0441\u0442\u043E\u0438\u0442 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435. \u0417\u043D\u0430\u0447\u043E\u043A \u043F\u043E\u0434 \u043A\u0443\u0440\u0441\u043E\u0440\u043E\u043C \u043F\u043E\u0434\u0440\u0430\u0441\u0442\u0430\u0435\u0442, \u0441\u043E\u0441\u0435\u0434\u0438 \u2014 \u0447\u0443\u0442\u044C; \u0440\u044F\u0434 \u043D\u0435 \u0435\u0434\u0435\u0442 */
+  .dumb-side[data-dock] .dumb-side-icon { transition: color 0.15s, scale 0.18s var(--_ease) }
+  .dumb-side[data-dock] .dumb-side-list > [data-dumb-near] .dumb-side-icon { scale: 1.1 }
+  .dumb-side[data-dock] .dumb-side-row[data-dumb-tip] > .dumb-side-icon { scale: 1.35 }
+  .dumb-side[data-dock] .dumb-side-group[data-fly] > .dumb-side-head { background: ${tone("base-content", 12)} }
+  .dumb-side[data-dock] .dumb-side-group[data-active] > .dumb-side-head {
+    background: var(--dumb-side-active-bg);
+    box-shadow: var(--dumb-side-active-edge);
+  }
+
+  /* \u041F\u043E\u0434\u043F\u0438\u0441\u044C \u0438 \u043E\u043A\u043E\u0448\u043A\u043E \u2014 \u0432 \u0432\u0435\u0440\u0445\u043D\u0435\u043C \u0441\u043B\u043E\u0435: \u043A\u0440\u0430\u0439 \u0440\u0435\u0439\u043A\u0438 \u0438 \u0435\u0451 \u043F\u0440\u043E\u043A\u0440\u0443\u0442\u043A\u0430 \u0438\u0445 \u043D\u0435 \u0440\u0435\u0436\u0443\u0442 */
+  .dumb-side-row[data-dumb-tip]:not(.dumb-side-head) { anchor-name: --dumb-side-tip }
+  .dumb-side-tip:popover-open, .dumb-side-panel:popover-open {
+    position: fixed;
+    inset: auto;
+    margin: 0 0 0 0.75rem;
+    border: 0;
+    position-area: right span-all;
+    align-self: anchor-center;
+    background: var(--dumb-side-fly-bg, var(--color-base-100));
+    color: var(--color-base-content);
+    -webkit-backdrop-filter: var(--dumb-side-fly-filter, none);
+    backdrop-filter: var(--dumb-side-fly-filter, none);
+    box-shadow: var(--dumb-side-fly-shadow, 0 0 0 1px ${tone("base-content", 12)}, 0 12px 32px -8px rgb(0 0 0 / 0.35));
+    transform-origin: left center;
+    transition: opacity 0.12s ease-out, scale 0.34s var(--_spring);
+    @starting-style { opacity: 0; scale: 0.86 }
+  }
+  .dumb-side-tip {
+    position-anchor: --dumb-side-tip;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--_row-radius);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .dumb-side-group { anchor-scope: --dumb-side-head }
+  .dumb-side-head { anchor-name: --dumb-side-head }
+  .dumb-side[data-dock] .dumb-side-panel {
+    position-anchor: --dumb-side-head;
+    padding: 1rem 0.875rem 0.875rem;
+    border-radius: 1.75rem;
+    overflow: visible;
+  }
+  .dumb-side-panel:popover-open { display: block; width: max-content; visibility: visible }
+  /* \u041C\u043E\u0441\u0442\u0438\u043A \u0447\u0435\u0440\u0435\u0437 \u0437\u0430\u0437\u043E\u0440: \u043A\u0443\u0440\u0441\u043E\u0440 \u043F\u043E \u0434\u043E\u0440\u043E\u0433\u0435 \u043A \u043E\u043A\u043E\u0448\u043A\u0443 \u0433\u0440\u0443\u043F\u043F\u0443 \u043D\u0435 \u0442\u0435\u0440\u044F\u0435\u0442 */
+  .dumb-side-panel:popover-open::before { content: ''; position: absolute; inset: 0 100% 0 -0.75rem }
+  .dumb-side-fly-title {
+    padding-bottom: 0.75rem;
+    font-size: 1.0625rem;
+    line-height: 1.375rem;
+    font-weight: 600;
+    text-align: center;
+  }
+  /* \u041F\u0430\u043F\u043A\u0430: \u0446\u0432\u0435\u0442\u043D\u044B\u0435 \u043F\u043B\u0438\u0442\u043A\u0438 \u0441 \u0431\u0435\u043B\u044B\u043C \u0437\u043D\u0430\u0447\u043A\u043E\u043C \u0438 \u043F\u043E\u0434\u043F\u0438\u0441\u044C\u044E, \u0434\u043E \u0447\u0435\u0442\u044B\u0440\u0451\u0445 \u0432 \u0440\u044F\u0434, \u0432 \u0431\u043E\u043B\u044C\u0448\u043E\u0439 \u0433\u0440\u0443\u043F\u043F\u0435 \u2014 \u0434\u043E \u043F\u044F\u0442\u0438 \u0438 \u043C\u0435\u043B\u044C\u0447\u0435 */
+  .dumb-side[data-dock] .dumb-side-panel > ul {
+    flex-flow: row wrap;
+    gap: 0.25rem 0;
+    width: auto;
+    max-width: 24rem;
+    max-height: calc(100dvh - 6rem);
+    overflow: hidden auto;
+  }
+  .dumb-side[data-dock] .dumb-side-panel[data-wide] > ul { max-width: 30rem }
+  .dumb-side[data-dock] .dumb-side-panel li { --_tile: var(--dumb-side-tile-1, oklch(66% 0.14 165)); flex: none; width: 6rem }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 2) { --_tile: var(--dumb-side-tile-2, oklch(65% 0.14 240)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 3) { --_tile: var(--dumb-side-tile-3, oklch(70% 0.14 65)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 4) { --_tile: var(--dumb-side-tile-4, oklch(61% 0.16 285)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 5) { --_tile: var(--dumb-side-tile-5, oklch(66% 0.11 205)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 6) { --_tile: var(--dumb-side-tile-6, oklch(65% 0.15 345)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n + 7) { --_tile: var(--dumb-side-tile-7, oklch(67% 0.15 140)) }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(8n) { --_tile: var(--dumb-side-tile-8, oklch(56% 0.03 250)) }
+  .dumb-side[data-dock] .dumb-side-panel li.dumb-side-fade { flex: 0 0 100%; opacity: 1 }
+  .dumb-side[data-dock] .dumb-side-list .dumb-side-panel .dumb-side-row,
+  .dumb-side[data-dock] .dumb-side-list .dumb-side-panel .dumb-side-row[aria-current='page'] {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0.375rem;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0.375rem 0.25rem;
+    background: none;
+    box-shadow: none;
+    white-space: normal;
+  }
+  .dumb-side[data-dock] .dumb-side-panel .dumb-side-icon {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 1rem;
+    background:
+      linear-gradient(oklch(100% 0 0 / 0.28), oklch(100% 0 0 / 0.04) 48%, oklch(0% 0 0 / 0.1)),
+      var(--_tile);
+    box-shadow:
+      inset 0 1px 0 oklch(100% 0 0 / 0.45),
+      inset 0 0 0 1px oklch(100% 0 0 / 0.1),
+      0 6px 14px -6px oklch(0% 0 0 / 0.45);
+    color: oklch(100% 0 0);
+    font-size: 1.875rem;
+    transition: scale 0.34s var(--_spring), filter 0.15s;
+  }
+  .dumb-side[data-dock] .dumb-side-panel[data-wide] .dumb-side-icon { width: 3rem; height: 3rem; font-size: 1.625rem }
+  @supports (corner-shape: squircle) {
+    .dumb-side[data-dock] .dumb-side-panel .dumb-side-icon { border-radius: 1.75rem; corner-shape: squircle }
+  }
+  .dumb-side[data-dock] .dumb-side-panel .dumb-side-row:hover .dumb-side-icon { scale: 1.1 }
+  /* \u041D\u0430\u0436\u0430\u0442\u0438\u0435: \u043F\u043B\u0438\u0442\u043A\u0430 \u043F\u0440\u043E\u0441\u0435\u0434\u0430\u0435\u0442 \u0438 \u0442\u0435\u043C\u043D\u0435\u0435\u0442, \u043A\u0430\u043A \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0435 */
+  .dumb-side[data-dock] .dumb-side-panel .dumb-side-row:active .dumb-side-icon { scale: 0.92; filter: brightness(0.8) }
+  .dumb-side[data-dock] .dumb-side-panel .dumb-side-row[aria-current='page'] .dumb-side-icon {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  .dumb-side[data-dock] .dumb-side-panel .dumb-side-label {
+    flex: none;
+    width: 100%;
+    opacity: 1;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  /* \u041F\u043B\u0438\u0442\u043A\u0438 \u043F\u043E\u0434\u043D\u0438\u043C\u0430\u044E\u0442\u0441\u044F \u0432\u043E\u043B\u043D\u043E\u0439 \u0441\u043B\u0435\u0432\u0430 \u043D\u0430\u043F\u0440\u0430\u0432\u043E */
+  .dumb-side[data-dock] .dumb-side-panel:popover-open li { animation: dumb-side-pop 0.36s var(--_spring) backwards }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(4n + 2) { animation-delay: 25ms }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(4n + 3) { animation-delay: 50ms }
+  .dumb-side[data-dock] .dumb-side-panel li:nth-child(4n) { animation-delay: 75ms }
+  @keyframes dumb-side-pop { from { opacity: 0; scale: 0.7 } }
+
   @media (prefers-reduced-motion: reduce) {
-    .dumb-side, .dumb-side * { transition: none !important }
+    .dumb-side, .dumb-side * { transition: none !important; animation: none !important }
     .dumb-side-scroll { scroll-behavior: auto }
   }
 }
@@ -986,13 +1170,17 @@ var _tmpl$3 = /* @__PURE__ */ template(`<button type=button><span class=dumb-sid
 var _tmpl$4 = /* @__PURE__ */ template(`<button type=button class=dumb-side-row>`);
 var _tmpl$5 = /* @__PURE__ */ template(`<div>`);
 var _tmpl$6 = /* @__PURE__ */ template(`<div class=dumb-side-top><!><!><!>`);
-var _tmpl$7 = /* @__PURE__ */ template(`<div class=dumb-side-bottom>`);
-var _tmpl$8 = /* @__PURE__ */ template(`<div><aside class=dumb-side-plate><nav class=dumb-side-scroll><ul class=dumb-side-list></ul></nav><!>`);
-var _tmpl$9 = /* @__PURE__ */ template(`<span class=dumb-side-badge>`);
-var _tmpl$0 = /* @__PURE__ */ template(`<span class=dumb-side-icon><!><!>`);
-var _tmpl$1 = /* @__PURE__ */ template(`<span class=dumb-side-label>`);
-var _tmpl$10 = /* @__PURE__ */ template(`<div class=dumb-side-group><button type=button><!><!></button><div class=dumb-side-panel><ul>`);
-var _tmpl$11 = /* @__PURE__ */ template(`<svg viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path>`);
+var _tmpl$7 = /* @__PURE__ */ template(`<ul class=dumb-side-list>`);
+var _tmpl$8 = /* @__PURE__ */ template(`<button type=button class=dumb-side-row aria-expanded=false>`);
+var _tmpl$9 = /* @__PURE__ */ template(`<div class=dumb-side-bottom><!><!>`);
+var _tmpl$0 = /* @__PURE__ */ template(`<div><aside class=dumb-side-plate><nav class=dumb-side-scroll></nav><div class=dumb-side-tip popover=manual aria-hidden=true>`);
+var _tmpl$1 = /* @__PURE__ */ template(`<span class=dumb-side-badge>`);
+var _tmpl$10 = /* @__PURE__ */ template(`<span class=dumb-side-icon><!><!>`);
+var _tmpl$11 = /* @__PURE__ */ template(`<span class=dumb-side-label>`);
+var _tmpl$12 = /* @__PURE__ */ template(`<div class=dumb-side-fly-title>`);
+var _tmpl$13 = /* @__PURE__ */ template(`<ul>`);
+var _tmpl$14 = /* @__PURE__ */ template(`<div class=dumb-side-group><button type=button><!><!></button><div class=dumb-side-panel><!><!>`);
+var _tmpl$15 = /* @__PURE__ */ template(`<svg viewBox="0 0 24 24"fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round aria-hidden=true><path>`);
 var HOVER_DELAY_MS = 120;
 var DUMB_SIDE_ROW = "dumb-side-row";
 var DUMB_SIDE_FADE = "dumb-side-fade";
@@ -1001,7 +1189,15 @@ function DumbSidebar(props) {
   const [hovered, setHovered] = createSignal(false);
   const [keyboardInside, setKeyboardInside] = createSignal(false);
   const rail = () => props.rail === true;
-  const peek = () => rail() && (hovered() || keyboardInside());
+  const docked = () => rail() && props.hover === "dock";
+  const peek = () => rail() && !docked() && (hovered() || keyboardInside());
+  const [opened, setOpened] = createSignal(null);
+  const {
+    stop,
+    ...fly
+  } = dockTimer(opened, setOpened);
+  let tipBox;
+  const tip = dockTip(() => tipBox);
   const top = createMemo(() => props.top);
   const brand = createMemo(() => props.brand);
   const toggleTitle = () => rail() ? props.labels?.pinTitle ?? "\u0417\u0430\u043A\u0440\u0435\u043F\u0438\u0442\u044C \u043C\u0435\u043D\u044E \u0440\u0430\u0437\u0432\u0451\u0440\u043D\u0443\u0442\u044B\u043C" : props.labels?.collapseTitle ?? "\u0421\u0432\u0435\u0440\u043D\u0443\u0442\u044C \u043C\u0435\u043D\u044E \u0434\u043E \u0437\u043D\u0430\u0447\u043A\u043E\u0432";
@@ -1012,29 +1208,42 @@ function DumbSidebar(props) {
     nav?.querySelector('[aria-current="page"]')?.scrollIntoView?.({
       block: "center"
     });
-    return () => clearTimeout(hoverTimer);
+    return () => {
+      clearTimeout(hoverTimer);
+      stop();
+    };
   });
   const toggle = () => {
     clearTimeout(hoverTimer);
     setHovered(false);
     setKeyboardInside(false);
+    fly.show(null);
+    tip.hide();
     props.onRail?.(!rail());
   };
-  var _el$ = _tmpl$8(), _el$2 = _el$.firstChild, _el$11 = _el$2.firstChild, _el$12 = _el$11.firstChild, _el$14 = _el$11.nextSibling;
+  var _el$ = _tmpl$0(), _el$2 = _el$.firstChild, _el$11 = _el$2.firstChild, _el$17 = _el$11.nextSibling;
   _el$.addEventListener("mouseleave", () => {
     clearTimeout(hoverTimer);
     setHovered(false);
   });
   _el$.addEventListener("mouseenter", () => {
-    if (!rail()) return;
+    if (!rail() || docked()) return;
     clearTimeout(hoverTimer);
     hoverTimer = setTimeout(() => setHovered(true), HOVER_DELAY_MS);
   });
+  _el$2.addEventListener("mouseleave", () => tip.hide());
+  _el$2.$$mouseover = (e) => {
+    if (docked()) tip.point(e.target);
+  };
   _el$2.$$focusout = (e) => {
-    if (!e.currentTarget.contains(e.relatedTarget)) setKeyboardInside(false);
+    if (e.currentTarget.contains(e.relatedTarget)) return;
+    setKeyboardInside(false);
+    tip.hide();
   };
   _el$2.$$focusin = (e) => {
-    if (rail() && e.target.matches(":focus-visible")) setKeyboardInside(true);
+    if (!rail() || !e.target.matches(":focus-visible")) return;
+    if (docked()) tip.point(e.target);
+    else setKeyboardInside(true);
   };
   insert(_el$2, createComponent(Show, {
     get when() {
@@ -1141,38 +1350,77 @@ function DumbSidebar(props) {
   ref(() => [(el) => {
     nav = el;
   }, swallowDropClick], _el$11);
-  insert(_el$12, () => props.children);
-  insert(_el$2, createComponent(Show, {
-    get when() {
-      return bottom();
+  insert(_el$11, createComponent(DockContext, {
+    get value() {
+      return {
+        on: docked,
+        opened,
+        ...fly
+      };
     },
     get children() {
-      var _el$13 = _tmpl$7();
-      insert(_el$13, bottom);
+      var _el$12 = _tmpl$7();
+      insert(_el$12, () => props.children);
+      return _el$12;
+    }
+  }));
+  insert(_el$2, createComponent(Show, {
+    get when() {
+      return bottom() || docked() && brand() && props.onRail;
+    },
+    get children() {
+      var _el$13 = _tmpl$9(), _el$15 = _el$13.firstChild, _el$16 = _el$15.nextSibling;
+      insert(_el$13, bottom, _el$15);
+      insert(_el$13, createComponent(Show, {
+        get when() {
+          return memo(() => !!(docked() && brand()))() ? props.onRail : docked() && brand();
+        },
+        get children() {
+          var _el$14 = _tmpl$8();
+          _el$14.$$click = toggle;
+          insert(_el$14, createComponent(DumbSidebarFace, {
+            get icon() {
+              return props.toggleIcon ?? createComponent(Glyph, {
+                path: "M4 6h16M4 12h16M4 18h16"
+              });
+            },
+            get label() {
+              return props.labels?.pin ?? "\u0417\u0430\u043A\u0440\u0435\u043F\u0438\u0442\u044C \u043C\u0435\u043D\u044E";
+            }
+          }));
+          return _el$14;
+        }
+      }), _el$16);
       return _el$13;
     }
-  }), _el$14);
+  }), _el$17);
+  ref(() => (el) => {
+    tipBox = el;
+  }, _el$17);
   effect(() => ({
     e: ["dumb-side", props.class],
     t: props.style,
     a: rail() && !peek() ? "" : void 0,
     o: peek() ? "" : void 0,
-    i: props.glass ? "" : void 0,
-    n: props.label ?? "\u0420\u0430\u0437\u0434\u0435\u043B\u044B"
+    i: docked() ? "" : void 0,
+    n: props.glass ? "" : void 0,
+    s: props.label ?? "\u0420\u0430\u0437\u0434\u0435\u043B\u044B"
   }), ({
     e,
     t,
     a,
     o,
     i,
-    n
+    n,
+    s
   }, _p$) => {
     className(_el$, e, _p$?.e);
     style(_el$, t, _p$?.t);
     a !== _p$?.a && setAttribute(_el$, "data-rail", a);
     o !== _p$?.o && setAttribute(_el$, "data-peek", o);
-    i !== _p$?.i && setAttribute(_el$, "data-glass", i);
-    n !== _p$?.n && setAttribute(_el$11, "aria-label", n);
+    i !== _p$?.i && setAttribute(_el$, "data-dock", i);
+    n !== _p$?.n && setAttribute(_el$, "data-glass", n);
+    s !== _p$?.s && setAttribute(_el$11, "aria-label", s);
   });
   return _el$;
 }
@@ -1180,8 +1428,8 @@ function DumbSidebarFace(props) {
   const icon = createMemo(() => props.icon);
   const badge = () => typeof props.badge === "number" && props.badge > 99 ? "99+" : props.badge;
   return [(() => {
-    var _el$15 = _tmpl$0(), _el$18 = _el$15.firstChild, _el$19 = _el$18.nextSibling;
-    insert(_el$15, createComponent(Show, {
+    var _el$18 = _tmpl$10(), _el$21 = _el$18.firstChild, _el$22 = _el$21.nextSibling;
+    insert(_el$18, createComponent(Show, {
       get when() {
         return typeof icon() === "string";
       },
@@ -1189,36 +1437,71 @@ function DumbSidebarFace(props) {
         return icon();
       },
       get children() {
-        var _el$16 = _tmpl$22();
+        var _el$19 = _tmpl$22();
         effect(() => icon(), (_v$, _$p) => {
-          className(_el$16, _v$, _$p);
+          className(_el$19, _v$, _$p);
         });
-        return _el$16;
+        return _el$19;
       }
-    }), _el$18);
-    insert(_el$15, createComponent(Show, {
+    }), _el$21);
+    insert(_el$18, createComponent(Show, {
       get when() {
         return badge();
       },
       get children() {
-        var _el$17 = _tmpl$9();
-        insert(_el$17, badge);
-        return _el$17;
+        var _el$20 = _tmpl$1();
+        insert(_el$20, badge);
+        return _el$20;
       }
-    }), _el$19);
-    return _el$15;
+    }), _el$22);
+    return _el$18;
   })(), (() => {
-    var _el$20 = _tmpl$1();
-    insert(_el$20, () => props.label);
-    return _el$20;
+    var _el$23 = _tmpl$11();
+    insert(_el$23, () => props.label);
+    return _el$23;
   })()];
 }
 function DumbSidebarGroup(props) {
-  var _el$21 = _tmpl$10(), _el$22 = _el$21.firstChild, _el$24 = _el$22.firstChild, _el$25 = _el$24.nextSibling, _el$26 = _el$22.nextSibling, _el$27 = _el$26.firstChild;
-  _el$22.$$pointerdown = (e) => props.onPress?.(e);
-  _el$22.$$click = () => props.onToggle?.(!props.open);
-  className(_el$22, [DUMB_SIDE_ROW, "dumb-side-head"]);
-  insert(_el$22, createComponent(DumbSidebarFace, {
+  const dock = useContext(DockContext);
+  const id = createUniqueId();
+  const docked = () => dock?.on() === true;
+  const flying = () => docked() && dock?.opened() === id;
+  const open = () => docked() ? flying() : props.open === true;
+  let head;
+  let panel;
+  createEffect(flying, (show) => {
+    if (!panel || panel.matches(":popover-open") === show) return;
+    if (show) {
+      panel.toggleAttribute("data-wide", panel.querySelectorAll("li").length > 12);
+      panel.showPopover?.();
+    } else if (panel.hasAttribute("popover")) panel.hidePopover?.();
+  });
+  var _el$24 = _tmpl$14(), _el$25 = _el$24.firstChild, _el$27 = _el$25.firstChild, _el$28 = _el$27.nextSibling, _el$29 = _el$25.nextSibling, _el$32 = _el$29.firstChild, _el$33 = _el$32.nextSibling;
+  _el$24.$$keydown = (e) => {
+    if (e.key !== "Escape" || !flying()) return;
+    e.stopPropagation();
+    dock?.show(null);
+    head?.focus();
+  };
+  _el$24.$$focusout = (e) => {
+    if (flying() && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) dock?.show(null);
+  };
+  _el$24.addEventListener("mouseleave", () => {
+    if (docked()) dock?.leave();
+  });
+  _el$24.addEventListener("mouseenter", () => {
+    if (docked()) dock?.enter(id);
+  });
+  _el$25.$$pointerdown = (e) => props.onPress?.(e);
+  _el$25.$$click = (e) => {
+    if (!docked()) props.onToggle?.(!props.open);
+    else dock?.show(flying() && !e.detail ? null : id);
+  };
+  ref(() => (el) => {
+    head = el;
+  }, _el$25);
+  className(_el$25, [DUMB_SIDE_ROW, "dumb-side-head"]);
+  insert(_el$25, createComponent(DumbSidebarFace, {
     get icon() {
       return props.icon;
     },
@@ -1228,8 +1511,8 @@ function DumbSidebarGroup(props) {
     get badge() {
       return props.badge;
     }
-  }), _el$24);
-  insert(_el$22, createComponent(Show, {
+  }), _el$27);
+  insert(_el$25, createComponent(Show, {
     get when() {
       return props.chevronIcon;
     },
@@ -1240,34 +1523,63 @@ function DumbSidebarGroup(props) {
       });
     },
     get children() {
-      var _el$23 = _tmpl$22();
+      var _el$26 = _tmpl$22();
       effect(() => ["dumb-side-chevron", props.chevronIcon], (_v$, _$p) => {
-        className(_el$23, _v$, _$p);
+        className(_el$26, _v$, _$p);
       });
-      return _el$23;
+      return _el$26;
     }
-  }), _el$25);
-  insert(_el$27, () => props.children);
+  }), _el$28);
+  _el$29.$$click = (e) => {
+    if (flying() && e.target.closest("a, button")) dock?.show(null);
+  };
+  ref(() => (el) => {
+    panel = el;
+  }, _el$29);
+  insert(_el$29, createComponent(Show, {
+    get when() {
+      return docked();
+    },
+    get children() {
+      var _el$30 = _tmpl$12();
+      insert(_el$30, () => props.title ?? (typeof props.label === "string" ? props.label : void 0));
+      return _el$30;
+    }
+  }), _el$32);
+  insert(_el$29, createComponent(InGroupContext, {
+    value: true,
+    get children() {
+      var _el$31 = _tmpl$13();
+      insert(_el$31, () => props.children);
+      return _el$31;
+    }
+  }), _el$33);
   effect(() => ({
-    e: props.open ? "" : void 0,
+    e: props.open && !docked() ? "" : void 0,
     t: props.active ? "" : void 0,
-    a: props.open ? "true" : "false",
-    o: props.title ?? (typeof props.label === "string" ? props.label : void 0)
+    a: flying() ? "" : void 0,
+    o: open() ? "true" : "false",
+    i: docked() ? void 0 : props.title ?? (typeof props.label === "string" ? props.label : void 0),
+    n: docked() ? "manual" : void 0
   }), ({
     e,
     t,
     a,
-    o
+    o,
+    i,
+    n
   }, _p$) => {
-    e !== _p$?.e && setAttribute(_el$21, "data-open", e);
-    t !== _p$?.t && setAttribute(_el$21, "data-active", t);
-    a !== _p$?.a && setAttribute(_el$22, "aria-expanded", a);
-    o !== _p$?.o && setAttribute(_el$22, "title", o);
+    e !== _p$?.e && setAttribute(_el$24, "data-open", e);
+    t !== _p$?.t && setAttribute(_el$24, "data-active", t);
+    a !== _p$?.a && setAttribute(_el$24, "data-fly", a);
+    o !== _p$?.o && setAttribute(_el$25, "aria-expanded", o);
+    i !== _p$?.i && setAttribute(_el$25, "title", i);
+    n !== _p$?.n && setAttribute(_el$29, "popover", n);
   });
-  return _el$21;
+  return _el$24;
 }
 function Glyph(props) {
-  var _el$28 = _tmpl$11(), _el$29 = _el$28.firstChild;
+  var _el$34 = _tmpl$15(), _el$35 = _el$34.firstChild;
   effect(() => ({
     e: props.class,
     t: props.path
@@ -1275,11 +1587,11 @@ function Glyph(props) {
     e,
     t
   }, _p$) => {
-    className(_el$28, e, _p$?.e);
-    t !== _p$?.t && setAttribute(_el$29, "d", t);
+    className(_el$34, e, _p$?.e);
+    t !== _p$?.t && setAttribute(_el$35, "d", t);
   });
-  return _el$28;
+  return _el$34;
 }
-delegateEvents(["focusin", "focusout", "click", "pointerdown"]);
+delegateEvents(["focusin", "focusout", "mouseover", "click", "keydown", "pointerdown"]);
 
 export { DUMB_SIDE_FADE, DUMB_SIDE_ROW, DumbSidebar, DumbSidebarFace, DumbSidebarGroup, DumbSidebarItems };
