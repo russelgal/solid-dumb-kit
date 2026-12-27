@@ -1,6 +1,6 @@
 // src/DumbDock.tsx
-import { createEffect as createEffect3, createMemo, createSignal as createSignal4, createUniqueId, For, onCleanup as onCleanup4, Show, untrack as untrack2 } from "solid-js";
-import { Dynamic } from "@solidjs/web";
+import { createEffect as createEffect3, createMemo as createMemo2, createSignal as createSignal4, createUniqueId, For as For2, onCleanup as onCleanup4, Show as Show2, untrack as untrack3 } from "solid-js";
+import { Dynamic as Dynamic2 } from "@solidjs/web";
 
 // ../shared/dist/index.js
 import { onCleanup, createSignal, createEffect } from "solid-js";
@@ -67,39 +67,9 @@ function restoreTextSelection() {
   s.webkitUserSelect = "";
 }
 
-// ../edge-panel/dist/index.jsx
-import { createSignal as createSignal2, onCleanup as onCleanup2, untrack } from "solid-js";
-import { onCleanup as onCleanup3, createSignal as createSignal3, createEffect as createEffect2 } from "solid-js";
-var EDGE = 8;
-function createExitPoint() {
-  let from;
-  let last;
-  const move = (e) => {
-    if (last && last.clientX === e.clientX && last.clientY === e.clientY) return;
-    from = last;
-    last = { clientX: e.clientX, clientY: e.clientY };
-  };
-  return {
-    /** каждое движение внутри окна */
-    move,
-    /** событие выхода → точка на границе; не дотянуться — место из события */
-    leave(e, width, height) {
-      move(e);
-      const at = { clientX: e.clientX, clientY: e.clientY };
-      const near = Math.min(e.clientX, e.clientY, width - e.clientX, height - e.clientY);
-      const start = from;
-      from = last = void 0;
-      if (near <= EDGE || !start) return at;
-      const dx = e.clientX - start.clientX;
-      const dy = e.clientY - start.clientY;
-      const steps = Math.min(
-        dx > 0 ? (width - e.clientX) / dx : dx < 0 ? -e.clientX / dx : Infinity,
-        dy > 0 ? (height - e.clientY) / dy : dy < 0 ? -e.clientY / dy : Infinity
-      );
-      return steps > 2 ? at : { clientX: e.clientX + dx * steps, clientY: e.clientY + dy * steps };
-    }
-  };
-}
+// src/DockFolder.tsx
+import { createMemo, createSignal as createSignal2, flush, For, onCleanup as onCleanup2, Show, untrack } from "solid-js";
+import { Dynamic } from "@solidjs/web";
 
 // src/dockMath.ts
 var grow = (d, zoom, reach) => Math.abs(d) >= reach ? 0 : (zoom - 1) * (1 + Math.cos(Math.PI * d / reach)) / 2;
@@ -186,6 +156,222 @@ function fitGroups(groups, gap, room) {
     longest.splice(at, 1);
   }
   return new Set(left.flatMap((g) => g.map((i) => i.id)));
+}
+var EDGE = 8;
+var TAIL = 12;
+function folderPlace(side, face, dock, folder, screen) {
+  const inside = (at2, size, room) => Math.max(EDGE, Math.min(at2 - size / 2, room - size - EDGE));
+  if (side === "left" || side === "right") {
+    const at2 = face.top + face.height / 2;
+    const top2 = inside(at2, folder.height, screen.height);
+    const left2 = side === "left" ? Math.max(face.right, dock.right, dock.width + EDGE) + TAIL : Math.min(face.left, dock.left, screen.width - dock.width - EDGE) - TAIL - folder.width;
+    return { left: left2, top: top2, tail: at2 - top2 };
+  }
+  const at = face.left + face.width / 2;
+  const left = inside(at, folder.width, screen.width);
+  const top = side === "top" ? Math.max(face.bottom, dock.bottom, dock.height + EDGE) + TAIL : Math.min(face.top, dock.top, screen.height - dock.height - EDGE) - TAIL - folder.height;
+  return { left, top, tail: at - left };
+}
+
+// src/DockFolder.tsx
+var STACK_MAX = 5;
+var layer = (at) => {
+  const nth = `min(${at}, var(--dumb-dock-stack))`;
+  const shift = `${nth} * (min(3.5px, var(--dumb-dock-peek) / var(--dumb-dock-stack)) + 1.3px)`;
+  const shadow = (more, color) => `calc(var(--dumb-dock-x) * (${shift} + ${more})) calc(var(--dumb-dock-y) * (${shift} + ${more})) 0 calc(${nth} * -1.3px + ${more}) ${color}`;
+  const tone = `color-mix(in oklab, var(--dumb-dock-tone, var(--color-neutral, #555)) calc(85% - 40% * (${nth} - 1) / var(--dumb-dock-stack)), white)`;
+  return `${shadow("0px", tone)}, ${shadow(".5px", "#fffb")}`;
+};
+var FOLDER_STYLES = `
+  .dumb-dock { --dumb-dock-x: 0; --dumb-dock-y: -1; --dumb-dock-peek: 12px }
+  .dumb-dock[data-side=top] { --dumb-dock-y: 1 }
+  .dumb-dock[data-side=left] { --dumb-dock-x: 1; --dumb-dock-y: 0; --dumb-dock-peek: 10px }
+  .dumb-dock[data-side=right] { --dumb-dock-x: -1; --dumb-dock-y: 0; --dumb-dock-peek: 10px }
+  .dumb-dock[data-view=icons] [data-stack] > .dumb-dock-face { box-shadow: 0 0 0 1px #fffb, ${Array.from({ length: STACK_MAX }, (_, i) => layer(i + 1)).join(", ")}, 0 4px 6px -1px #0002 }
+  .dumb-dock-folder { inset: auto; margin: 0; border: 0; padding: 1rem; overflow: visible; width: min(var(--dumb-dock-cols) * 6rem + 2rem, 100vw - 1rem); border-radius: 1.75rem; transition: opacity .15s ease-out }
+  @starting-style { .dumb-dock-folder:popover-open { opacity: 0 } }
+  @media (prefers-reduced-motion: reduce) { .dumb-dock-folder { transition: none } }
+  .dumb-dock-folder-title { padding-bottom: .75rem; text-align: center; font-size: 1rem; line-height: 1.5; font-weight: 600 }
+  .dumb-dock-folder ul { display: grid; grid-template-columns: repeat(auto-fill, 6rem); justify-content: center; row-gap: .25rem; max-height: calc(100dvh - 12rem); margin: 0; padding: 0; list-style: none }
+  .dumb-dock-leaf { display: flex; flex-direction: column; align-items: center; gap: .375rem; box-sizing: border-box; width: 100%; height: 100%; padding: .375rem .25rem; border-radius: 1rem; outline: none; cursor: pointer; text-align: center; font-size: .75rem; line-height: 1.35; font-weight: 500 }
+  .dumb-dock-leaf:hover, [data-aimed] > .dumb-dock-leaf { background: color-mix(in oklab, currentColor 10%, transparent) }
+  .dumb-dock-leaf-tile { display: grid; place-items: center; flex: none; width: 3.5rem; height: 3.5rem }
+  .dumb-dock-leaf-tile > * { width: 1.875rem; height: 1.875rem }
+  .dumb-dock-leaf:is(:focus-visible, [aria-current=page]) > .dumb-dock-leaf-tile { outline: 2px solid currentColor; outline-offset: 2px }
+  .dumb-dock-leaf-name { width: 100%; text-wrap: balance; overflow-wrap: break-word }
+  .dumb-dock-tail { position: absolute; top: 100%; left: var(--dumb-dock-tail); width: 1.5rem; height: ${TAIL}px; translate: -50% 0; background: inherit; clip-path: polygon(0 0, 100% 0, 50% 100%) }
+  [data-side=top] > .dumb-dock-tail { top: auto; bottom: 100%; clip-path: polygon(0 100%, 100% 100%, 50% 0) }
+  :is([data-side=left], [data-side=right]) > .dumb-dock-tail { top: var(--dumb-dock-tail); left: auto; right: 100%; width: ${TAIL}px; height: 1.5rem; translate: 0 -50%; clip-path: polygon(100% 0, 100% 100%, 0 50%) }
+  [data-side=right] > .dumb-dock-tail { right: auto; left: 100%; clip-path: polygon(0 0, 0 100%, 100% 50%) }
+`;
+var AWAY = { bottom: "ArrowUp", top: "ArrowDown", left: "ArrowRight", right: "ArrowLeft" };
+function DockBody(props) {
+  const [place, setPlace] = createSignal2({ left: 0, top: 0, tail: 0 });
+  const [aimed, setAimed] = createSignal2();
+  const items = createMemo(() => props.items ?? []);
+  let body;
+  let panel;
+  let pressed;
+  let wasOpen = false;
+  const open = () => {
+    if (!body || !panel?.isConnected || props.shown) return;
+    panel.showPopover();
+    if (pressed !== void 0) panel.setPointerCapture(pressed);
+    pressed = void 0;
+    flush();
+    const face = body.getBoundingClientRect();
+    const dock = body.closest(".dumb-dock")?.getBoundingClientRect() ?? face;
+    setPlace(folderPlace(props.side, face, dock, { width: panel.offsetWidth, height: panel.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }));
+  };
+  const id = untrack(() => props.id);
+  const { folders, onToggle } = untrack(() => ({ folders: props.folders, onToggle: props.onToggle }));
+  folders.set(id, open);
+  onCleanup2(() => {
+    folders.delete(id);
+    queueMicrotask(() => onToggle(false));
+  });
+  const enter = () => panel?.querySelector("a, button")?.focus();
+  const onClick = (e) => {
+    const target = e.target;
+    if (!items().length || target.closest("[data-dock-nodrag]")) return;
+    if ((e.metaKey || e.ctrlKey || e.shiftKey) && target.closest("a")) return;
+    e.preventDefault();
+    if (!wasOpen) open();
+    wasOpen = false;
+    if (!e.detail) enter();
+  };
+  const attach = refCleanup((el) => {
+    body = el;
+    el.addEventListener("click", onClick, true);
+    return () => el.removeEventListener("click", onClick, true);
+  });
+  const release = () => {
+    pressed = void 0;
+  };
+  const leafAt = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-leaf]");
+  return <>
+      <div
+    ref={attach}
+    class={["dumb-dock-body", props.class]}
+    data-stack={props.stack && items().length ? "" : void 0}
+    style={{ "--dumb-dock-stack": props.stack && items().length ? Math.min(items().length, STACK_MAX) : void 0 }}
+    onPointerDown={(e) => {
+      pressed = e.pointerId;
+      wasOpen = props.shown;
+    }}
+    onPointerUp={release}
+    onPointerCancel={release}
+    onContextMenu={(e) => {
+      if (!props.shown) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }}
+    onKeyDown={(e) => {
+      if (!items().length || e.altKey || e.key !== AWAY[props.side]) return;
+      e.preventDefault();
+      release();
+      open();
+      enter();
+    }}
+  >
+        {props.children}
+      </div>
+      <Show when={items().length}>
+        <div
+    ref={(el) => {
+      panel = el;
+    }}
+    popover="auto"
+    role="dialog"
+    aria-label={props.title}
+    data-dock-nodrag=""
+    data-dock-folder=""
+    data-side={props.side}
+    class={["dumb-dock-folder", props.classes.folder]}
+    style={{
+      left: `${place().left}px`,
+      top: `${place().top}px`,
+      "--dumb-dock-tail": `${place().tail}px`,
+      // До дюжины — по четыре в ряд, больше — по семь: растёт вширь, а не во всю высоту окна
+      "--dumb-dock-cols": Math.min(items().length, items().length > 12 ? 7 : 4)
+    }}
+    onContextMenu={(e) => e.stopPropagation()}
+    onKeyDown={(e) => e.stopPropagation()}
+    onPointerMove={(e) => {
+      if (panel?.hasPointerCapture(e.pointerId)) setAimed(leafAt(e)?.dataset.leaf);
+    }}
+    onPointerUp={(e) => {
+      if (!panel?.hasPointerCapture(e.pointerId)) return;
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const leaf = leafAt(e)?.querySelector("a, button");
+      if (leaf) leaf.click();
+      else if (!panel.contains(under) && !body?.contains(under)) panel.hidePopover();
+    }}
+    onLostPointerCapture={() => setAimed(void 0)}
+    onBeforeToggle={(e) => props.onToggle(e.newState === "open")}
+  >
+          <Show when={props.shown}>
+            <div class="dumb-dock-folder-title">{props.title}</div>
+            <ul>
+              <For each={items()} keyed={(item) => item.id}>
+                {(item) => <li
+    data-leaf={item().id}
+    data-aimed={aimed() === item().id ? "" : void 0}
+    onClick={(e) => {
+      panel?.hidePopover();
+      props.onOpen?.(item(), e);
+    }}
+  >
+                    <Dynamic component={props.face} item={item()} view="icons" class="dumb-dock-leaf" aria-label={item().label}>
+                      <span class={["dumb-dock-leaf-tile", props.classes.leaf, item().tone ?? "bg-neutral text-neutral-content"]} aria-hidden="true">
+                        <Show when={item().image} fallback={<span class={item().icon} />}>
+                          {(src) => <img src={src()} alt="" draggable="false" />}
+                        </Show>
+                      </span>
+                      <span class="dumb-dock-leaf-name">{item().label}</span>
+                    </Dynamic>
+                  </li>}
+              </For>
+            </ul>
+            <span class="dumb-dock-tail" aria-hidden="true" />
+          </Show>
+        </div>
+      </Show>
+    </>;
+}
+
+// ../edge-panel/dist/index.jsx
+import { createSignal as createSignal22, onCleanup as onCleanup22, untrack as untrack2 } from "solid-js";
+import { onCleanup as onCleanup3, createSignal as createSignal3, createEffect as createEffect2 } from "solid-js";
+var EDGE2 = 8;
+function createExitPoint() {
+  let from;
+  let last;
+  const move = (e) => {
+    if (last && last.clientX === e.clientX && last.clientY === e.clientY) return;
+    from = last;
+    last = { clientX: e.clientX, clientY: e.clientY };
+  };
+  return {
+    /** каждое движение внутри окна */
+    move,
+    /** событие выхода → точка на границе; не дотянуться — место из события */
+    leave(e, width, height) {
+      move(e);
+      const at = { clientX: e.clientX, clientY: e.clientY };
+      const near = Math.min(e.clientX, e.clientY, width - e.clientX, height - e.clientY);
+      const start = from;
+      from = last = void 0;
+      if (near <= EDGE2 || !start) return at;
+      const dx = e.clientX - start.clientX;
+      const dy = e.clientY - start.clientY;
+      const steps = Math.min(
+        dx > 0 ? (width - e.clientX) / dx : dx < 0 ? -e.clientX / dx : Infinity,
+        dy > 0 ? (height - e.clientY) / dy : dy < 0 ? -e.clientY / dy : Infinity
+      );
+      return steps > 2 ? at : { clientX: e.clientX + dx * steps, clientY: e.clientY + dy * steps };
+    }
+  };
 }
 
 // src/dockCore.ts
@@ -670,7 +856,11 @@ var STYLES = `
   .dumb-dock[data-side=top] { --dumb-dock-hop: 0 40% }
   .dumb-dock[data-side=left] { --dumb-dock-hop: 40% 0 }
   .dumb-dock[data-side=right] { --dumb-dock-hop: -40% 0 }
-`;
+${FOLDER_STYLES}`;
+var FOLDER_LOOK = {
+  folder: "bg-base-200 text-base-content shadow-xl",
+  leaf: "rounded-xl bg-linear-to-b from-white/25 to-black/10 shadow-md"
+};
 var LOOK = {
   icons: {
     root: "text-base-content",
@@ -684,7 +874,8 @@ var LOOK = {
     close: "grid size-4 cursor-pointer place-items-center rounded-full bg-base-content text-base-100 focus-visible:outline-2",
     badge: "badge badge-error badge-xs absolute -top-1 -right-1 z-1 font-semibold",
     sep: "",
-    tool: "bg-base-300 text-base-content"
+    tool: "bg-base-300 text-base-content",
+    ...FOLDER_LOOK
   },
   labels: {
     root: "text-base-content",
@@ -698,23 +889,24 @@ var LOOK = {
     close: "grid size-5 cursor-pointer place-items-center rounded-full hover:bg-base-content/15 focus-visible:outline-2",
     badge: "badge badge-error badge-xs font-semibold",
     sep: "",
-    tool: ""
+    tool: "",
+    ...FOLDER_LOOK
   }
 };
 var sameItem = (a, b) => {
   const keys = /* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)]);
   return [...keys].every((key) => a[key] === b[key]);
 };
-var DefaultFace = (p) => <Show
+var DefaultFace = (p) => <Show2
   when={p.item.href}
-  fallback={<button type="button" class={p.class} aria-label={p["aria-label"]} title={p.title}>
+  fallback={<button type="button" class={p.class} aria-label={p["aria-label"]} aria-haspopup={p["aria-haspopup"]} aria-expanded={p["aria-expanded"]} title={p.title}>
         {p.children}
       </button>}
 >
-    {(href) => <a href={href()} class={p.class} aria-label={p["aria-label"]} title={p.title} draggable="false">
+    {(href) => <a href={href()} class={p.class} aria-label={p["aria-label"]} aria-haspopup={p["aria-haspopup"]} aria-expanded={p["aria-expanded"]} title={p.title} draggable="false">
         {p.children}
       </a>}
-  </Show>;
+  </Show2>;
 function DumbDock(props) {
   injectStyle("dock", STYLES);
   const uid = createUniqueId();
@@ -723,7 +915,7 @@ function DumbDock(props) {
   const gap = () => props.gap ?? 8;
   const closable = (item) => !item.pinned && !item.fixed && !!props.onClose && item.closable !== false;
   const leaves = (item) => item.pinned ? !item.fixed && !!props.onUnpin : closable(item);
-  const byGroup = createMemo(() => new Map(props.groups.map((g) => [g.id, g])));
+  const byGroup = createMemo2(() => new Map(props.groups.map((g) => [g.id, g])));
   const [known, setKnown] = createSignal4({});
   const extent = () => typeof window === "undefined" ? { width: Infinity, height: Infinity } : { width: window.innerWidth, height: window.innerHeight };
   const [page, setPage] = createSignal4(extent());
@@ -735,10 +927,10 @@ function DumbDock(props) {
     window.addEventListener("resize", onResize);
     onCleanup4(() => window.removeEventListener("resize", onResize));
   }
-  const customMore = () => typeof props.more === "function" && props.moreWhen !== "hidden";
+  const customMore = () => typeof props.more === "function";
   const room = () => typeof props.room === "function" ? props.room(screen()) : props.room ?? screen() - 128;
   const zoomOf = (view2) => props.zoom ?? (view2 === "icons" ? 1.85 : 1);
-  const size = createMemo(() => {
+  const size = createMemo2(() => {
     const full = props.size ?? 48;
     const least = Math.min(props.minSize ?? full, full);
     if (least === full) return full;
@@ -769,15 +961,15 @@ function DumbDock(props) {
     const all = fit(view2, customMore());
     return all.size === total() || customMore() || props.more === false ? all : fit(view2, true);
   };
-  const view = createMemo(() => {
+  const view = createMemo2(() => {
     if (props.view !== "auto") return props.view ?? "icons";
     return fitted("labels").size === total() ? "labels" : "icons";
   });
-  const visible = createMemo(() => fitted(view()));
-  const hidden = createMemo(() => props.groups.flatMap((g) => g.items.filter((i) => !visible().has(i.id))), {
+  const visible = createMemo2(() => fitted(view()));
+  const hidden = createMemo2(() => props.groups.flatMap((g) => g.items.filter((i) => !visible().has(i.id))), {
     equals: (a, b) => a.length === b.length && a.every((item, i) => sameItem(item, b[i]))
   });
-  const entries = createMemo(() => {
+  const entries = createMemo2(() => {
     const out = [];
     const line = (id, label) => {
       if (out.length) out.push({ kind: "sep", id: `#sep:${id}`, label });
@@ -795,7 +987,7 @@ function DumbDock(props) {
     for (const tool of tools) out.push({ kind: "tool", id: tool.id, tool });
     return out;
   });
-  const slots = (index) => untrack2(() => {
+  const slots = (index) => untrack3(() => {
     const list = entries();
     const e = list[index];
     if (e?.kind !== "tile") return [];
@@ -833,23 +1025,37 @@ function DumbDock(props) {
     else props.onClose?.(e.item);
   };
   const [listOpen, setListOpen] = createSignal4(false);
+  const [folder, setFolder] = createSignal4(null);
+  let opened = null;
+  const onFolder = (id, open) => {
+    if (open ? opened === id : opened !== id) return;
+    opened = open ? id : null;
+    setFolder(opened);
+    props.onFolder?.(opened);
+  };
+  const expanded = (id) => folder() === id ? "true" : "false";
+  const folders = /* @__PURE__ */ new Map();
   const engine = typeof window === "undefined" ? void 0 : createDockEngine({
-    side: () => untrack2(side),
-    size: () => untrack2(size),
-    gap: () => untrack2(gap),
-    pad: () => untrack2(gap),
-    zoom: () => untrack2(() => zoomOf(view())),
-    measured: () => untrack2(() => view() === "labels" && !upright()),
-    named: () => untrack2(() => view() === "icons"),
-    animate: () => untrack2(() => props.animate),
+    side: () => untrack3(side),
+    size: () => untrack3(size),
+    gap: () => untrack3(gap),
+    pad: () => untrack3(gap),
+    zoom: () => untrack3(() => zoomOf(view())),
+    measured: () => untrack3(() => view() === "labels" && !upright()),
+    named: () => untrack3(() => view() === "icons"),
+    animate: () => untrack3(() => props.animate),
     slots,
-    removable: (i) => untrack2(() => {
+    removable: (i) => untrack3(() => {
       const e = entries()[i];
       return e?.kind === "tile" && leaves(e.item);
     }),
-    onLong: (i, event) => untrack2(() => {
+    onLong: (i, event) => untrack3(() => {
       const e = entries()[i];
-      return e?.kind === "tile" && props.onLongPress?.(e.item, event) === true;
+      if (e?.kind !== "tile") return false;
+      if (props.onLongPress?.(e.item, event) === true) return true;
+      if (!e.item.items?.length) return false;
+      folders.get(e.id)?.();
+      return true;
     }),
     onHold: (i) => props.onDrag?.(i === null ? null : entries()[i]?.id ?? null),
     onMove: move,
@@ -867,14 +1073,15 @@ function DumbDock(props) {
     }
   );
   createEffect3(
-    () => listOpen() || (props.still ?? false),
+    () => folder() !== null ? "hold" : listOpen() || (props.still ?? false),
     (value) => {
       engine?.still(value);
     }
   );
   const cls = (part) => props.classes?.[part] ?? LOOK[view()][part];
   const animated = () => shouldAnimate(props.animate);
-  const title = (item) => [item.label, item.hint].filter(Boolean).join(" \xB7 ");
+  const hintOf = (item) => item.hint ?? (item.items?.length ? String(item.items.length) : void 0);
+  const title = (item) => [item.label, hintOf(item)].filter(Boolean).join(" \xB7 ");
   const onKey = (index, e) => {
     if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
@@ -896,12 +1103,28 @@ function DumbDock(props) {
   const Tip = (p) => <span class={["dumb-dock-label", cls("label")]} aria-hidden="true">
       <span class="dumb-dock-name">
         {p.label}
-        <Show when={p.hint}>
+        <Show2 when={p.hint}>
           <span class="dumb-dock-hint">{p.hint}</span>
-        </Show>
+        </Show2>
       </span>
       <span class="dumb-dock-bye">{p.pinned ? props.labels?.unpin ?? "\u041E\u0442\u043A\u0440\u0435\u043F\u0438\u0442\u044C" : props.labels?.close ?? "\u0417\u0430\u043A\u0440\u044B\u0442\u044C"}</span>
     </span>;
+  const Body = (p) => <DockBody
+    id={p.id}
+    title={p.title}
+    side={side()}
+    class={p.class}
+    items={p.items}
+    stack={p.stack}
+    shown={folder() === p.id}
+    folders={folders}
+    onToggle={(open) => onFolder(p.id, open)}
+    onOpen={(item, e) => props.onOpen?.(item, e)}
+    face={props.face ?? DefaultFace}
+    classes={{ folder: cls("folder"), leaf: cls("leaf") }}
+  >
+      {p.children}
+    </DockBody>;
   const Tile = (p) => {
     const active = () => p.item.id === props.active;
     return <div
@@ -913,7 +1136,7 @@ function DumbDock(props) {
       data-attention={p.item.attention ? "" : void 0}
       aria-current={active() ? "page" : void 0}
       onClick={(e) => {
-        if (!e.target.closest("[data-dock-nodrag]")) props.onOpen?.(p.item, e);
+        if (!p.item.items?.length && !e.target.closest("[data-dock-nodrag]")) props.onOpen?.(p.item, e);
       }}
       onAuxClick={(e) => {
         if (e.button !== 1) return;
@@ -923,32 +1146,37 @@ function DumbDock(props) {
       onContextMenu={(e) => props.onContextMenu?.(p.item, e)}
       onKeyDown={(e) => onKey(p.index, e)}
     >
-        <Tip label={p.item.label} hint={p.item.hint} pinned={p.item.pinned} />
-        <div class={["dumb-dock-body", cls("body")]}>
-          <Dynamic
+        <Tip label={p.item.label} hint={hintOf(p.item)} pinned={p.item.pinned} />
+        <Body id={p.item.id} title={p.item.label} class={cls("body")} items={p.item.items} stack={view() === "icons"}>
+          <Dynamic2
       component={props.face ?? DefaultFace}
       item={p.item}
       view={view()}
       class={`dumb-dock-face ${cls("face")} ${view() === "icons" ? p.item.tone ?? "bg-neutral text-neutral-content" : ""}`}
       aria-label={title(p.item)}
+      aria-haspopup={p.item.items?.length ? "dialog" : void 0}
+      aria-expanded={p.item.items?.length ? expanded(p.item.id) : void 0}
       title={view() === "labels" ? title(p.item) : void 0}
     >
-            <Show when={p.item.icon}>
-              <span class={[cls("icon"), p.item.icon, { "scale-80": view() === "icons" && !!p.item.caption }]} aria-hidden="true" />
-            </Show>
-            <Show when={view() === "labels"} fallback={<Show when={p.item.caption}><span class="text-[10px] leading-none font-semibold tabular-nums">{p.item.caption}</span></Show>}>
+            <Show2
+      when={p.item.image}
+      fallback={<Show2 when={p.item.icon}><span class={[cls("icon"), p.item.icon, { "scale-80": view() === "icons" && !!p.item.caption }]} aria-hidden="true" /></Show2>}
+    >
+              {(src) => <img src={src()} alt="" class={cls("icon")} draggable="false" />}
+            </Show2>
+            <Show2 when={view() === "labels"} fallback={<Show2 when={p.item.caption}><span class="text-[10px] leading-none font-semibold tabular-nums">{p.item.caption}</span></Show2>}>
               {
       /* Без значка сжимать не до чего */
     }
-              <Show when={!props.compactPinned || !p.item.pinned || !p.item.icon} fallback={p.item.caption}>
+              <Show2 when={!props.compactPinned || !p.item.pinned || !(p.item.icon || p.item.image)} fallback={p.item.caption}>
                 <span class={cls("name")}>{p.item.label}</span>
-              </Show>
-            </Show>
-            <Show when={p.item.badge !== void 0 && p.item.badge !== ""}>
+              </Show2>
+            </Show2>
+            <Show2 when={p.item.badge !== void 0 && p.item.badge !== ""}>
               <span class={cls("badge")}>{p.item.badge}</span>
-            </Show>
-          </Dynamic>
-          <Show when={closable(p.item)}>
+            </Show2>
+          </Dynamic2>
+          <Show2 when={closable(p.item)}>
             <button
       type="button"
       class={["dumb-dock-close", cls("close")]}
@@ -961,18 +1189,21 @@ function DumbDock(props) {
                 <path d="M2 2l6 6M8 2l-6 6" />
               </svg>
             </button>
-          </Show>
-        </div>
-        <Show when={p.item.open ?? active()}>
+          </Show2>
+        </Body>
+        <Show2 when={p.item.open ?? active()}>
           <span class="dumb-dock-dot" aria-hidden="true" />
-        </Show>
+        </Show2>
       </div>;
   };
   const Fixed = (p) => <div class={["dumb-dock-tile group", cls("tile")]} data-dock="tool" data-id={p.id}>
       <Tip label={p.label} />
-      <div class="dumb-dock-body">{p.children}</div>
+      <Body id={p.id} title={p.label} items={p.items}>{p.children}</Body>
     </div>;
   const toolFace = () => `dumb-dock-face ${cls("face")} ${cls("tool")} ${view() === "labels" ? "px-2" : ""}`;
+  const MoreFolder = () => <button type="button" class={toolFace()} aria-label={`${props.labels?.more ?? "\u0415\u0449\u0451"}: ${hidden().length}`} aria-haspopup="dialog" aria-expanded={expanded(MORE)}>
+      <span class="text-sm font-semibold tabular-nums">+{hidden().length}</span>
+    </button>;
   const More = () => <>
       <button
     type="button"
@@ -993,16 +1224,16 @@ function DumbDock(props) {
     }}
     onClick={(e) => e.currentTarget.hidePopover?.()}
   >
-        <For each={hidden()} keyed={(i) => i.id}>
+        <For2 each={hidden()} keyed={(i) => i.id}>
           {(item) => <li onClick={(e) => props.onOpen?.(item(), e)}>
-              <Dynamic component={props.face ?? DefaultFace} item={item()} view="labels" class="flex w-full cursor-pointer items-center gap-2 rounded-field px-3 py-2 text-left text-sm hover:bg-base-content/10 focus-visible:outline-2 focus-visible:outline-primary" aria-label={title(item())}>
-                <Show when={item().icon}>
+              <Dynamic2 component={props.face ?? DefaultFace} item={item()} view="labels" class="flex w-full cursor-pointer items-center gap-2 rounded-field px-3 py-2 text-left text-sm hover:bg-base-content/10 focus-visible:outline-2 focus-visible:outline-primary" aria-label={title(item())}>
+                <Show2 when={item().icon}>
                   <span class={["size-4 shrink-0", item().icon]} aria-hidden="true" />
-                </Show>
+                </Show2>
                 <span class="truncate">{item().label}</span>
-              </Dynamic>
+              </Dynamic2>
             </li>}
-        </For>
+        </For2>
       </ul>
     </>;
   return <div
@@ -1018,30 +1249,30 @@ function DumbDock(props) {
     data-animate={animated() ? "" : void 0}
   >
       <div class={["dumb-dock-plate", cls("plate")]} aria-hidden="true" />
-      <For each={entries()} keyed={(e) => e.id}>
+      <For2 each={entries()} keyed={(e) => e.id}>
         {(entry, index) => {
     const is = (kind) => entry().kind === kind;
     const tool = () => entry().tool;
     return <>
-              <Show when={is("tile")}>
+              <Show2 when={is("tile")}>
                 <Tile item={entry().item} index={index()} />
-              </Show>
-              <Show when={is("sep")}>
+              </Show2>
+              <Show2 when={is("sep")}>
                 <div
       class={["dumb-dock-sep", cls("sep")]}
       data-dock="sep"
       role="separator"
       aria-label={entry().label}
     />
-              </Show>
-              <Show when={is("more")}>
-                <Fixed id={MORE} label={props.moreLabel ?? `${props.labels?.more ?? "\u0415\u0449\u0451"}: ${hidden().length}`}>
-                  {typeof props.more === "function" ? props.more(hidden) : <More />}
+              </Show2>
+              <Show2 when={is("more")}>
+                <Fixed id={MORE} label={props.moreLabel ?? `${props.labels?.more ?? "\u0415\u0449\u0451"}: ${hidden().length}`} items={props.more === "folder" ? hidden() : void 0}>
+                  {typeof props.more === "function" ? props.more(hidden) : props.more === "folder" ? <MoreFolder /> : <More />}
                 </Fixed>
-              </Show>
-              <Show when={is("tool")}>
+              </Show2>
+              <Show2 when={is("tool")}>
                 <Fixed id={entry().id} label={tool().label}>
-                  <Show when={!tool().render} fallback={untrack2(() => tool().render?.())}>
+                  <Show2 when={!tool().render} fallback={untrack3(() => tool().render?.())}>
                     <button
       type="button"
       class={toolFace()}
@@ -1052,12 +1283,12 @@ function DumbDock(props) {
     >
                       <span class={[cls("icon"), tool().icon]} aria-hidden="true" />
                     </button>
-                  </Show>
+                  </Show2>
                 </Fixed>
-              </Show>
+              </Show2>
             </>;
   }}
-      </For>
+      </For2>
     </div>;
 }
 export {

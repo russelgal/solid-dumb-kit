@@ -1,3 +1,4 @@
+import type { EdgeSide } from '@solid-dumb-kit/edge-panel';
 /** Прибавка роста на расстоянии `d` от мыши: `zoom` под ней, ноль дальше `reach` */
 export declare const grow: (d: number, zoom: number, reach: number) => number;
 /** Сумма прибавок на пути `d` — насколько сдвинуть соседа. Точка под мышью неподвижна */
@@ -40,3 +41,27 @@ export type FitGroup = {
  * другую. `keep` — остаётся всегда: открытое на экране, закреплённое.
  */
 export declare function fitGroups(groups: readonly FitGroup[], gap: number, room: number): Set<string>;
+type Box = {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+    width: number;
+    height: number;
+};
+type Size = {
+    width: number;
+    height: number;
+};
+export declare const TAIL = 12;
+/**
+ * Где встать папке: напротив значка, но целиком в окне; `tail` — куда смотрит хвостик.
+ * Поперёк — от края дока или значка, выросшего над ним; спрятанный док ещё едет, поэтому
+ * берём место, где он встанет.
+ */
+export declare function folderPlace(side: EdgeSide, face: Box, dock: Box, folder: Size, screen: Size): {
+    left: number;
+    top: number;
+    tail: number;
+};
+export {};

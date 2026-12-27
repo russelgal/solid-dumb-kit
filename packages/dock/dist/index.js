@@ -1,5 +1,5 @@
 import { delegateEvents, ref, insert, createComponent, effect, className, setAttribute, memo, setStyleProperty, Dynamic, template, claimElement } from '@solidjs/web';
-import { createUniqueId, createMemo, createSignal, onCleanup, untrack, createEffect, For, Show } from 'solid-js';
+import { createUniqueId, createMemo, createSignal, onCleanup, untrack, createEffect, For, Show, flush } from 'solid-js';
 
 // src/DumbDock.tsx
 function prefersReducedMotion() {
@@ -64,43 +64,6 @@ function restoreTextSelection() {
   s.userSelect = "";
   s.webkitUserSelect = "";
 }
-var EDGE = 8;
-function createExitPoint() {
-  let from;
-  let last;
-  const move = (e) => {
-    if (last && last.clientX === e.clientX && last.clientY === e.clientY) return;
-    from = last;
-    last = {
-      clientX: e.clientX,
-      clientY: e.clientY
-    };
-  };
-  return {
-    /** каждое движение внутри окна */
-    move,
-    /** событие выхода → точка на границе; не дотянуться — место из события */
-    leave(e, width, height) {
-      move(e);
-      const at = {
-        clientX: e.clientX,
-        clientY: e.clientY
-      };
-      const near = Math.min(e.clientX, e.clientY, width - e.clientX, height - e.clientY);
-      const start = from;
-      from = last = void 0;
-      if (near <= EDGE || !start) return at;
-      const dx = e.clientX - start.clientX;
-      const dy = e.clientY - start.clientY;
-      const steps = Math.min(dx > 0 ? (width - e.clientX) / dx : dx < 0 ? -e.clientX / dx : Infinity, dy > 0 ? (height - e.clientY) / dy : dy < 0 ? -e.clientY / dy : Infinity);
-      return steps > 2 ? at : {
-        clientX: e.clientX + dx * steps,
-        clientY: e.clientY + dy * steps
-      };
-    }
-  };
-}
-delegateEvents(["click"]);
 
 // src/dockMath.ts
 var grow = (d, zoom, reach) => Math.abs(d) >= reach ? 0 : (zoom - 1) * (1 + Math.cos(Math.PI * d / reach)) / 2;
@@ -188,6 +151,341 @@ function fitGroups(groups, gap, room) {
   }
   return new Set(left.flatMap((g) => g.map((i) => i.id)));
 }
+var EDGE = 8;
+var TAIL = 12;
+function folderPlace(side, face, dock, folder, screen) {
+  const inside = (at2, size, room) => Math.max(EDGE, Math.min(at2 - size / 2, room - size - EDGE));
+  if (side === "left" || side === "right") {
+    const at2 = face.top + face.height / 2;
+    const top2 = inside(at2, folder.height, screen.height);
+    const left2 = side === "left" ? Math.max(face.right, dock.right, dock.width + EDGE) + TAIL : Math.min(face.left, dock.left, screen.width - dock.width - EDGE) - TAIL - folder.width;
+    return { left: left2, top: top2, tail: at2 - top2 };
+  }
+  const at = face.left + face.width / 2;
+  const left = inside(at, folder.width, screen.width);
+  const top = side === "top" ? Math.max(face.bottom, dock.bottom, dock.height + EDGE) + TAIL : Math.min(face.top, dock.top, screen.height - dock.height - EDGE) - TAIL - folder.height;
+  return { left, top, tail: at - left };
+}
+
+// src/DockFolder.tsx
+var _tmpl$ = /* @__PURE__ */ template(`<div>`);
+var _tmpl$2 = /* @__PURE__ */ template(`<div class=dumb-dock-folder-title>`);
+var _tmpl$3 = /* @__PURE__ */ template(`<ul>`);
+var _tmpl$4 = /* @__PURE__ */ template(`<span class=dumb-dock-tail aria-hidden=true>`);
+var _tmpl$5 = /* @__PURE__ */ template(`<div popover=auto role=dialog data-dock-nodrag data-dock-folder>`);
+var _tmpl$6 = /* @__PURE__ */ template(`<span aria-hidden=true>`);
+var _tmpl$7 = /* @__PURE__ */ template(`<span class=dumb-dock-leaf-name>`);
+var _tmpl$8 = /* @__PURE__ */ template(`<li>`);
+var _tmpl$9 = /* @__PURE__ */ template(`<span>`);
+var _tmpl$0 = /* @__PURE__ */ template(`<img alt draggable=false>`);
+var STACK_MAX = 5;
+var layer = (at) => {
+  const nth = `min(${at}, var(--dumb-dock-stack))`;
+  const shift = `${nth} * (min(3.5px, var(--dumb-dock-peek) / var(--dumb-dock-stack)) + 1.3px)`;
+  const shadow = (more, color) => `calc(var(--dumb-dock-x) * (${shift} + ${more})) calc(var(--dumb-dock-y) * (${shift} + ${more})) 0 calc(${nth} * -1.3px + ${more}) ${color}`;
+  const tone = `color-mix(in oklab, var(--dumb-dock-tone, var(--color-neutral, #555)) calc(85% - 40% * (${nth} - 1) / var(--dumb-dock-stack)), white)`;
+  return `${shadow("0px", tone)}, ${shadow(".5px", "#fffb")}`;
+};
+var FOLDER_STYLES = `
+  .dumb-dock { --dumb-dock-x: 0; --dumb-dock-y: -1; --dumb-dock-peek: 12px }
+  .dumb-dock[data-side=top] { --dumb-dock-y: 1 }
+  .dumb-dock[data-side=left] { --dumb-dock-x: 1; --dumb-dock-y: 0; --dumb-dock-peek: 10px }
+  .dumb-dock[data-side=right] { --dumb-dock-x: -1; --dumb-dock-y: 0; --dumb-dock-peek: 10px }
+  .dumb-dock[data-view=icons] [data-stack] > .dumb-dock-face { box-shadow: 0 0 0 1px #fffb, ${Array.from({
+  length: STACK_MAX
+}, (_, i) => layer(i + 1)).join(", ")}, 0 4px 6px -1px #0002 }
+  .dumb-dock-folder { inset: auto; margin: 0; border: 0; padding: 1rem; overflow: visible; width: min(var(--dumb-dock-cols) * 6rem + 2rem, 100vw - 1rem); border-radius: 1.75rem; transition: opacity .15s ease-out }
+  @starting-style { .dumb-dock-folder:popover-open { opacity: 0 } }
+  @media (prefers-reduced-motion: reduce) { .dumb-dock-folder { transition: none } }
+  .dumb-dock-folder-title { padding-bottom: .75rem; text-align: center; font-size: 1rem; line-height: 1.5; font-weight: 600 }
+  .dumb-dock-folder ul { display: grid; grid-template-columns: repeat(auto-fill, 6rem); justify-content: center; row-gap: .25rem; max-height: calc(100dvh - 12rem); margin: 0; padding: 0; list-style: none }
+  .dumb-dock-leaf { display: flex; flex-direction: column; align-items: center; gap: .375rem; box-sizing: border-box; width: 100%; height: 100%; padding: .375rem .25rem; border-radius: 1rem; outline: none; cursor: pointer; text-align: center; font-size: .75rem; line-height: 1.35; font-weight: 500 }
+  .dumb-dock-leaf:hover, [data-aimed] > .dumb-dock-leaf { background: color-mix(in oklab, currentColor 10%, transparent) }
+  .dumb-dock-leaf-tile { display: grid; place-items: center; flex: none; width: 3.5rem; height: 3.5rem }
+  .dumb-dock-leaf-tile > * { width: 1.875rem; height: 1.875rem }
+  .dumb-dock-leaf:is(:focus-visible, [aria-current=page]) > .dumb-dock-leaf-tile { outline: 2px solid currentColor; outline-offset: 2px }
+  .dumb-dock-leaf-name { width: 100%; text-wrap: balance; overflow-wrap: break-word }
+  .dumb-dock-tail { position: absolute; top: 100%; left: var(--dumb-dock-tail); width: 1.5rem; height: ${TAIL}px; translate: -50% 0; background: inherit; clip-path: polygon(0 0, 100% 0, 50% 100%) }
+  [data-side=top] > .dumb-dock-tail { top: auto; bottom: 100%; clip-path: polygon(0 100%, 100% 100%, 50% 0) }
+  :is([data-side=left], [data-side=right]) > .dumb-dock-tail { top: var(--dumb-dock-tail); left: auto; right: 100%; width: ${TAIL}px; height: 1.5rem; translate: 0 -50%; clip-path: polygon(100% 0, 100% 100%, 0 50%) }
+  [data-side=right] > .dumb-dock-tail { right: auto; left: 100%; clip-path: polygon(0 0, 0 100%, 100% 50%) }
+`;
+var AWAY = {
+  bottom: "ArrowUp",
+  top: "ArrowDown",
+  left: "ArrowRight",
+  right: "ArrowLeft"
+};
+function DockBody(props) {
+  const [place, setPlace] = createSignal({
+    left: 0,
+    top: 0,
+    tail: 0
+  });
+  const [aimed, setAimed] = createSignal();
+  const items = createMemo(() => props.items ?? []);
+  let body;
+  let panel;
+  let pressed;
+  let wasOpen = false;
+  const open = () => {
+    if (!body || !panel?.isConnected || props.shown) return;
+    panel.showPopover();
+    if (pressed !== void 0) panel.setPointerCapture(pressed);
+    pressed = void 0;
+    flush();
+    const face = body.getBoundingClientRect();
+    const dock = body.closest(".dumb-dock")?.getBoundingClientRect() ?? face;
+    setPlace(folderPlace(props.side, face, dock, {
+      width: panel.offsetWidth,
+      height: panel.offsetHeight
+    }, {
+      width: window.innerWidth,
+      height: window.innerHeight
+    }));
+  };
+  const id = untrack(() => props.id);
+  const {
+    folders,
+    onToggle
+  } = untrack(() => ({
+    folders: props.folders,
+    onToggle: props.onToggle
+  }));
+  folders.set(id, open);
+  onCleanup(() => {
+    folders.delete(id);
+    queueMicrotask(() => onToggle(false));
+  });
+  const enter = () => panel?.querySelector("a, button")?.focus();
+  const onClick = (e) => {
+    const target = e.target;
+    if (!items().length || target.closest("[data-dock-nodrag]")) return;
+    if ((e.metaKey || e.ctrlKey || e.shiftKey) && target.closest("a")) return;
+    e.preventDefault();
+    if (!wasOpen) open();
+    wasOpen = false;
+    if (!e.detail) enter();
+  };
+  const attach = refCleanup((el) => {
+    body = el;
+    el.addEventListener("click", onClick, true);
+    return () => el.removeEventListener("click", onClick, true);
+  });
+  const release = () => {
+    pressed = void 0;
+  };
+  const leafAt = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-leaf]");
+  return [(() => {
+    var _el$ = _tmpl$();
+    _el$.$$keydown = (e) => {
+      if (!items().length || e.altKey || e.key !== AWAY[props.side]) return;
+      e.preventDefault();
+      release();
+      open();
+      enter();
+    };
+    _el$.$$contextmenu = (e) => {
+      if (!props.shown) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    _el$.addEventListener("pointercancel", release);
+    _el$.$$pointerup = release;
+    _el$.$$pointerdown = (e) => {
+      pressed = e.pointerId;
+      wasOpen = props.shown;
+    };
+    ref(() => attach, _el$);
+    insert(_el$, () => props.children);
+    effect(() => ({
+      e: ["dumb-dock-body", props.class],
+      t: props.stack && items().length ? "" : void 0,
+      a: props.stack && items().length ? Math.min(items().length, STACK_MAX) : void 0
+    }), ({
+      e,
+      t,
+      a
+    }, _p$) => {
+      className(_el$, e, _p$?.e);
+      t !== _p$?.t && setAttribute(_el$, "data-stack", t);
+      a !== _p$?.a && setStyleProperty(_el$, "--dumb-dock-stack", a);
+    });
+    return _el$;
+  })(), createComponent(Show, {
+    get when() {
+      return items().length;
+    },
+    get children() {
+      var _el$2 = _tmpl$5();
+      _el$2.addEventListener("beforetoggle", (e) => props.onToggle(e.newState === "open"));
+      _el$2.addEventListener("lostpointercapture", () => setAimed(void 0));
+      _el$2.$$pointerup = (e) => {
+        if (!panel?.hasPointerCapture(e.pointerId)) return;
+        const under = document.elementFromPoint(e.clientX, e.clientY);
+        const leaf = leafAt(e)?.querySelector("a, button");
+        if (leaf) leaf.click();
+        else if (!panel.contains(under) && !body?.contains(under)) panel.hidePopover();
+      };
+      _el$2.$$pointermove = (e) => {
+        if (panel?.hasPointerCapture(e.pointerId)) setAimed(leafAt(e)?.dataset.leaf);
+      };
+      _el$2.$$keydown = (e) => e.stopPropagation();
+      _el$2.$$contextmenu = (e) => e.stopPropagation();
+      ref(() => (el) => {
+        panel = el;
+      }, _el$2);
+      insert(_el$2, createComponent(Show, {
+        get when() {
+          return props.shown;
+        },
+        get children() {
+          return [(() => {
+            var _el$3 = _tmpl$2();
+            insert(_el$3, () => props.title);
+            return _el$3;
+          })(), (() => {
+            var _el$4 = _tmpl$3();
+            insert(_el$4, createComponent(For, {
+              get each() {
+                return items();
+              },
+              keyed: (item) => item.id,
+              children: (item) => (() => {
+                var _el$6 = _tmpl$8();
+                _el$6.$$click = (e) => {
+                  panel?.hidePopover();
+                  props.onOpen?.(item(), e);
+                };
+                insert(_el$6, createComponent(Dynamic, {
+                  get component() {
+                    return props.face;
+                  },
+                  get item() {
+                    return item();
+                  },
+                  view: "icons",
+                  "class": "dumb-dock-leaf",
+                  get ["aria-label"]() {
+                    return item().label;
+                  },
+                  get children() {
+                    return [(() => {
+                      var _el$7 = _tmpl$6();
+                      insert(_el$7, createComponent(Show, {
+                        get when() {
+                          return item().image;
+                        },
+                        get fallback() {
+                          var _el$9 = _tmpl$9();
+                          effect(() => item().icon, (_v$, _$p) => {
+                            className(_el$9, _v$, _$p);
+                          });
+                          return _el$9;
+                        },
+                        children: (src) => (() => {
+                          var _el$0 = _tmpl$0();
+                          effect(() => src(), (_v$) => {
+                            setAttribute(_el$0, "src", _v$);
+                          });
+                          return _el$0;
+                        })()
+                      }));
+                      effect(() => ["dumb-dock-leaf-tile", props.classes.leaf, item().tone ?? "bg-neutral text-neutral-content"], (_v$, _$p) => {
+                        className(_el$7, _v$, _$p);
+                      });
+                      return _el$7;
+                    })(), (() => {
+                      var _el$8 = _tmpl$7();
+                      insert(_el$8, () => item().label);
+                      return _el$8;
+                    })()];
+                  }
+                }));
+                effect(() => ({
+                  e: item().id,
+                  t: aimed() === item().id ? "" : void 0
+                }), ({
+                  e,
+                  t
+                }, _p$) => {
+                  e !== _p$?.e && setAttribute(_el$6, "data-leaf", e);
+                  t !== _p$?.t && setAttribute(_el$6, "data-aimed", t);
+                });
+                return _el$6;
+              })()
+            }));
+            return _el$4;
+          })(), _tmpl$4()];
+        }
+      }));
+      effect(() => ({
+        e: props.title,
+        t: props.side,
+        a: ["dumb-dock-folder", props.classes.folder],
+        o: `${place().left}px`,
+        i: `${place().top}px`,
+        n: `${place().tail}px`,
+        s: Math.min(items().length, items().length > 12 ? 7 : 4)
+      }), ({
+        e,
+        t,
+        a,
+        o,
+        i,
+        n,
+        s
+      }, _p$) => {
+        e !== _p$?.e && setAttribute(_el$2, "aria-label", e);
+        t !== _p$?.t && setAttribute(_el$2, "data-side", t);
+        className(_el$2, a, _p$?.a);
+        o !== _p$?.o && setStyleProperty(_el$2, "left", o);
+        i !== _p$?.i && setStyleProperty(_el$2, "top", i);
+        n !== _p$?.n && setStyleProperty(_el$2, "--dumb-dock-tail", n);
+        s !== _p$?.s && setStyleProperty(_el$2, "--dumb-dock-cols", s);
+      });
+      return _el$2;
+    }
+  })];
+}
+delegateEvents(["pointerdown", "pointerup", "contextmenu", "keydown", "pointermove", "click"]);
+var EDGE2 = 8;
+function createExitPoint() {
+  let from;
+  let last;
+  const move = (e) => {
+    if (last && last.clientX === e.clientX && last.clientY === e.clientY) return;
+    from = last;
+    last = {
+      clientX: e.clientX,
+      clientY: e.clientY
+    };
+  };
+  return {
+    /** каждое движение внутри окна */
+    move,
+    /** событие выхода → точка на границе; не дотянуться — место из события */
+    leave(e, width, height) {
+      move(e);
+      const at = {
+        clientX: e.clientX,
+        clientY: e.clientY
+      };
+      const near = Math.min(e.clientX, e.clientY, width - e.clientX, height - e.clientY);
+      const start = from;
+      from = last = void 0;
+      if (near <= EDGE2 || !start) return at;
+      const dx = e.clientX - start.clientX;
+      const dy = e.clientY - start.clientY;
+      const steps = Math.min(dx > 0 ? (width - e.clientX) / dx : dx < 0 ? -e.clientX / dx : Infinity, dy > 0 ? (height - e.clientY) / dy : dy < 0 ? -e.clientY / dy : Infinity);
+      return steps > 2 ? at : {
+        clientX: e.clientX + dx * steps,
+        clientY: e.clientY + dy * steps
+      };
+    }
+  };
+}
+delegateEvents(["click"]);
 
 // src/dockCore.ts
 var EASE = 110;
@@ -619,24 +917,26 @@ function createDockEngine(o) {
 }
 
 // src/DumbDock.tsx
-var _tmpl$ = /* @__PURE__ */ template(`<button type=button>`);
-var _tmpl$2 = /* @__PURE__ */ template(`<a draggable=false>`);
-var _tmpl$3 = /* @__PURE__ */ template(`<span class=dumb-dock-hint>`);
-var _tmpl$4 = /* @__PURE__ */ template(`<span aria-hidden=true><span class=dumb-dock-name><!><!></span><span class=dumb-dock-bye>`);
-var _tmpl$5 = /* @__PURE__ */ template(`<span aria-hidden=true>`);
-var _tmpl$6 = /* @__PURE__ */ template(`<span>`);
-var _tmpl$7 = /* @__PURE__ */ template(`<button type=button data-dock-nodrag><svg viewBox="0 0 10 10"class=size-2.5 fill=none stroke=currentColor stroke-width=1.6 stroke-linecap=round aria-hidden=true><path d="M2 2l6 6M8 2l-6 6">`);
-var _tmpl$8 = /* @__PURE__ */ template(`<span class=dumb-dock-dot aria-hidden=true>`);
-var _tmpl$9 = /* @__PURE__ */ template(`<div data-dock=tile><div><!><!></div><!>`);
-var _tmpl$0 = /* @__PURE__ */ template(`<span class="text-[10px] leading-none font-semibold tabular-nums">`);
-var _tmpl$1 = /* @__PURE__ */ template(`<div data-dock=tool><div class=dumb-dock-body>`);
-var _tmpl$10 = /* @__PURE__ */ template(`<button type=button><span class="text-sm font-semibold tabular-nums">+`);
-var _tmpl$11 = /* @__PURE__ */ template(`<ul popover>`);
-var _tmpl$12 = /* @__PURE__ */ template(`<span class=truncate>`);
-var _tmpl$13 = /* @__PURE__ */ template(`<li>`);
-var _tmpl$14 = /* @__PURE__ */ template(`<div role=toolbar><div aria-hidden=true>`);
-var _tmpl$15 = /* @__PURE__ */ template(`<div data-dock=sep role=separator>`);
-var _tmpl$16 = /* @__PURE__ */ template(`<button type=button><span aria-hidden=true>`);
+var _tmpl$10 = /* @__PURE__ */ template(`<button type=button>`);
+var _tmpl$22 = /* @__PURE__ */ template(`<a draggable=false>`);
+var _tmpl$32 = /* @__PURE__ */ template(`<span class=dumb-dock-hint>`);
+var _tmpl$42 = /* @__PURE__ */ template(`<span aria-hidden=true><span class=dumb-dock-name><!><!></span><span class=dumb-dock-bye>`);
+var _tmpl$52 = /* @__PURE__ */ template(`<span>`);
+var _tmpl$62 = /* @__PURE__ */ template(`<button type=button data-dock-nodrag><svg viewBox="0 0 10 10"class=size-2.5 fill=none stroke=currentColor stroke-width=1.6 stroke-linecap=round aria-hidden=true><path d="M2 2l6 6M8 2l-6 6">`);
+var _tmpl$72 = /* @__PURE__ */ template(`<span class=dumb-dock-dot aria-hidden=true>`);
+var _tmpl$82 = /* @__PURE__ */ template(`<div data-dock=tile><!><!><!>`);
+var _tmpl$92 = /* @__PURE__ */ template(`<span aria-hidden=true>`);
+var _tmpl$02 = /* @__PURE__ */ template(`<img alt draggable=false>`);
+var _tmpl$1 = /* @__PURE__ */ template(`<span class="text-[10px] leading-none font-semibold tabular-nums">`);
+var _tmpl$102 = /* @__PURE__ */ template(`<div data-dock=tool><!><!>`);
+var _tmpl$11 = /* @__PURE__ */ template(`<button type=button aria-haspopup=dialog><span class="text-sm font-semibold tabular-nums">+`);
+var _tmpl$12 = /* @__PURE__ */ template(`<button type=button><span class="text-sm font-semibold tabular-nums">+`);
+var _tmpl$13 = /* @__PURE__ */ template(`<ul popover>`);
+var _tmpl$14 = /* @__PURE__ */ template(`<span class=truncate>`);
+var _tmpl$15 = /* @__PURE__ */ template(`<li>`);
+var _tmpl$16 = /* @__PURE__ */ template(`<div role=toolbar><div aria-hidden=true>`);
+var _tmpl$17 = /* @__PURE__ */ template(`<div data-dock=sep role=separator>`);
+var _tmpl$18 = /* @__PURE__ */ template(`<button type=button><span aria-hidden=true>`);
 var GUESS = 140;
 var MORE = "#more";
 var OPENS = {
@@ -694,7 +994,11 @@ var STYLES = `
   .dumb-dock[data-side=top] { --dumb-dock-hop: 0 40% }
   .dumb-dock[data-side=left] { --dumb-dock-hop: 40% 0 }
   .dumb-dock[data-side=right] { --dumb-dock-hop: -40% 0 }
-`;
+${FOLDER_STYLES}`;
+var FOLDER_LOOK = {
+  folder: "bg-base-200 text-base-content shadow-xl",
+  leaf: "rounded-xl bg-linear-to-b from-white/25 to-black/10 shadow-md"
+};
 var LOOK = {
   icons: {
     root: "text-base-content",
@@ -708,7 +1012,8 @@ var LOOK = {
     close: "grid size-4 cursor-pointer place-items-center rounded-full bg-base-content text-base-100 focus-visible:outline-2",
     badge: "badge badge-error badge-xs absolute -top-1 -right-1 z-1 font-semibold",
     sep: "",
-    tool: "bg-base-300 text-base-content"
+    tool: "bg-base-300 text-base-content",
+    ...FOLDER_LOOK
   },
   labels: {
     root: "text-base-content",
@@ -722,7 +1027,8 @@ var LOOK = {
     close: "grid size-5 cursor-pointer place-items-center rounded-full hover:bg-base-content/15 focus-visible:outline-2",
     badge: "badge badge-error badge-xs font-semibold",
     sep: "",
-    tool: ""
+    tool: "",
+    ...FOLDER_LOOK
   }
 };
 var sameItem = (a, b) => {
@@ -734,42 +1040,54 @@ var DefaultFace = (p) => createComponent(Show, {
     return p.item.href;
   },
   get fallback() {
-    var _el$ = _tmpl$();
+    var _el$ = _tmpl$10();
     insert(_el$, () => p.children);
     effect(() => ({
       e: p.class,
       t: p["aria-label"],
-      a: p.title
+      a: p["aria-haspopup"],
+      o: p["aria-expanded"],
+      i: p.title
     }), ({
       e,
       t,
-      a
+      a,
+      o,
+      i
     }, _p$) => {
       className(_el$, e, _p$?.e);
       t !== _p$?.t && setAttribute(_el$, "aria-label", t);
-      a !== _p$?.a && setAttribute(_el$, "title", a);
+      a !== _p$?.a && setAttribute(_el$, "aria-haspopup", a);
+      o !== _p$?.o && setAttribute(_el$, "aria-expanded", o);
+      i !== _p$?.i && setAttribute(_el$, "title", i);
     });
     return _el$;
   },
   children: (href) => (() => {
-    var _el$2 = _tmpl$2();
+    var _el$2 = _tmpl$22();
     claimElement(_el$2);
     insert(_el$2, () => p.children);
     effect(() => ({
       e: href(),
       t: p.class,
       a: p["aria-label"],
-      o: p.title
+      o: p["aria-haspopup"],
+      i: p["aria-expanded"],
+      n: p.title
     }), ({
       e,
       t,
       a,
-      o
+      o,
+      i,
+      n
     }, _p$) => {
       e !== _p$?.e && setAttribute(_el$2, "href", e);
       className(_el$2, t, _p$?.t);
       a !== _p$?.a && setAttribute(_el$2, "aria-label", a);
-      o !== _p$?.o && setAttribute(_el$2, "title", o);
+      o !== _p$?.o && setAttribute(_el$2, "aria-haspopup", o);
+      i !== _p$?.i && setAttribute(_el$2, "aria-expanded", i);
+      n !== _p$?.n && setAttribute(_el$2, "title", n);
     });
     return _el$2;
   })()
@@ -800,7 +1118,7 @@ function DumbDock(props) {
     window.addEventListener("resize", onResize);
     onCleanup(() => window.removeEventListener("resize", onResize));
   }
-  const customMore = () => typeof props.more === "function" && props.moreWhen !== "hidden";
+  const customMore = () => typeof props.more === "function";
   const room = () => typeof props.room === "function" ? props.room(screen()) : props.room ?? screen() - 128;
   const zoomOf = (view2) => props.zoom ?? (view2 === "icons" ? 1.85 : 1);
   const size = createMemo(() => {
@@ -920,6 +1238,16 @@ function DumbDock(props) {
     else props.onClose?.(e.item);
   };
   const [listOpen, setListOpen] = createSignal(false);
+  const [folder, setFolder] = createSignal(null);
+  let opened = null;
+  const onFolder = (id, open) => {
+    if (open ? opened === id : opened !== id) return;
+    opened = open ? id : null;
+    setFolder(opened);
+    props.onFolder?.(opened);
+  };
+  const expanded = (id) => folder() === id ? "true" : "false";
+  const folders = /* @__PURE__ */ new Map();
   const engine = typeof window === "undefined" ? void 0 : createDockEngine({
     side: () => untrack(side),
     size: () => untrack(size),
@@ -936,7 +1264,11 @@ function DumbDock(props) {
     }),
     onLong: (i, event) => untrack(() => {
       const e = entries()[i];
-      return e?.kind === "tile" && props.onLongPress?.(e.item, event) === true;
+      if (e?.kind !== "tile") return false;
+      if (props.onLongPress?.(e.item, event) === true) return true;
+      if (!e.item.items?.length) return false;
+      folders.get(e.id)?.();
+      return true;
     }),
     onHold: (i) => props.onDrag?.(i === null ? null : entries()[i]?.id ?? null),
     onMove: move,
@@ -953,12 +1285,13 @@ function DumbDock(props) {
   createEffect(() => [entries().map((e) => e.id), view(), side(), size(), gap(), zoomOf(view())], () => {
     engine?.sync();
   });
-  createEffect(() => listOpen() || (props.still ?? false), (value) => {
+  createEffect(() => folder() !== null ? "hold" : listOpen() || (props.still ?? false), (value) => {
     engine?.still(value);
   });
   const cls = (part) => props.classes?.[part] ?? LOOK[view()][part];
   const animated = () => shouldAnimate(props.animate);
-  const title = (item) => [item.label, item.hint].filter(Boolean).join(" \xB7 ");
+  const hintOf = (item) => item.hint ?? (item.items?.length ? String(item.items.length) : void 0);
+  const title = (item) => [item.label, hintOf(item)].filter(Boolean).join(" \xB7 ");
   const onKey = (index, e) => {
     if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
@@ -983,14 +1316,14 @@ function DumbDock(props) {
     });
   };
   const Tip = (p) => (() => {
-    var _el$3 = _tmpl$4(), _el$4 = _el$3.firstChild, _el$6 = _el$4.firstChild, _el$7 = _el$6.nextSibling, _el$8 = _el$4.nextSibling;
+    var _el$3 = _tmpl$42(), _el$4 = _el$3.firstChild, _el$6 = _el$4.firstChild, _el$7 = _el$6.nextSibling, _el$8 = _el$4.nextSibling;
     insert(_el$4, () => p.label, _el$6);
     insert(_el$4, createComponent(Show, {
       get when() {
         return p.hint;
       },
       get children() {
-        var _el$5 = _tmpl$3();
+        var _el$5 = _tmpl$32();
         insert(_el$5, () => p.hint);
         return _el$5;
       }
@@ -1004,9 +1337,47 @@ function DumbDock(props) {
     });
     return _el$3;
   })();
+  const Body = (p) => createComponent(DockBody, {
+    get id() {
+      return p.id;
+    },
+    get title() {
+      return p.title;
+    },
+    get side() {
+      return side();
+    },
+    get ["class"]() {
+      return p.class;
+    },
+    get items() {
+      return p.items;
+    },
+    get stack() {
+      return p.stack;
+    },
+    get shown() {
+      return folder() === p.id;
+    },
+    folders,
+    onToggle: (open) => onFolder(p.id, open),
+    onOpen: (item, e) => props.onOpen?.(item, e),
+    get face() {
+      return props.face ?? DefaultFace;
+    },
+    get classes() {
+      return {
+        folder: cls("folder"),
+        leaf: cls("leaf")
+      };
+    },
+    get children() {
+      return p.children;
+    }
+  });
   const Tile = (p) => {
     const active = () => p.item.id === props.active;
-    var _el$9 = _tmpl$9(), _el$0 = _el$9.firstChild, _el$13 = _el$0.firstChild, _el$14 = _el$13.nextSibling, _el$16 = _el$0.nextSibling;
+    var _el$9 = _tmpl$82(), _el$12 = _el$9.firstChild, _el$13 = _el$12.nextSibling, _el$14 = _el$13.nextSibling;
     _el$9.$$keydown = (e) => onKey(p.index, e);
     _el$9.$$contextmenu = (e) => props.onContextMenu?.(p.item, e);
     _el$9.addEventListener("auxclick", (e) => {
@@ -1015,148 +1386,191 @@ function DumbDock(props) {
       close(p.index);
     });
     _el$9.$$click = (e) => {
-      if (!e.target.closest("[data-dock-nodrag]")) props.onOpen?.(p.item, e);
+      if (!p.item.items?.length && !e.target.closest("[data-dock-nodrag]")) props.onOpen?.(p.item, e);
     };
     insert(_el$9, createComponent(Tip, {
       get label() {
         return p.item.label;
       },
       get hint() {
-        return p.item.hint;
+        return hintOf(p.item);
       },
       get pinned() {
         return p.item.pinned;
       }
-    }), _el$0);
-    insert(_el$0, createComponent(Dynamic, {
-      get component() {
-        return props.face ?? DefaultFace;
-      },
-      get item() {
-        return p.item;
-      },
-      get view() {
-        return view();
-      },
-      get ["class"]() {
-        return `dumb-dock-face ${cls("face")} ${view() === "icons" ? p.item.tone ?? "bg-neutral text-neutral-content" : ""}`;
-      },
-      get ["aria-label"]() {
-        return title(p.item);
+    }), _el$12);
+    insert(_el$9, createComponent(Body, {
+      get id() {
+        return p.item.id;
       },
       get title() {
-        return memo(() => view() === "labels")() ? title(p.item) : void 0;
+        return p.item.label;
+      },
+      get ["class"]() {
+        return cls("body");
+      },
+      get items() {
+        return p.item.items;
+      },
+      get stack() {
+        return view() === "icons";
       },
       get children() {
-        return [createComponent(Show, {
-          get when() {
-            return p.item.icon;
+        return [createComponent(Dynamic, {
+          get component() {
+            return props.face ?? DefaultFace;
+          },
+          get item() {
+            return p.item;
+          },
+          get view() {
+            return view();
+          },
+          get ["class"]() {
+            return `dumb-dock-face ${cls("face")} ${view() === "icons" ? p.item.tone ?? "bg-neutral text-neutral-content" : ""}`;
+          },
+          get ["aria-label"]() {
+            return title(p.item);
+          },
+          get ["aria-haspopup"]() {
+            return p.item.items?.length ? "dialog" : void 0;
+          },
+          get ["aria-expanded"]() {
+            return memo(() => !!p.item.items?.length)() ? expanded(p.item.id) : void 0;
+          },
+          get title() {
+            return memo(() => view() === "labels")() ? title(p.item) : void 0;
           },
           get children() {
-            var _el$1 = _tmpl$5();
-            effect(() => [cls("icon"), p.item.icon, {
-              "scale-80": view() === "icons" && !!p.item.caption
-            }], (_v$, _$p) => {
-              className(_el$1, _v$, _$p);
-            });
-            return _el$1;
-          }
-        }), createComponent(Show, {
-          get when() {
-            return view() === "labels";
-          },
-          get fallback() {
-            return createComponent(Show, {
+            return [createComponent(Show, {
               get when() {
-                return p.item.caption;
-              },
-              get children() {
-                var _el$17 = _tmpl$0();
-                insert(_el$17, () => p.item.caption);
-                return _el$17;
-              }
-            });
-          },
-          get children() {
-            return createComponent(Show, {
-              get when() {
-                return !props.compactPinned || !p.item.pinned || !p.item.icon;
+                return p.item.image;
               },
               get fallback() {
-                return p.item.caption;
+                return createComponent(Show, {
+                  get when() {
+                    return p.item.icon;
+                  },
+                  get children() {
+                    var _el$15 = _tmpl$92();
+                    effect(() => [cls("icon"), p.item.icon, {
+                      "scale-80": view() === "icons" && !!p.item.caption
+                    }], (_v$, _$p) => {
+                      className(_el$15, _v$, _$p);
+                    });
+                    return _el$15;
+                  }
+                });
+              },
+              children: (src) => (() => {
+                var _el$16 = _tmpl$02();
+                effect(() => ({
+                  e: src(),
+                  t: cls("icon")
+                }), ({
+                  e,
+                  t
+                }, _p$) => {
+                  e !== _p$?.e && setAttribute(_el$16, "src", e);
+                  className(_el$16, t, _p$?.t);
+                });
+                return _el$16;
+              })()
+            }), createComponent(Show, {
+              get when() {
+                return view() === "labels";
+              },
+              get fallback() {
+                return createComponent(Show, {
+                  get when() {
+                    return p.item.caption;
+                  },
+                  get children() {
+                    var _el$17 = _tmpl$1();
+                    insert(_el$17, () => p.item.caption);
+                    return _el$17;
+                  }
+                });
               },
               get children() {
-                var _el$10 = _tmpl$6();
-                insert(_el$10, () => p.item.label);
-                effect(() => cls("name"), (_v$, _$p) => {
-                  className(_el$10, _v$, _$p);
+                return createComponent(Show, {
+                  get when() {
+                    return !props.compactPinned || !p.item.pinned || !(p.item.icon || p.item.image);
+                  },
+                  get fallback() {
+                    return p.item.caption;
+                  },
+                  get children() {
+                    var _el$0 = _tmpl$52();
+                    insert(_el$0, () => p.item.label);
+                    effect(() => cls("name"), (_v$, _$p) => {
+                      className(_el$0, _v$, _$p);
+                    });
+                    return _el$0;
+                  }
                 });
-                return _el$10;
               }
-            });
+            }), createComponent(Show, {
+              get when() {
+                return memo(() => p.item.badge !== void 0)() && p.item.badge !== "";
+              },
+              get children() {
+                var _el$1 = _tmpl$52();
+                insert(_el$1, () => p.item.badge);
+                effect(() => cls("badge"), (_v$, _$p) => {
+                  className(_el$1, _v$, _$p);
+                });
+                return _el$1;
+              }
+            })];
           }
         }), createComponent(Show, {
           get when() {
-            return memo(() => p.item.badge !== void 0)() && p.item.badge !== "";
+            return closable(p.item);
           },
           get children() {
-            var _el$11 = _tmpl$6();
-            insert(_el$11, () => p.item.badge);
-            effect(() => cls("badge"), (_v$, _$p) => {
-              className(_el$11, _v$, _$p);
+            var _el$10 = _tmpl$62();
+            _el$10.$$click = () => close(p.index);
+            effect(() => ({
+              e: ["dumb-dock-close", cls("close")],
+              t: props.labels?.close ?? "\u0417\u0430\u043A\u0440\u044B\u0442\u044C",
+              a: `${props.labels?.close ?? "\u0417\u0430\u043A\u0440\u044B\u0442\u044C"}: ${p.item.label}`
+            }), ({
+              e,
+              t,
+              a
+            }, _p$) => {
+              className(_el$10, e, _p$?.e);
+              t !== _p$?.t && setAttribute(_el$10, "title", t);
+              a !== _p$?.a && setAttribute(_el$10, "aria-label", a);
             });
-            return _el$11;
+            return _el$10;
           }
         })];
       }
     }), _el$13);
-    insert(_el$0, createComponent(Show, {
-      get when() {
-        return closable(p.item);
-      },
-      get children() {
-        var _el$12 = _tmpl$7();
-        _el$12.$$click = () => close(p.index);
-        effect(() => ({
-          e: ["dumb-dock-close", cls("close")],
-          t: props.labels?.close ?? "\u0417\u0430\u043A\u0440\u044B\u0442\u044C",
-          a: `${props.labels?.close ?? "\u0417\u0430\u043A\u0440\u044B\u0442\u044C"}: ${p.item.label}`
-        }), ({
-          e,
-          t,
-          a
-        }, _p$) => {
-          className(_el$12, e, _p$?.e);
-          t !== _p$?.t && setAttribute(_el$12, "title", t);
-          a !== _p$?.a && setAttribute(_el$12, "aria-label", a);
-        });
-        return _el$12;
-      }
-    }), _el$14);
     insert(_el$9, createComponent(Show, {
       get when() {
         return p.item.open ?? active();
       },
       get children() {
-        return _tmpl$8();
+        return _tmpl$72();
       }
-    }), _el$16);
+    }), _el$14);
     effect(() => ({
       e: ["dumb-dock-tile group", cls("tile")],
       t: p.item.id,
       a: active() ? "" : void 0,
       o: p.item.pinned ? "" : void 0,
       i: p.item.attention ? "" : void 0,
-      n: active() ? "page" : void 0,
-      s: ["dumb-dock-body", cls("body")]
+      n: active() ? "page" : void 0
     }), ({
       e,
       t,
       a,
       o,
       i,
-      n,
-      s
+      n
     }, _p$) => {
       className(_el$9, e, _p$?.e);
       t !== _p$?.t && setAttribute(_el$9, "data-id", t);
@@ -1164,18 +1578,30 @@ function DumbDock(props) {
       o !== _p$?.o && setAttribute(_el$9, "data-pinned", o);
       i !== _p$?.i && setAttribute(_el$9, "data-attention", i);
       n !== _p$?.n && setAttribute(_el$9, "aria-current", n);
-      className(_el$0, s, _p$?.s);
     });
     return _el$9;
   };
   const Fixed = (p) => (() => {
-    var _el$18 = _tmpl$1(), _el$19 = _el$18.firstChild;
+    var _el$18 = _tmpl$102(), _el$19 = _el$18.firstChild, _el$20 = _el$19.nextSibling;
     insert(_el$18, createComponent(Tip, {
       get label() {
         return p.label;
       }
     }), _el$19);
-    insert(_el$19, () => p.children);
+    insert(_el$18, createComponent(Body, {
+      get id() {
+        return p.id;
+      },
+      get title() {
+        return p.label;
+      },
+      get items() {
+        return p.items;
+      },
+      get children() {
+        return p.children;
+      }
+    }), _el$20);
     effect(() => ({
       e: ["dumb-dock-tile group", cls("tile")],
       t: p.id
@@ -1189,11 +1615,29 @@ function DumbDock(props) {
     return _el$18;
   })();
   const toolFace = () => `dumb-dock-face ${cls("face")} ${cls("tool")} ${view() === "labels" ? "px-2" : ""}`;
+  const MoreFolder = () => (() => {
+    var _el$21 = _tmpl$11(), _el$22 = _el$21.firstChild; _el$22.firstChild;
+    insert(_el$22, () => hidden().length, null);
+    effect(() => ({
+      e: toolFace(),
+      t: `${props.labels?.more ?? "\u0415\u0449\u0451"}: ${hidden().length}`,
+      a: expanded(MORE)
+    }), ({
+      e,
+      t,
+      a
+    }, _p$) => {
+      className(_el$21, e, _p$?.e);
+      t !== _p$?.t && setAttribute(_el$21, "aria-label", t);
+      a !== _p$?.a && setAttribute(_el$21, "aria-expanded", a);
+    });
+    return _el$21;
+  })();
   const More = () => [(() => {
-    var _el$20 = _tmpl$10(), _el$21 = _el$20.firstChild; _el$21.firstChild;
-    setAttribute(_el$20, "popovertarget", `dock-${uid}`);
-    setStyleProperty(_el$20, "anchor-name", `--dock-${uid}`);
-    insert(_el$21, () => hidden().length, null);
+    var _el$24 = _tmpl$12(), _el$25 = _el$24.firstChild; _el$25.firstChild;
+    setAttribute(_el$24, "popovertarget", `dock-${uid}`);
+    setStyleProperty(_el$24, "anchor-name", `--dock-${uid}`);
+    insert(_el$25, () => hidden().length, null);
     effect(() => ({
       e: toolFace(),
       t: `${props.labels?.more ?? "\u0415\u0449\u0451"}: ${hidden().length}`
@@ -1201,27 +1645,27 @@ function DumbDock(props) {
       e,
       t
     }, _p$) => {
-      className(_el$20, e, _p$?.e);
-      t !== _p$?.t && setAttribute(_el$20, "aria-label", t);
+      className(_el$24, e, _p$?.e);
+      t !== _p$?.t && setAttribute(_el$24, "aria-label", t);
     });
-    return _el$20;
+    return _el$24;
   })(), (() => {
-    var _el$23 = _tmpl$11();
-    _el$23.$$click = (e) => e.currentTarget.hidePopover?.();
-    _el$23.addEventListener("toggle", (e) => {
+    var _el$27 = _tmpl$13();
+    _el$27.$$click = (e) => e.currentTarget.hidePopover?.();
+    _el$27.addEventListener("toggle", (e) => {
       setListOpen(e.newState === "open");
     });
-    setAttribute(_el$23, "id", `dock-${uid}`);
-    setStyleProperty(_el$23, "position-anchor", `--dock-${uid}`);
-    insert(_el$23, createComponent(For, {
+    setAttribute(_el$27, "id", `dock-${uid}`);
+    setStyleProperty(_el$27, "position-anchor", `--dock-${uid}`);
+    insert(_el$27, createComponent(For, {
       get each() {
         return hidden();
       },
       keyed: (i) => i.id,
       children: (item) => (() => {
-        var _el$24 = _tmpl$13();
-        _el$24.$$click = (e) => props.onOpen?.(item(), e);
-        insert(_el$24, createComponent(Dynamic, {
+        var _el$28 = _tmpl$15();
+        _el$28.$$click = (e) => props.onOpen?.(item(), e);
+        insert(_el$28, createComponent(Dynamic, {
           get component() {
             return props.face ?? DefaultFace;
           },
@@ -1239,30 +1683,30 @@ function DumbDock(props) {
                 return item().icon;
               },
               get children() {
-                var _el$25 = _tmpl$5();
+                var _el$29 = _tmpl$92();
                 effect(() => ["size-4 shrink-0", item().icon], (_v$, _$p) => {
-                  className(_el$25, _v$, _$p);
+                  className(_el$29, _v$, _$p);
                 });
-                return _el$25;
+                return _el$29;
               }
             }), (() => {
-              var _el$26 = _tmpl$12();
-              insert(_el$26, () => item().label);
-              return _el$26;
+              var _el$30 = _tmpl$14();
+              insert(_el$30, () => item().label);
+              return _el$30;
             })()];
           }
         }));
-        return _el$24;
+        return _el$28;
       })()
     }));
     effect(() => `dropdown ${OPENS[side()]} dropdown-center max-h-[60vh] w-64 overflow-y-auto rounded-box border border-base-300 bg-base-100 p-1 text-base-content shadow-lg`, (_v$, _$p) => {
-      className(_el$23, _v$, _$p);
+      className(_el$27, _v$, _$p);
     });
-    return _el$23;
+    return _el$27;
   })()];
-  var _el$27 = _tmpl$14(), _el$28 = _el$27.firstChild;
-  ref(() => root, _el$27);
-  insert(_el$27, createComponent(For, {
+  var _el$31 = _tmpl$16(), _el$32 = _el$31.firstChild;
+  ref(() => root, _el$31);
+  insert(_el$31, createComponent(For, {
     get each() {
       return entries();
     },
@@ -1289,7 +1733,7 @@ function DumbDock(props) {
           return is("sep");
         },
         get children() {
-          var _el$29 = _tmpl$15();
+          var _el$33 = _tmpl$17();
           effect(() => ({
             e: ["dumb-dock-sep", cls("sep")],
             t: entry().label
@@ -1297,10 +1741,10 @@ function DumbDock(props) {
             e,
             t
           }, _p$) => {
-            className(_el$29, e, _p$?.e);
-            t !== _p$?.t && setAttribute(_el$29, "aria-label", t);
+            className(_el$33, e, _p$?.e);
+            t !== _p$?.t && setAttribute(_el$33, "aria-label", t);
           });
-          return _el$29;
+          return _el$33;
         }
       }), createComponent(Show, {
         get when() {
@@ -1312,8 +1756,11 @@ function DumbDock(props) {
             get label() {
               return props.moreLabel ?? `${props.labels?.more ?? "\u0415\u0449\u0451"}: ${hidden().length}`;
             },
+            get items() {
+              return memo(() => props.more === "folder")() ? hidden() : void 0;
+            },
             get children() {
-              return memo(() => typeof props.more === "function")() ? props.more(hidden) : createComponent(More, {});
+              return memo(() => typeof props.more === "function")() ? props.more(hidden) : memo(() => props.more === "folder")() ? createComponent(MoreFolder, {}) : createComponent(More, {});
             }
           });
         }
@@ -1338,8 +1785,8 @@ function DumbDock(props) {
                   return untrack(() => tool().render?.());
                 },
                 get children() {
-                  var _el$30 = _tmpl$16(), _el$31 = _el$30.firstChild;
-                  _el$30.$$click = () => tool().onClick?.();
+                  var _el$34 = _tmpl$18(), _el$35 = _el$34.firstChild;
+                  _el$34.$$click = () => tool().onClick?.();
                   effect(() => ({
                     e: toolFace(),
                     t: tool().label,
@@ -1353,13 +1800,13 @@ function DumbDock(props) {
                     o,
                     i
                   }, _p$) => {
-                    className(_el$30, e, _p$?.e);
-                    t !== _p$?.t && setAttribute(_el$30, "aria-label", t);
-                    a !== _p$?.a && setAttribute(_el$30, "title", a);
-                    o !== _p$?.o && setAttribute(_el$30, "aria-pressed", o);
-                    className(_el$31, i, _p$?.i);
+                    className(_el$34, e, _p$?.e);
+                    t !== _p$?.t && setAttribute(_el$34, "aria-label", t);
+                    a !== _p$?.a && setAttribute(_el$34, "title", a);
+                    o !== _p$?.o && setAttribute(_el$34, "aria-pressed", o);
+                    className(_el$35, i, _p$?.i);
                   });
-                  return _el$30;
+                  return _el$34;
                 }
               });
             }
@@ -1393,19 +1840,19 @@ function DumbDock(props) {
     d,
     l
   }, _p$) => {
-    e !== _p$?.e && setAttribute(_el$27, "aria-label", e);
-    t !== _p$?.t && setAttribute(_el$27, "aria-orientation", t);
-    className(_el$27, a, _p$?.a);
-    o !== _p$?.o && setStyleProperty(_el$27, "--dumb-dock-size", o);
-    i !== _p$?.i && setStyleProperty(_el$27, "--dumb-dock-gap", i);
-    n !== _p$?.n && setStyleProperty(_el$27, "--dumb-dock-pad", n);
-    s !== _p$?.s && setAttribute(_el$27, "data-side", s);
-    h !== _p$?.h && setAttribute(_el$27, "data-view", h);
-    r !== _p$?.r && setAttribute(_el$27, "data-close", r);
-    d !== _p$?.d && setAttribute(_el$27, "data-animate", d);
-    className(_el$28, l, _p$?.l);
+    e !== _p$?.e && setAttribute(_el$31, "aria-label", e);
+    t !== _p$?.t && setAttribute(_el$31, "aria-orientation", t);
+    className(_el$31, a, _p$?.a);
+    o !== _p$?.o && setStyleProperty(_el$31, "--dumb-dock-size", o);
+    i !== _p$?.i && setStyleProperty(_el$31, "--dumb-dock-gap", i);
+    n !== _p$?.n && setStyleProperty(_el$31, "--dumb-dock-pad", n);
+    s !== _p$?.s && setAttribute(_el$31, "data-side", s);
+    h !== _p$?.h && setAttribute(_el$31, "data-view", h);
+    r !== _p$?.r && setAttribute(_el$31, "data-close", r);
+    d !== _p$?.d && setAttribute(_el$31, "data-animate", d);
+    className(_el$32, l, _p$?.l);
   });
-  return _el$27;
+  return _el$31;
 }
 delegateEvents(["click", "contextmenu", "keydown"]);
 

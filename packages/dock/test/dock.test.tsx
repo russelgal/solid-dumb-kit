@@ -235,20 +235,24 @@ describe('без мыши и вид', () => {
     expect(tile('b').getAttribute('aria-current')).toBe('page')
   })
 
-  it('«ещё» берёт место, только когда без неё не влезло: «+1» не бывает; своя — по moreWhen', () => {
+  it('«ещё» берёт место, только когда без неё не влезло: «+1» не бывает; своя стоит всегда', () => {
     const [room, setRoom] = createSignal(0)
     const groups = [{ id: 'g', items: ['a', 'b', 'c', 'd'].map((id) => item(id)) }]
     // Четыре значка: 4 × 56, поле 8, черта группы 17
     const full = 4 * 56 + 8 + 17
     setRoom(full)
     flush()
-    dispose = render(() => <DumbDock groups={groups} zoom={1} room={() => room()} moreWhen="hidden" more={(hidden) => <b>{hidden().length}</b>} />, host)
+    dispose = render(() => <DumbDock groups={groups} zoom={1} room={() => room()} />, host)
     flush()
     expect(row()).toBe('a b c d')
     setRoom(full - 1)
     flush()
     expect(row()).toBe('a b | #more')
-    expect(host.querySelector('b')!.textContent).toBe('2')
+    expect(tile('#more').textContent).toContain('+2')
+    dispose()
+    dispose = render(() => <DumbDock groups={groups} zoom={1} room={2000} more={(hidden) => <b>{hidden().length}</b>} />, host)
+    flush()
+    expect(row()).toBe('a b c d | #more')
   })
 
   it('minSize — сначала ужимаются все, и только потом «ещё»', () => {
@@ -290,5 +294,130 @@ describe('без мыши и вид', () => {
     expect(tile('a').querySelector('.dumb-dock-face')!.textContent).toBe('A')
     expect(tile('m').querySelector('.dumb-dock-face')!.textContent).toBe('')
     expect(tile('m').querySelector('.dumb-dock-face')!.getAttribute('aria-label')).toBe('M')
+  })
+})
+
+describe('папка', () => {
+  const FOLDER: DumbDockGroup[] = [{ id: 'g', items: [item('a'), item('b', { href: '#b', items: ['one', 'two', 'three'].map((id) => item(id)) })] }]
+  const proto = HTMLElement.prototype
+  const panel = () => host.querySelector<HTMLElement>('[data-dock-folder]')!
+  const face = () => tile('b').querySelector<HTMLElement>('.dumb-dock-face')!
+  const leaves = () => [...panel().querySelectorAll<HTMLElement>('[data-leaf]')].map((e) => e.dataset.leaf).join(' ')
+  const click = (el: HTMLElement, more = {}) => {
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, ...more })
+    el.dispatchEvent(event)
+    flush()
+    return event
+  }
+  let captured = false
+  beforeEach(() => {
+    captured = false
+    const toggle = (el: HTMLElement, newState: string) => {
+      if ((el.dataset.open === '') === (newState === 'open')) return
+      el.toggleAttribute('data-open', newState === 'open')
+      el.dispatchEvent(Object.assign(new Event('beforetoggle'), { newState }))
+    }
+    Object.assign(proto, {
+      showPopover(this: HTMLElement) { toggle(this, 'open') },
+      hidePopover(this: HTMLElement) { toggle(this, 'closed'); flush() },
+      setPointerCapture() { captured = true },
+      hasPointerCapture: () => captured,
+    })
+  })
+
+  it('щелчок открывает и не ведёт по ссылке, второй закрывает не открывая; с Cmd — ссылка', () => {
+    const on = { ...spies(), onFolder: vi.fn() }
+    mount({ groups: FOLDER, ...on })
+    expect(click(face()).defaultPrevented).toBe(true)
+    expect(leaves()).toBe('one two three')
+    expect(on.onFolder).toHaveBeenLastCalledWith('b')
+    expect(face().getAttribute('aria-expanded')).toBe('true')
+    pointer(face(), 'pointerdown', 0)
+    panel().hidePopover()
+    click(face())
+    expect(on.onFolder).toHaveBeenLastCalledWith(null)
+    expect(leaves()).toBe('')
+    host.addEventListener('click', (e) => { expect(e.defaultPrevented).toBe(false); e.preventDefault() }, { once: true })
+    click(face(), { metaKey: true })
+    expect(leaves()).toBe('')
+    expect(on.onOpen).not.toHaveBeenCalled()
+  })
+
+  it('подпункт открывают щелчком: папка закрылась, пришёл он, а не раздел', () => {
+    const on = spies()
+    mount({ groups: FOLDER, ...on })
+    click(face())
+    click(panel().querySelector<HTMLElement>('[data-leaf=two] button')!)
+    expect(on.onOpen).toHaveBeenCalledTimes(1)
+    expect(on.onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 'two' }), expect.anything())
+    expect(leaves()).toBe('')
+  })
+
+  it('держат — открылась; ведут — подсвечен; отпустили на нём — открыт, мимо — закрылась', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const on = spies()
+    mount({ groups: FOLDER, ...on })
+    const hold = () => {
+      pointer(face(), 'pointerdown', 180)
+      vi.advanceTimersByTime(500)
+      flush()
+    }
+    const under = vi.fn<() => Element | null>()
+    document.elementFromPoint = under
+    hold()
+    expect(leaves()).toBe('one two three')
+    expect(captured).toBe(true)
+    under.mockImplementation(() => panel().querySelector('[data-leaf=three] button'))
+    pointer(panel(), 'pointermove', 0)
+    flush()
+    expect(panel().querySelector('[data-aimed]')!.getAttribute('data-leaf')).toBe('three')
+    pointer(panel(), 'pointerup', 0)
+    flush()
+    expect(on.onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 'three' }), expect.anything())
+    vi.advanceTimersByTime(1)
+    hold()
+    under.mockReturnValue(document.body)
+    pointer(panel(), 'pointerup', 0)
+    flush()
+    expect(leaves()).toBe('')
+    expect(on.onOpen).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(1)
+  })
+
+  it('стрелка от дока открывает и ставит фокус на первый', () => {
+    mount({ groups: FOLDER, side: 'left' })
+    face().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+    flush()
+    expect(document.activeElement!.closest<HTMLElement>('[data-leaf]')!.dataset.leaf).toBe('one')
+  })
+
+  it('слоёв столько, сколько подпунктов, но не больше пяти; число — в подписи', () => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => item(`i${i}`))
+    mount({ groups: [{ id: 'g', items: [item('a'), item('b', { items: many(3) }), item('c', { items: many(20) })] }] })
+    const layers = (id: string) => tile(id).querySelector<HTMLElement>('.dumb-dock-body')!.style.getPropertyValue('--dumb-dock-stack')
+    expect(['a', 'b', 'c'].map(layers)).toEqual(['', '3', '5'])
+    expect(tile('c').querySelector('.dumb-dock-hint')!.textContent).toBe('20')
+    expect(tile('a').querySelector('.dumb-dock-hint')).toBeNull()
+  })
+
+  it('more="folder" — непоместившееся папкой', () => {
+    const groups = [{ id: 'g', items: ['a', 'b', 'c', 'd'].map((id) => item(id)) }]
+    mount({ groups, room: 4 * 56, more: 'folder' })
+    click(tile('#more').querySelector('button')!)
+    expect(leaves()).toBe('c d')
+  })
+
+  it('папку убрали открытой — док не остаётся замершим', async () => {
+    const onFolder = vi.fn()
+    const [room, setRoom] = createSignal(4 * 56)
+    const groups = [{ id: 'g', items: ['a', 'b', 'c', 'd'].map((id) => item(id)) }]
+    dispose = render(() => <DumbDock groups={groups} zoom={1} room={room()} more="folder" onFolder={onFolder} />, host)
+    flush()
+    click(tile('#more').querySelector('button')!)
+    expect(onFolder).toHaveBeenLastCalledWith('#more')
+    setRoom(2000)
+    flush()
+    await Promise.resolve()
+    expect(onFolder).toHaveBeenLastCalledWith(null)
   })
 })

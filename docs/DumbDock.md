@@ -35,6 +35,8 @@ So does each item:
 - `fixed` — never moves or closes and is never pushed aside (Finder in macOS);
 - `closable: false` — no cross, cannot be dragged out;
 - `pinned` — stays in the dock when closed; with `compactPinned` its tile shrinks to the icon;
+- `items` — sub-items: the icon becomes a [folder](#folder);
+- `image` — a picture instead of the icon class: an app logo;
 - `open` — the dot under the icon: running. When not set, the dot marks `active`.
 
 **Pinning** is a group with `accepts: true`: dropping an item there calls `onMove` with
@@ -48,17 +50,33 @@ that group in `to`. Dragging a pinned item out calls `onUnpin`, not `onClose`.
 - **middle click** — close;
 - **Alt+arrows, Delete** — the same from the keyboard.
 
+## Folder
+
+An item with `items` is a folder, as in the macOS Dock. It opens on click, long press or the
+arrow pointing away from the dock; without releasing you can move to a sub-item and let go
+there. Cmd/Ctrl + click opens the item's own link in a new tab. Sub-items are rendered by
+the same `face`; clicks on them arrive in `onOpen`.
+
+A stack shows under the icon — one layer per sub-item, up to five; the exact number is in
+the label. The layers take their colour from the `--dumb-dock-tone` CSS variable on the
+tile. A custom `face` should pass `aria-haspopup` and `aria-expanded` to its link.
+
+`more="folder"` shows the overflow as a folder too. `onFolder` tells that a folder is open,
+so the panel around must not hide.
+
 ## Look
 
 `view="icons"` — icons that grow towards the pointer (`zoom`) at the window edge.
 `view="labels"` — labelled tiles with the same gestures. `view="auto"` — tiles while they
 all fit, icons otherwise.
 
+With `minSize` the icons first shrink down to it — all at once, as in macOS.
+
 What does not fit is taken from the end of the longest group and hidden behind “+N”. The
 active and `fixed` items always stay. Use `more` to render your own list.
 
 Styling is daisyUI classes; `classes` replaces them part by part: `plate`, `body`, `face`,
-`icon`, `name`, `label`, `close`, `badge`, `sep`, `tool`.
+`icon`, `name`, `label`, `close`, `badge`, `sep`, `tool`, `folder` (the folder), `leaf` (a tile in it).
 
 Hiding at the edge is the job of [DumbEdgePanel](DumbEdgePanel.md): put the dock inside it.
 Keep the dock centred: it grows both ways.
@@ -76,11 +94,14 @@ Keep the dock centred: it grows both ways.
 | `onMove` | `({ id, from, to, order }) => void` | moved; `order` is the new order of group `to` |
 | `onDrag` | `(id \| null) => void` | picked up or released |
 | `tools` | `DumbDockTool[]` | service tiles at the end |
-| `more` | `false \| (hidden) => JSX.Element` | your own overflow button |
+| `onLongPress` | `(item, event) => boolean \| void` | the icon is held; `true` takes the press over |
+| `onFolder` | `(id \| null) => void` | a folder opened or closed |
+| `more` | `false \| 'folder' \| (hidden) => JSX.Element` | the overflow: hide, a folder, your own button |
+| `minSize` | `number` | how small the icons may shrink when they do not fit, px |
 | `size`, `gap`, `zoom` | `number` | 48, 8 and 1.85 (tiles do not grow) |
 | `compactPinned` | `boolean` | a pinned tile shows only its icon |
-| `room` | `number` | space for the dock, px; the window minus margins by default |
-| `still` | `boolean` | no magnification: a menu is open nearby |
+| `room` | `number \| (screen) => number` | space for the dock, px, or computed from the window side; the window minus margins by default |
+| `still` | `boolean \| 'hold'` | a menu is open nearby: no magnification, or freeze as is |
 | `animate` | `boolean` | `false` — no motion; follows `prefers-reduced-motion` when not set |
 | `closeSide` | `'left' \| 'right' \| 'auto'` | side of the cross |
 | `face` | `(props) => JSX.Element` | your router's `Link` |

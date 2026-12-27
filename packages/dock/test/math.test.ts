@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { centersOf, fitGroups, grow, lengthOf, nearestSlot, slotsFor, spread, type SlotEntry } from '../src/dockMath'
+import { centersOf, fitGroups, folderPlace, grow, lengthOf, nearestSlot, slotsFor, spread, type SlotEntry } from '../src/dockMath'
 
 describe('рост к мыши', () => {
   it('сдвиг — сумма роста: значки раздвигаются ровно настолько, насколько выросли', () => {
@@ -60,4 +60,22 @@ it('не влезло: прячется конец самой длинной г�
   const shown = fitGroups([g(['a', 'b', 'c', 'd'], 'd'), g(['x', 'y'])], 10, 200)
   expect([...shown]).toEqual(['a', 'd', 'x', 'y'])
   expect(fitGroups([g(['a'], 'a')], 10, 5).has('a')).toBe(true)
+})
+
+describe('folderPlace', () => {
+  const box = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height })
+  const screen = { width: 1000, height: 800 }
+  const folder = { width: 200, height: 300 }
+
+  it('напротив значка, зазор — хвостик; у края окна папка сдвинута, хвостик остаётся на значке', () => {
+    const dock = box(100, 732, 800, 60)
+    expect(folderPlace('bottom', box(480, 740, 40, 40), dock, folder, screen)).toEqual({ left: 400, top: 420, tail: 100 })
+    expect(folderPlace('bottom', box(20, 740, 40, 40), dock, folder, screen)).toEqual({ left: 8, top: 420, tail: 32 })
+    expect(folderPlace('right', box(948, 380, 40, 40), box(932, 100, 60, 600), folder, screen)).toEqual({ left: 720, top: 250, tail: 150 })
+  })
+
+  it('спрятанный док ещё едет — место там, где он встанет', () => {
+    expect(folderPlace('bottom', box(480, 808, 40, 40), box(100, 800, 800, 60), folder, screen).top).toBe(420)
+    expect(folderPlace('left', box(-60, 380, 40, 40), box(-68, 100, 60, 600), folder, screen).left).toBe(80)
+  })
 })

@@ -8,6 +8,8 @@ export type DumbDockItem = {
     hint?: string;
     /** Класс значка */
     icon?: string;
+    /** Картинка вместо значка: логотип программы */
+    image?: string;
     /** Две-четыре буквы под значком: пять одинаковых документов иначе не различить */
     caption?: string;
     /** Счётчик на углу */
@@ -25,6 +27,11 @@ export type DumbDockItem = {
     closable?: boolean;
     /** Подпрыгивает: просит внимания */
     attention?: boolean;
+    /**
+     * Подпункты: значок становится папкой. Она раскрывается щелчком и долгим нажатием, ссылка
+     * самого значка остаётся для новой вкладки. Их число — слоями под значком и в подписи
+     */
+    items?: readonly DumbDockItem[];
 };
 export type DumbDockGroup = {
     id: string;
@@ -59,10 +66,13 @@ export type DumbDockFaceProps = {
     view: DumbDockView;
     class: string;
     'aria-label': string;
+    /** У папки: передать ссылке как есть */
+    'aria-haspopup'?: 'dialog';
+    'aria-expanded'?: 'true' | 'false';
     title?: string;
     children: JSX.Element;
 };
-export type DumbDockClasses = Partial<Record<'root' | 'plate' | 'tile' | 'body' | 'face' | 'icon' | 'name' | 'label' | 'close' | 'badge' | 'sep' | 'tool', string>>;
+export type DumbDockClasses = Partial<Record<'root' | 'plate' | 'tile' | 'body' | 'face' | 'icon' | 'name' | 'label' | 'close' | 'badge' | 'sep' | 'tool' | 'folder' | 'leaf', string>>;
 export type DumbDockProps = {
     groups: readonly DumbDockGroup[];
     /** `icons` — значки, `labels` — плашки с названиями, `auto` — плашки, пока все помещаются */
@@ -71,7 +81,7 @@ export type DumbDockProps = {
     side?: EdgeSide;
     /** Ключ открытого сейчас */
     active?: string;
-    /** Щёлкнули по значку. У `href` переход делает браузер */
+    /** Щёлкнули по значку или подпункту папки. У `href` переход делает браузер */
     onOpen?: (item: DumbDockItem, e: MouseEvent) => void;
     /**
      * Значок держат на месте, как в Dock macOS: открыть своё меню или папку. `true` — забрали нажатие: щелчка
@@ -87,12 +97,15 @@ export type DumbDockProps = {
     onContextMenu?: (item: DumbDockItem, e: MouseEvent) => void;
     /** Взяли или отпустили (`null`): панель вокруг не должна прятаться */
     onDrag?: (id: string | null) => void;
+    /** Открыли папку или закрыли (`null`): панель вокруг не должна прятаться */
+    onFolder?: (id: string | null) => void;
     /** Служебное в конце ряда: не двигается и не закрывается */
     tools?: readonly DumbDockTool[];
-    /** Кнопка «ещё» вместо готовой: функция получает непоместившееся. `false` — не нужна */
-    more?: false | ((hidden: () => DumbDockItem[]) => JSX.Element);
-    /** Своя кнопка «ещё» (`more`): `always` — стоит всегда, `hidden` — только когда что-то не поместилось */
-    moreWhen?: 'always' | 'hidden';
+    /**
+     * Непоместившееся: по умолчанию списком, `folder` — папкой, `false` — не показывать.
+     * Функция — своя кнопка, стоит всегда
+     */
+    more?: false | 'folder' | ((hidden: () => DumbDockItem[]) => JSX.Element);
     /** Подпись кнопки «ещё» */
     moreLabel?: string;
     /** Закреплённая плашка — один значок без названия, как вкладка браузера; по умолчанию название остаётся */

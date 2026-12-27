@@ -3,6 +3,8 @@
 // Док — последовательность элементов вдоль одной оси: значки, плашки разной длины и
 // черты между группами. Всё считается от их длин, места в окне здесь не нужны.
 
+import type { EdgeSide } from '@solid-dumb-kit/edge-panel'
+
 /** Прибавка роста на расстоянии `d` от мыши: `zoom` под ней, ноль дальше `reach` */
 export const grow = (d: number, zoom: number, reach: number) =>
   Math.abs(d) >= reach ? 0 : ((zoom - 1) * (1 + Math.cos((Math.PI * d) / reach))) / 2
@@ -127,4 +129,35 @@ export function fitGroups(groups: readonly FitGroup[], gap: number, room: number
     longest.splice(at, 1)
   }
   return new Set(left.flatMap((g) => g.map((i) => i.id)))
+}
+
+type Box = { left: number; top: number; right: number; bottom: number; width: number; height: number }
+type Size = { width: number; height: number }
+/** Поле до края окна и зазор между значком и папкой — ровно хвостик, px */
+const EDGE = 8
+export const TAIL = 12
+
+/**
+ * Где встать папке: напротив значка, но целиком в окне; `tail` — куда смотрит хвостик.
+ * Поперёк — от края дока или значка, выросшего над ним; спрятанный док ещё едет, поэтому
+ * берём место, где он встанет.
+ */
+export function folderPlace(side: EdgeSide, face: Box, dock: Box, folder: Size, screen: Size): { left: number; top: number; tail: number } {
+  const inside = (at: number, size: number, room: number) => Math.max(EDGE, Math.min(at - size / 2, room - size - EDGE))
+  if (side === 'left' || side === 'right') {
+    const at = face.top + face.height / 2
+    const top = inside(at, folder.height, screen.height)
+    const left =
+      side === 'left'
+        ? Math.max(face.right, dock.right, dock.width + EDGE) + TAIL
+        : Math.min(face.left, dock.left, screen.width - dock.width - EDGE) - TAIL - folder.width
+    return { left, top, tail: at - top }
+  }
+  const at = face.left + face.width / 2
+  const left = inside(at, folder.width, screen.width)
+  const top =
+    side === 'top'
+      ? Math.max(face.bottom, dock.bottom, dock.height + EDGE) + TAIL
+      : Math.min(face.top, dock.top, screen.height - dock.height - EDGE) - TAIL - folder.height
+  return { left, top, tail: at - left }
 }

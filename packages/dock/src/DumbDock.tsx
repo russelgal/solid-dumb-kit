@@ -10,6 +10,7 @@ import { createEffect, createMemo, createSignal, createUniqueId, For, onCleanup,
 import { Dynamic, type JSX } from '@solidjs/web'
 import type { EdgeSide } from '@solid-dumb-kit/edge-panel'
 import { injectStyle, refCleanup, resolveCloseSide, shouldAnimate, type CloseSideOption } from '@solid-dumb-kit/shared'
+import { DockBody, FOLDER_STYLES } from './DockFolder'
 import { createDockEngine, SEP } from './dockCore'
 import { fitGroups, slotsFor, type SlotEntry } from './dockMath'
 
@@ -20,6 +21,8 @@ export type DumbDockItem = {
   hint?: string
   /** Класс значка */
   icon?: string
+  /** Картинка вместо значка: логотип программы */
+  image?: string
   /** Две-четыре буквы под значком: пять одинаковых документов иначе не различить */
   caption?: string
   /** Счётчик на углу */
@@ -37,6 +40,11 @@ export type DumbDockItem = {
   closable?: boolean
   /** Подпрыгивает: просит внимания */
   attention?: boolean
+  /**
+   * Подпункты: значок становится папкой. Она раскрывается щелчком и долгим нажатием, ссылка
+   * самого значка остаётся для новой вкладки. Их число — слоями под значком и в подписи
+   */
+  items?: readonly DumbDockItem[]
 }
 
 export type DumbDockGroup = {
@@ -76,11 +84,14 @@ export type DumbDockFaceProps = {
   view: DumbDockView
   class: string
   'aria-label': string
+  /** У папки: передать ссылке как есть */
+  'aria-haspopup'?: 'dialog'
+  'aria-expanded'?: 'true' | 'false'
   title?: string
   children: JSX.Element
 }
 
-export type DumbDockClasses = Partial<Record<'root' | 'plate' | 'tile' | 'body' | 'face' | 'icon' | 'name' | 'label' | 'close' | 'badge' | 'sep' | 'tool', string>>
+export type DumbDockClasses = Partial<Record<'root' | 'plate' | 'tile' | 'body' | 'face' | 'icon' | 'name' | 'label' | 'close' | 'badge' | 'sep' | 'tool' | 'folder' | 'leaf', string>>
 
 export type DumbDockProps = {
   groups: readonly DumbDockGroup[]
@@ -90,7 +101,7 @@ export type DumbDockProps = {
   side?: EdgeSide
   /** Ключ открытого сейчас */
   active?: string
-  /** Щёлкнули по значку. У `href` переход делает браузер */
+  /** Щёлкнули по значку или подпункту папки. У `href` переход делает браузер */
   onOpen?: (item: DumbDockItem, e: MouseEvent) => void
   /**
    * Значок держат на месте, как в Dock macOS: открыть своё меню или папку. `true` — забрали нажатие: щелчка
@@ -106,12 +117,15 @@ export type DumbDockProps = {
   onContextMenu?: (item: DumbDockItem, e: MouseEvent) => void
   /** Взяли или отпустили (`null`): панель вокруг не должна прятаться */
   onDrag?: (id: string | null) => void
+  /** Открыли папку или закрыли (`null`): панель вокруг не должна прятаться */
+  onFolder?: (id: string | null) => void
   /** Служебное в конце ряда: не двигается и не закрывается */
   tools?: readonly DumbDockTool[]
-  /** Кнопка «ещё» вместо готовой: функция получает непоместившееся. `false` — не нужна */
-  more?: false | ((hidden: () => DumbDockItem[]) => JSX.Element)
-  /** Своя кнопка «ещё» (`more`): `always` — стоит всегда, `hidden` — только когда что-то не поместилось */
-  moreWhen?: 'always' | 'hidden'
+  /**
+   * Непоместившееся: по умолчанию списком, `folder` — папкой, `false` — не показывать.
+   * Функция — своя кнопка, стоит всегда
+   */
+  more?: false | 'folder' | ((hidden: () => DumbDockItem[]) => JSX.Element)
   /** Подпись кнопки «ещё» */
   moreLabel?: string
   /** Закреплённая плашка — один значок без названия, как вкладка браузера; по умолчанию название остаётся */
@@ -195,7 +209,12 @@ const STYLES = `
   .dumb-dock[data-side=top] { --dumb-dock-hop: 0 40% }
   .dumb-dock[data-side=left] { --dumb-dock-hop: 40% 0 }
   .dumb-dock[data-side=right] { --dumb-dock-hop: -40% 0 }
-`
+${FOLDER_STYLES}`
+
+const FOLDER_LOOK = {
+  folder: 'bg-base-200 text-base-content shadow-xl',
+  leaf: 'rounded-xl bg-linear-to-b from-white/25 to-black/10 shadow-md',
+}
 
 /** Вид кита по умолчанию: темой daisyUI. Потребитель меняет по частям — `classes` */
 const LOOK: Record<DumbDockView, Required<DumbDockClasses>> = {
@@ -212,6 +231,7 @@ const LOOK: Record<DumbDockView, Required<DumbDockClasses>> = {
     badge: 'badge badge-error badge-xs absolute -top-1 -right-1 z-1 font-semibold',
     sep: '',
     tool: 'bg-base-300 text-base-content',
+    ...FOLDER_LOOK,
   },
   labels: {
     root: 'text-base-content',
@@ -226,6 +246,7 @@ const LOOK: Record<DumbDockView, Required<DumbDockClasses>> = {
     badge: 'badge badge-error badge-xs font-semibold',
     sep: '',
     tool: '',
+    ...FOLDER_LOOK,
   },
 }
 
@@ -245,13 +266,13 @@ const DefaultFace = (p: DumbDockFaceProps) => (
   <Show
     when={p.item.href}
     fallback={
-      <button type="button" class={p.class} aria-label={p['aria-label']} title={p.title}>
+      <button type="button" class={p.class} aria-label={p['aria-label']} aria-haspopup={p['aria-haspopup']} aria-expanded={p['aria-expanded']} title={p.title}>
         {p.children}
       </button>
     }
   >
     {(href) => (
-      <a href={href()} class={p.class} aria-label={p['aria-label']} title={p.title} draggable="false">
+      <a href={href()} class={p.class} aria-label={p['aria-label']} aria-haspopup={p['aria-haspopup']} aria-expanded={p['aria-expanded']} title={p.title} draggable="false">
         {p.children}
       </a>
     )}
@@ -280,7 +301,7 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
     window.addEventListener('resize', onResize)
     onCleanup(() => window.removeEventListener('resize', onResize))
   }
-  const customMore = () => typeof props.more === 'function' && props.moreWhen !== 'hidden'
+  const customMore = () => typeof props.more === 'function'
   const room = () => (typeof props.room === 'function' ? props.room(screen()) : (props.room ?? screen() - 128))
   const zoomOf = (view: DumbDockView) => props.zoom ?? (view === 'icons' ? 1.85 : 1)
   /** Сторона значка: не влезли все — ужимается до `minSize`, как Dock macOS, и только потом прячет лишнее */
@@ -396,6 +417,17 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
   }
 
   const [listOpen, setListOpen] = createSignal(false)
+  const [folder, setFolder] = createSignal<string | null>(null)
+  let opened: string | null = null
+  /** Соседняя папка закрывается уже ПОСЛЕ того, как открылась новая, — её «закрылась» не затирает */
+  const onFolder = (id: string, open: boolean) => {
+    if (open ? opened === id : opened !== id) return
+    opened = open ? id : null
+    setFolder(opened)
+    props.onFolder?.(opened)
+  }
+  const expanded = (id: string) => (folder() === id ? 'true' : 'false')
+  const folders = new Map<string, () => void>()
   const engine =
     typeof window === 'undefined'
       ? undefined
@@ -417,7 +449,11 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
           onLong: (i, event) =>
             untrack(() => {
               const e = entries()[i]
-              return e?.kind === 'tile' && props.onLongPress?.(e.item, event) === true
+              if (e?.kind !== 'tile') return false
+              if (props.onLongPress?.(e.item, event) === true) return true
+              if (!e.item.items?.length) return false
+              folders.get(e.id)?.()
+              return true
             }),
           onHold: (i) => props.onDrag?.(i === null ? null : (entries()[i]?.id ?? null)),
           onMove: move,
@@ -433,13 +469,14 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
     () => { engine?.sync() },
   )
   createEffect(
-    () => listOpen() || (props.still ?? false),
+    () => (folder() !== null ? 'hold' : listOpen() || (props.still ?? false)),
     (value) => { engine?.still(value) },
   )
 
   const cls = (part: keyof DumbDockClasses) => props.classes?.[part] ?? LOOK[view()][part]
   const animated = () => shouldAnimate(props.animate)
-  const title = (item: DumbDockItem) => [item.label, item.hint].filter(Boolean).join(' · ')
+  const hintOf = (item: DumbDockItem) => item.hint ?? (item.items?.length ? String(item.items.length) : undefined)
+  const title = (item: DumbDockItem) => [item.label, hintOf(item)].filter(Boolean).join(' · ')
 
   /** С клавиатуры: Alt+стрелки двигают, Delete закрывает */
   const onKey = (index: number, e: KeyboardEvent & { currentTarget: HTMLElement }) => {
@@ -472,6 +509,25 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
     </span>
   )
 
+  const Body = (p: { id: string; title: string; class?: string; items?: readonly DumbDockItem[]; stack?: boolean; children: JSX.Element }) => (
+    <DockBody
+      id={p.id}
+      title={p.title}
+      side={side()}
+      class={p.class}
+      items={p.items}
+      stack={p.stack}
+      shown={folder() === p.id}
+      folders={folders}
+      onToggle={(open) => onFolder(p.id, open)}
+      onOpen={(item, e) => props.onOpen?.(item, e)}
+      face={props.face ?? DefaultFace}
+      classes={{ folder: cls('folder'), leaf: cls('leaf') }}
+    >
+      {p.children}
+    </DockBody>
+  )
+
   const Tile = (p: { item: DumbDockItem; index: number }) => {
     const active = () => p.item.id === props.active
     return (
@@ -484,7 +540,7 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
         data-attention={p.item.attention ? '' : undefined}
         aria-current={active() ? 'page' : undefined}
         onClick={(e) => {
-          if (!(e.target as Element).closest('[data-dock-nodrag]')) props.onOpen?.(p.item, e)
+          if (!p.item.items?.length && !(e.target as Element).closest('[data-dock-nodrag]')) props.onOpen?.(p.item, e)
         }}
         onAuxClick={(e) => {
           if (e.button !== 1) return
@@ -494,22 +550,27 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
         onContextMenu={(e) => props.onContextMenu?.(p.item, e)}
         onKeyDown={(e) => onKey(p.index, e)}
       >
-        <Tip label={p.item.label} hint={p.item.hint} pinned={p.item.pinned} />
-        <div class={['dumb-dock-body', cls('body')]}>
+        <Tip label={p.item.label} hint={hintOf(p.item)} pinned={p.item.pinned} />
+        <Body id={p.item.id} title={p.item.label} class={cls('body')} items={p.item.items} stack={view() === 'icons'}>
           <Dynamic
             component={props.face ?? DefaultFace}
             item={p.item}
             view={view()}
             class={`dumb-dock-face ${cls('face')} ${view() === 'icons' ? (p.item.tone ?? 'bg-neutral text-neutral-content') : ''}`}
             aria-label={title(p.item)}
+            aria-haspopup={p.item.items?.length ? 'dialog' : undefined}
+            aria-expanded={p.item.items?.length ? expanded(p.item.id) : undefined}
             title={view() === 'labels' ? title(p.item) : undefined}
           >
-            <Show when={p.item.icon}>
-              <span class={[cls('icon'), p.item.icon, { 'scale-80': view() === 'icons' && !!p.item.caption }]} aria-hidden="true" />
+            <Show
+              when={p.item.image}
+              fallback={<Show when={p.item.icon}><span class={[cls('icon'), p.item.icon, { 'scale-80': view() === 'icons' && !!p.item.caption }]} aria-hidden="true" /></Show>}
+            >
+              {(src) => <img src={src()} alt="" class={cls('icon')} draggable="false" />}
             </Show>
             <Show when={view() === 'labels'} fallback={<Show when={p.item.caption}><span class="text-[10px] leading-none font-semibold tabular-nums">{p.item.caption}</span></Show>}>
               {/* Без значка сжимать не до чего */}
-              <Show when={!props.compactPinned || !p.item.pinned || !p.item.icon} fallback={p.item.caption}>
+              <Show when={!props.compactPinned || !p.item.pinned || !(p.item.icon || p.item.image)} fallback={p.item.caption}>
                 <span class={cls('name')}>{p.item.label}</span>
               </Show>
             </Show>
@@ -531,7 +592,7 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
               </svg>
             </button>
           </Show>
-        </div>
+        </Body>
         <Show when={p.item.open ?? active()}>
           <span class="dumb-dock-dot" aria-hidden="true" />
         </Show>
@@ -539,13 +600,20 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
     )
   }
 
-  const Fixed = (p: { id: string; label: string; children: JSX.Element }) => (
+  const Fixed = (p: { id: string; label: string; items?: readonly DumbDockItem[]; children: JSX.Element }) => (
     <div class={['dumb-dock-tile group', cls('tile')]} data-dock="tool" data-id={p.id}>
       <Tip label={p.label} />
-      <div class="dumb-dock-body">{p.children}</div>
+      <Body id={p.id} title={p.label} items={p.items}>{p.children}</Body>
     </div>
   )
   const toolFace = () => `dumb-dock-face ${cls('face')} ${cls('tool')} ${view() === 'labels' ? 'px-2' : ''}`
+
+  /** Непоместившееся папкой: те же плитки, что в доке */
+  const MoreFolder = () => (
+    <button type="button" class={toolFace()} aria-label={`${props.labels?.more ?? 'Ещё'}: ${hidden().length}`} aria-haspopup="dialog" aria-expanded={expanded(MORE)}>
+      <span class="text-sm font-semibold tabular-nums">+{hidden().length}</span>
+    </button>
+  )
 
   /** Готовый список непоместившегося: Popover API и якорь daisyUI */
   const More = () => (
@@ -616,8 +684,8 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
                 />
               </Show>
               <Show when={is('more')}>
-                <Fixed id={MORE} label={props.moreLabel ?? `${props.labels?.more ?? 'Ещё'}: ${hidden().length}`}>
-                  {typeof props.more === 'function' ? props.more(hidden) : <More />}
+                <Fixed id={MORE} label={props.moreLabel ?? `${props.labels?.more ?? 'Ещё'}: ${hidden().length}`} items={props.more === 'folder' ? hidden() : undefined}>
+                  {typeof props.more === 'function' ? props.more(hidden) : props.more === 'folder' ? <MoreFolder /> : <More />}
                 </Fixed>
               </Show>
               <Show when={is('tool')}>
