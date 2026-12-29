@@ -175,6 +175,7 @@ function folderPlace(side, face, dock, folder, screen) {
 
 // src/DockFolder.tsx
 var STACK_MAX = 5;
+var NO_ITEMS = [];
 var layersOf = (items) => Math.min(Math.max(items - 1, 1), STACK_MAX);
 var layer = (at) => {
   const nth = `min(${at}, var(--dumb-dock-stack))`;
@@ -215,7 +216,7 @@ var AWAY = { bottom: "ArrowUp", top: "ArrowDown", left: "ArrowRight", right: "Ar
 function DockBody(props) {
   const [place, setPlace] = createSignal2({ left: 0, top: 0, tail: 0 });
   const [aimed, setAimed] = createSignal2();
-  const items = createMemo(() => props.items ?? []);
+  const items = createMemo(() => props.items ?? NO_ITEMS);
   let body;
   let panel;
   let pressed;

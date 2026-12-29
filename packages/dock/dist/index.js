@@ -180,6 +180,7 @@ var _tmpl$9 = /* @__PURE__ */ template(`<span>`);
 var _tmpl$0 = /* @__PURE__ */ template(`<img alt draggable=false>`);
 var _tmpl$1 = /* @__PURE__ */ template(`<button type=button class=dumb-dock-leaf-action><span aria-hidden=true>`);
 var STACK_MAX = 5;
+var NO_ITEMS = [];
 var layersOf = (items) => Math.min(Math.max(items - 1, 1), STACK_MAX);
 var layer = (at) => {
   const nth = `min(${at}, var(--dumb-dock-stack))`;
@@ -231,7 +232,7 @@ function DockBody(props) {
     tail: 0
   });
   const [aimed, setAimed] = createSignal();
-  const items = createMemo(() => props.items ?? []);
+  const items = createMemo(() => props.items ?? NO_ITEMS);
   let body;
   let panel;
   let pressed;

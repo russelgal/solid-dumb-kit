@@ -9,6 +9,8 @@ import { folderPlace, TAIL } from './dockMath'
 
 /** Слоёв в стопке не больше: тоньше двух пикселей их не различить */
 const STACK_MAX = 5
+/** Один пустой список на все значки без подпунктов: новый `[]` на каждый пересчёт — UNSTABLE_MEMO_OUTPUT */
+const NO_ITEMS: readonly DumbDockItem[] = []
 
 /** Листов в стопке — по числу подпунктов, и верхний — сама плитка. Подпункт один — слой всё равно есть: иначе папку не отличить от ссылки */
 const layersOf = (items: number) => Math.min(Math.max(items - 1, 1), STACK_MAX)
@@ -82,7 +84,7 @@ export function DockBody(props: {
   const [place, setPlace] = createSignal({ left: 0, top: 0, tail: 0 })
   /** Подпункт под указателем, пока кнопку держат: у захваченного указателя своего `:hover` нет */
   const [aimed, setAimed] = createSignal<string>()
-  const items = createMemo(() => props.items ?? [])
+  const items = createMemo(() => props.items ?? NO_ITEMS)
   let body: HTMLElement | undefined
   let panel: HTMLDivElement | undefined
   /** Чем нажали: пока не отпустили, указатель держит папка */
