@@ -14,20 +14,38 @@
 // туда, откуда пришли, закрытие по клику на подложку (нативно оно не работает —
 // клик по `::backdrop` приходит на сам `<dialog>`), и защита от закрытия, когда
 // в форме есть несохранённое.
+//
+// СОДЕРЖИМОЕ ДОЖИВАЕТ ДО КОНЦА ЗАКРЫТИЯ — если окно открывают значением
+// (`when`), а не флагом (`open`). Окно обычно открыто, пока есть «что
+// показывать» — запись, день, вопрос, — и содержимое рисуют из того же
+// значения. Закрыли — значение погасло, содержимое исчезло, а окно ещё треть
+// секунды сжимало и гасило пустую коробку. С `when` значение держит само окно:
+// дети получают его аксессором и живут, пока закрытие не доиграно.
 
-import { createEffect, onCleanup, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, onCleanup, Show } from 'solid-js'
+import type { Accessor } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { injectStyle, resolveCloseSide, shouldAnimate, type CloseSideOption } from '@solid-dumb-kit/shared'
 
-export type DumbModalProps = {
-  open: () => boolean
+/** Часть окна: готовая разметка или — у окна с `when` — функция от значения. */
+export type DumbModalPart<T> = JSX.Element | ((value: Accessor<T>) => JSX.Element)
+
+export type DumbModalProps<T = unknown> = {
+  /** открыто ли; либо это, либо `when` */
+  open?: () => boolean
+  /**
+   * Что показывает окно: запись, день, вопрос. Есть значение — окно открыто,
+   * пусто — закрывается. Дети, заголовок и низ функцией получают значение
+   * аксессором, и оно не гаснет, пока окно доигрывает закрытие.
+   */
+  when?: T | false | null | undefined
   onClose: () => void
 
   /** заголовок; не задан — шапки нет вовсе */
-  title?: JSX.Element
+  title?: DumbModalPart<T>
   /** низ окна: кнопки */
-  footer?: JSX.Element
-  children: JSX.Element
+  footer?: DumbModalPart<T>
+  children: DumbModalPart<T>
 
   /**
    * Спросить перед закрытием. Вернул `false` — окно остаётся. Сюда вешают
@@ -75,11 +93,31 @@ const STYLES = `
   .dumb-modal-body { max-height: 70vh; overflow: auto; overscroll-behavior: contain }
 `
 
-export function DumbModal(props: DumbModalProps) {
+export function DumbModal<T = unknown>(props: DumbModalProps<T>) {
   injectStyle('modal', STYLES)
 
   let dialog!: HTMLDialogElement
+  let box!: HTMLDivElement
   let returnTo: HTMLElement | null = null
+
+  /** окно открывают значением: тогда оно же его и держит */
+  const byValue = 'when' in props
+  const wanted = () => (byValue ? !!props.when : !!props.open?.())
+
+  // «Закрытие доиграно». Любая смена значения (открыли, закрыли, другая
+  // запись) начинает отсчёт заново — поэтому сигнал производный.
+  const [shut, setShut] = createSignal(() => (props.when, false))
+  /** последнее значение: живёт, пока окно гаснет */
+  const held = createMemo<T | undefined>((last) => props.when || (shut() ? undefined : last))
+  /** какое по счёту открытие-закрытие: устаревшему «доиграно» верить нельзя */
+  let turn = 0
+
+  /** часть окна: функцию от значения зовём, пока значение держится */
+  const part = (piece: () => DumbModalPart<T>) => {
+    const made = piece()
+    if (!byValue || typeof made !== 'function') return made as JSX.Element
+    return <Show when={held()}>{(value) => made(value as Accessor<T>)}</Show>
+  }
 
   /** сторона крестика: проп, общая настройка приложения или платформа */
   const side = () => resolveCloseSide(props.closeSide)
@@ -112,9 +150,10 @@ export function DumbModal(props: DumbModalProps) {
    * функция только читает сигнал, вторая работает с DOM, когда он уже есть.
    */
   createEffect(
-    () => props.open(),
+    () => wanted(),
     (want) => {
       if (!dialog) return
+      const mine = ++turn
       if (want && !dialog.open) {
         // куда вернуть фокус, запоминаем ДО открытия: `showModal` его уже уводит
         returnTo = (document.activeElement as HTMLElement) ?? null
@@ -124,6 +163,13 @@ export function DumbModal(props: DumbModalProps) {
         dialog.close()
         returnTo?.focus?.()
         returnTo = null
+        // Конец закрытия спрашиваем у браузера: переходы самого окна и его
+        // коробки (daisyUI гасит и сжимает). Нет переходов — отпускаем сразу.
+        // Без поддерева: крутилка внутри содержимого не кончается никогда.
+        const moves = [dialog, box].flatMap((node) => node.getAnimations?.() ?? [])
+        void Promise.allSettled(moves.map((move) => move.finished)).then(() => {
+          if (mine === turn && !dialog.open) setShut(true)
+        })
       }
     },
   )
@@ -152,22 +198,22 @@ export function DumbModal(props: DumbModalProps) {
       }}
     >
       {/* modal-box из daisyUI: фон, скругление, тень и отступы — из темы */}
-      <div class="dumb-modal-box modal-box">
+      <div ref={box} class="dumb-modal-box modal-box">
         <Show when={props.title}>
           {/* Крестик стоит В РАЗМЕТКЕ той стороной, куда его ждёт платформа, а
               не переставляется CSS-свойством order: с order визуальный порядок
               разъезжается с порядком обхода по Tab. */}
           <div class="dumb-modal-head mb-3 flex items-center gap-3">
             <Show when={side() === 'left'}>{closeButton()}</Show>
-            <div class="dumb-modal-title flex-1 text-lg font-semibold">{props.title}</div>
+            <div class="dumb-modal-title flex-1 text-lg font-semibold">{part(() => props.title)}</div>
             <Show when={side() === 'right'}>{closeButton()}</Show>
           </div>
         </Show>
 
-        <div class="dumb-modal-body">{props.children}</div>
+        <div class="dumb-modal-body">{part(() => props.children)}</div>
 
         <Show when={props.footer}>
-          <div class="dumb-modal-foot modal-action">{props.footer}</div>
+          <div class="dumb-modal-foot modal-action">{part(() => props.footer)}</div>
         </Show>
       </div>
     </dialog>

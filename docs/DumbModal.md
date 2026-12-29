@@ -30,15 +30,30 @@ Exactly what the browser doesn't do:
   own and the event lands on the `<dialog>` itself — hence `ev.target ===
   ev.currentTarget`;
 - **guarding the close** (`onBeforeClose`). Esc closes silently, and unsaved
-  edits are gone.
+  edits are gone;
+- **content that outlives the close** (`when`). A modal is usually open while
+  there is "something to show" — a row, a day, a question — and the content is
+  rendered from that same value. Close it, the value goes away, the content
+  vanishes, and the dialog spends a third of a second fading an empty box. With
+  `when` the dialog itself holds the value: children, `title` and `footer` given
+  as functions receive it as an accessor and live until the closing has played
+  out. The browser reports the end (`getAnimations()` of the dialog), no timers.
+
+```tsx
+<DumbModal when={row()} onClose={() => setRow(null)} title={(shown) => <>Guest {shown().name}</>}>
+  {(shown) => <GuestForm guest={shown()} />}
+</DumbModal>
+```
 
 ## Props
 
 | prop | type | what it does |
 | --- | --- | --- |
-| `open` | `() => boolean` | is it open |
+| `open` | `() => boolean` | is it open; either this or `when` |
+| `when` | `T \| false \| null \| undefined` | what the dialog shows: a value means open; content lives until the close has played out |
 | `onClose` | `() => void` | close it |
-| `title`, `footer` | `JSX.Element` | header and footer; absent — not rendered |
+| `title`, `footer` | `JSX.Element \| (value) => JSX.Element` | header and footer; absent — not rendered. As a function — only with `when` |
+| `children` | `JSX.Element \| (value) => JSX.Element` | body; as a function — only with `when` |
 | `onBeforeClose` | `() => boolean \| Promise<boolean>` | `false` keeps it open |
 | `keepOnBackdrop`, `keepOnEsc` | `boolean` | don't close on outside click / Esc |
 | `width` | `string` | width; defaults to `min(560px, 92vw)` |

@@ -1,5 +1,5 @@
 // src/DumbModal.tsx
-import { createEffect as createEffect2, onCleanup as onCleanup2, Show } from "solid-js";
+import { createEffect as createEffect2, createMemo, createSignal as createSignal2, onCleanup as onCleanup2, Show } from "solid-js";
 
 // ../shared/dist/index.js
 import { onCleanup, createSignal, createEffect } from "solid-js";
@@ -68,7 +68,18 @@ var STYLES = `
 function DumbModal(props) {
   injectStyle("modal", STYLES);
   let dialog;
+  let box;
   let returnTo = null;
+  const byValue = "when" in props;
+  const wanted = () => byValue ? !!props.when : !!props.open?.();
+  const [shut, setShut] = createSignal2(() => (props.when, false));
+  const held = createMemo((last) => props.when || (shut() ? void 0 : last));
+  let turn = 0;
+  const part = (piece) => {
+    const made = piece();
+    if (!byValue || typeof made !== "function") return made;
+    return <Show when={held()}>{(value) => made(value)}</Show>;
+  };
   const side = () => resolveCloseSide(props.closeSide);
   const closeButton = () => <button
     type="button"
@@ -86,9 +97,10 @@ function DumbModal(props) {
     props.onClose();
   }
   createEffect2(
-    () => props.open(),
+    () => wanted(),
     (want) => {
       if (!dialog) return;
+      const mine = ++turn;
       if (want && !dialog.open) {
         returnTo = document.activeElement ?? null;
         dialog.showModal();
@@ -97,6 +109,10 @@ function DumbModal(props) {
         dialog.close();
         returnTo?.focus?.();
         returnTo = null;
+        const moves = [dialog, box].flatMap((node) => node.getAnimations?.() ?? []);
+        void Promise.allSettled(moves.map((move) => move.finished)).then(() => {
+          if (mine === turn && !dialog.open) setShut(true);
+        });
       }
     }
   );
@@ -120,7 +136,7 @@ function DumbModal(props) {
       {
     /* modal-box из daisyUI: фон, скругление, тень и отступы — из темы */
   }
-      <div class="dumb-modal-box modal-box">
+      <div ref={box} class="dumb-modal-box modal-box">
         <Show when={props.title}>
           {
     /* Крестик стоит В РАЗМЕТКЕ той стороной, куда его ждёт платформа, а
@@ -129,22 +145,22 @@ function DumbModal(props) {
   }
           <div class="dumb-modal-head mb-3 flex items-center gap-3">
             <Show when={side() === "left"}>{closeButton()}</Show>
-            <div class="dumb-modal-title flex-1 text-lg font-semibold">{props.title}</div>
+            <div class="dumb-modal-title flex-1 text-lg font-semibold">{part(() => props.title)}</div>
             <Show when={side() === "right"}>{closeButton()}</Show>
           </div>
         </Show>
 
-        <div class="dumb-modal-body">{props.children}</div>
+        <div class="dumb-modal-body">{part(() => props.children)}</div>
 
         <Show when={props.footer}>
-          <div class="dumb-modal-foot modal-action">{props.footer}</div>
+          <div class="dumb-modal-foot modal-action">{part(() => props.footer)}</div>
         </Show>
       </div>
     </dialog>;
 }
 
 // src/DumbModalHost.tsx
-import { createSignal as createSignal2, For, onCleanup as onCleanup3 } from "solid-js";
+import { createSignal as createSignal3, For, onCleanup as onCleanup3 } from "solid-js";
 
 // src/modalBus.ts
 function createModalBus() {
@@ -216,7 +232,7 @@ var modal = createModalBus();
 var actionClass = (kind) => kind === "primary" ? "btn btn-sm btn-neutral" : kind === "danger" ? "btn btn-sm btn-error" : "btn btn-sm";
 function DumbModalHost(props) {
   const bus = () => props.bus ?? modal;
-  const [tick, bump] = createSignal2(0, { equals: false });
+  const [tick, bump] = createSignal3(0, { equals: false });
   onCleanup3(bus().subscribe(() => bump(0)));
   const cur = () => (tick(), bus().current());
   const ask = () => cur();

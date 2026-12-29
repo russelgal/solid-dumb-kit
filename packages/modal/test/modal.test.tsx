@@ -11,7 +11,7 @@
 
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createSignal } from 'solid-js'
-import { render } from 'solid-js/web'
+import { render } from '@solidjs/web'
 import { DumbModal } from '../src'
 
 let host: HTMLDivElement
@@ -152,5 +152,84 @@ describe('фокус', () => {
 
     opener.remove()
     elsewhere.remove()
+  })
+})
+
+describe('окно открыто значением (`when`)', () => {
+  /** Переход закрытия: `finished` дёргаем сами — happy-dom анимаций не играет. */
+  function closingMove() {
+    let end!: () => void
+    const finished = new Promise<void>((resolve) => (end = resolve))
+    return { finished, end }
+  }
+
+  function mountByValue() {
+    const [row, setRow] = createSignal<{ name: string } | null>(null)
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    dispose = render(
+      () => (
+        <DumbModal when={row()} onClose={() => setRow(null)} title={(shown) => <>Гость {shown().name}</>}>
+          {(shown) => <p>тело: {shown().name}</p>}
+        </DumbModal>
+      ),
+      host,
+    )
+    return { setRow }
+  }
+
+  it('значение есть — открыто, дети и заголовок получают его', async () => {
+    const { setRow } = mountByValue()
+    expect(dialog()!.open).toBe(false)
+    setRow({ name: 'Анна' })
+    await tick()
+
+    expect(dialog()!.open).toBe(true)
+    expect(dialog()!.textContent).toContain('тело: Анна')
+    expect(dialog()!.textContent).toContain('Гость Анна')
+  })
+
+  it('закрыли — содержимое на месте, пока переход закрытия не доигран', async () => {
+    const { setRow } = mountByValue()
+    setRow({ name: 'Анна' })
+    await tick()
+    const move = closingMove()
+    dialog()!.getAnimations = () => [move as unknown as Animation]
+
+    setRow(null)
+    await tick()
+    expect(dialog()!.open).toBe(false)
+    expect(dialog()!.textContent).toContain('тело: Анна')
+    expect(dialog()!.textContent).toContain('Гость Анна')
+
+    move.end()
+    await tick()
+    expect(dialog()!.textContent).not.toContain('Анна')
+  })
+
+  it('переходов нет — содержимое уходит сразу', async () => {
+    const { setRow } = mountByValue()
+    setRow({ name: 'Анна' })
+    await tick()
+    setRow(null)
+    await tick()
+    expect(dialog()!.textContent).not.toContain('Анна')
+  })
+
+  it('открыли снова, пока прежнее закрытие доигрывало, — новое содержимое не снимается', async () => {
+    const { setRow } = mountByValue()
+    setRow({ name: 'Анна' })
+    await tick()
+    const move = closingMove()
+    dialog()!.getAnimations = () => [move as unknown as Animation]
+    setRow(null)
+    await tick()
+
+    setRow({ name: 'Борис' })
+    await tick()
+    move.end()
+    await tick()
+    expect(dialog()!.open).toBe(true)
+    expect(dialog()!.textContent).toContain('тело: Борис')
   })
 })

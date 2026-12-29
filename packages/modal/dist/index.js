@@ -1,5 +1,5 @@
 import { delegateEvents, ref, insert, createComponent, effect, className, setAttribute, style, memo, template } from '@solidjs/web';
-import { createEffect, onCleanup, Show, createSignal, For } from 'solid-js';
+import { createSignal, createMemo, createEffect, onCleanup, Show, For } from 'solid-js';
 
 // src/DumbModal.tsx
 function prefersReducedMotion() {
@@ -71,7 +71,23 @@ var STYLES = `
 function DumbModal(props) {
   injectStyle("modal", STYLES);
   let dialog;
+  let box;
   let returnTo = null;
+  const byValue = "when" in props;
+  const wanted = () => byValue ? !!props.when : !!props.open?.();
+  const [shut, setShut] = createSignal(() => (props.when, false));
+  const held = createMemo((last) => props.when || (shut() ? void 0 : last));
+  let turn = 0;
+  const part = (piece) => {
+    const made = piece();
+    if (!byValue || typeof made !== "function") return made;
+    return createComponent(Show, {
+      get when() {
+        return held();
+      },
+      children: (value) => made(value)
+    });
+  };
   const side = () => resolveCloseSide(props.closeSide);
   const closeButton = () => (() => {
     var _el$ = _tmpl$();
@@ -85,8 +101,9 @@ function DumbModal(props) {
     }
     props.onClose();
   }
-  createEffect(() => props.open(), (want) => {
+  createEffect(() => wanted(), (want) => {
     if (!dialog) return;
+    const mine = ++turn;
     if (want && !dialog.open) {
       returnTo = document.activeElement ?? null;
       dialog.showModal();
@@ -95,6 +112,10 @@ function DumbModal(props) {
       dialog.close();
       returnTo?.focus?.();
       returnTo = null;
+      const moves = [dialog, box].flatMap((node) => node.getAnimations?.() ?? []);
+      void Promise.allSettled(moves.map((move) => move.finished)).then(() => {
+        if (mine === turn && !dialog.open) setShut(true);
+      });
     }
   });
   onCleanup(() => {
@@ -111,6 +132,8 @@ function DumbModal(props) {
   });
   var _ref$ = dialog;
   typeof _ref$ === "function" || Array.isArray(_ref$) ? ref(() => _ref$, _el$2) : dialog = _el$2;
+  var _ref$2 = box;
+  typeof _ref$2 === "function" || Array.isArray(_ref$2) ? ref(() => _ref$2, _el$3) : box = _el$3;
   insert(_el$3, createComponent(Show, {
     get when() {
       return props.title;
@@ -125,7 +148,7 @@ function DumbModal(props) {
           return closeButton();
         }
       }), _el$5);
-      insert(_el$5, () => props.title);
+      insert(_el$5, () => part(() => props.title));
       insert(_el$4, createComponent(Show, {
         get when() {
           return side() === "right";
@@ -137,14 +160,14 @@ function DumbModal(props) {
       return _el$4;
     }
   }), _el$7);
-  insert(_el$7, () => props.children);
+  insert(_el$7, () => part(() => props.children));
   insert(_el$3, createComponent(Show, {
     get when() {
       return props.footer;
     },
     get children() {
       var _el$8 = _tmpl$3();
-      insert(_el$8, () => props.footer);
+      insert(_el$8, () => part(() => props.footer));
       return _el$8;
     }
   }), _el$9);

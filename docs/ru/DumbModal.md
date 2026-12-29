@@ -29,15 +29,29 @@ import { DumbModal } from '@solid-dumb-kit/modal'
   событие приходит на сам `<dialog>` — отсюда сравнение `ev.target ===
   ev.currentTarget`;
 - **защита от закрытия** (`onBeforeClose`). Esc закрывает молча, и несохранённая
-  правка пропадает.
+  правка пропадает;
+- **содержимое до конца закрытия** (`when`). Окно обычно открыто, пока есть «что
+  показывать» — запись, день, вопрос, — и содержимое рисуют из того же значения.
+  Закрыли — значение погасло, содержимое исчезло, а окно ещё треть секунды гасило
+  пустую коробку. С `when` значение держит само окно: дети, `title` и `footer`
+  функцией получают его аксессором и живут, пока закрытие не доиграно. Конец
+  закрытия сообщает браузер (`getAnimations()` окна), таймеров нет.
+
+```tsx
+<DumbModal when={row()} onClose={() => setRow(null)} title={(shown) => <>Гость {shown().name}</>}>
+  {(shown) => <GuestForm guest={shown()} />}
+</DumbModal>
+```
 
 ## Пропсы
 
 | проп | тип | что делает |
 | --- | --- | --- |
-| `open` | `() => boolean` | открыто ли |
+| `open` | `() => boolean` | открыто ли; либо это, либо `when` |
+| `when` | `T \| false \| null \| undefined` | что показывает окно: есть значение — открыто; содержимое доживает до конца закрытия |
 | `onClose` | `() => void` | закрыть |
-| `title`, `footer` | `JSX.Element` | шапка и низ; не заданы — их нет |
+| `title`, `footer` | `JSX.Element \| (value) => JSX.Element` | шапка и низ; не заданы — их нет. Функцией — только с `when` |
+| `children` | `JSX.Element \| (value) => JSX.Element` | тело; функцией — только с `when` |
 | `onBeforeClose` | `() => boolean \| Promise<boolean>` | `false` — окно остаётся |
 | `keepOnBackdrop`, `keepOnEsc` | `boolean` | не закрывать по клику мимо / по Esc |
 | `width` | `string` | ширина; по умолчанию `min(560px, 92vw)` |
