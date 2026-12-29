@@ -18,6 +18,7 @@ A small set of dependency-light **SolidJS** UI primitives that are easy to drop 
 - **[DumbDateRange](docs/DumbDateRange.md)** — a calendar for a day or a range, with occupancy shown before the click. Dates are strings, so timezones can't shift a night.
 - **[DumbDateTimeRange](docs/DumbDateTimeRange.md)** — the same period, but with time: the strip of slots is drawn by dragging, a busy slot is hatched, and touching at the ends is not an overlap — check-out at 12:00 and check-in at 16:00 share a day, as they do in life.
 - **[DumbModal](docs/DumbModal.md)** · **[DumbLightbox](docs/DumbLightbox.md)** · **[DumbContextMenu](docs/DumbContextMenu.md)** · **[DumbToast](docs/DumbToast.md)** — the top-layer family: native `<dialog>` and the Popover API with anchor positioning, so nothing fights over `z-index`.
+- **[DumbCombobox](docs/DumbCombobox.md)** — a text field with a dropdown list: suggestions for free text or a strict choice, server options, keyboard, long lists; in the top layer, no forced layout.
 - **[DumbEdgePanel](docs/DumbEdgePanel.md)** — a panel at the window edge, like the macOS Dock: slides out to the mouse, follows scrolling on touch screens, a pin keeps it.
 - **[DumbDock](docs/DumbDock.md)** — a macOS-like Dock for open windows: groups, magnification, smooth reordering, drag out to close, pinning; as icons or labelled tiles.
 - **[DumbSidebar](docs/DumbSidebar.md)** — a floating sidebar: collapses to an icon rail, expands over the page on hover and keyboard focus; groups, badges, long-press reordering, liquid glass.
@@ -97,6 +98,7 @@ Packages split by **how the gesture is driven**. That's the one division that ma
 | `@solid-dumb-kit/tree` | `DumbTree` — tree and flat list | — |
 | `@solid-dumb-kit/timeline` | `DumbTimeline` — booking chart: nights, hours, day rentals | `temporal-polyfill` |
 | `@solid-dumb-kit/date-range` | `DumbDateRange`, `DumbDateTimeRange`, `DumbTimeSelect` — day, period, period with time | — |
+| `@solid-dumb-kit/combobox` | `DumbCombobox` — a text field with a dropdown list: free text or strict choice | — |
 | `@solid-dumb-kit/modal` | `DumbModal` — native `<dialog>` in the top layer | — |
 | `@solid-dumb-kit/lightbox` | `DumbLightbox` — full-screen image viewer | — |
 | `@solid-dumb-kit/context-menu` | `DumbContextMenu`, `DumbPopover` — right click and cards at a point | — |

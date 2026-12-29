@@ -18,6 +18,7 @@
 - **[DumbDateRange](docs/ru/DumbDateRange.md)** — календарь на день или период, занятость видна до клика. Дата — строка, поэтому часовые пояса не сдвигают ночь.
 - **[DumbDateTimeRange](docs/ru/DumbDateTimeRange.md)** — тот же период, но с временем: лента слотов обводится протяжкой, занятый слот заштрихован, а касание концами — не пересечение: выезд в 12:00 и заезд в 16:00 делят день, как это и бывает.
 - **[DumbModal](docs/ru/DumbModal.md)** · **[DumbLightbox](docs/ru/DumbLightbox.md)** · **[DumbContextMenu](docs/ru/DumbContextMenu.md)** · **[DumbToast](docs/ru/DumbToast.md)** — семейство top layer: нативный `<dialog>` и Popover API с anchor positioning, поэтому никто не спорит за `z-index`.
+- **[DumbCombobox](docs/ru/DumbCombobox.md)** — поле с выпадающим списком: подсказки к тексту или строгий выбор, варианты с сервера, клавиатура, длинные списки; в top layer и без forced layout.
 - **[DumbEdgePanel](docs/ru/DumbEdgePanel.md)** — панель у края окна, как Dock macOS: выезжает к мыши, без мыши её ведёт прокрутка, булавка закрепляет.
 - **[DumbDock](docs/ru/DumbDock.md)** — док открытых окон, как в macOS: группы, рост к мыши, плавная сортировка, вытащил — закрыл, закрепление; значками или плашками.
 - **[DumbSidebar](docs/ru/DumbSidebar.md)** — боковое меню «парящая пластина»: сворачивается до значков, раскрывается поверх страницы по наведению и с клавиатуры; группы, счётчики, перестановка долгим нажатием, «жидкое стекло».
@@ -97,6 +98,7 @@ pnpm add "github:russelgal/solid-dumb-kit#table@0.5.0&path:/packages/table"
 | `@solid-dumb-kit/tree` | `DumbTree` — дерево и плоский список | — |
 | `@solid-dumb-kit/timeline` | `DumbTimeline` — шахматка: сутки, часы, дневная аренда | `temporal-polyfill` |
 | `@solid-dumb-kit/date-range` | `DumbDateRange`, `DumbDateTimeRange`, `DumbTimeSelect` — день, период, период с временем | — |
+| `@solid-dumb-kit/combobox` | `DumbCombobox` — поле с выпадающим списком: подсказки или строгий выбор | — |
 | `@solid-dumb-kit/modal` | `DumbModal` — нативный `<dialog>` в top layer | — |
 | `@solid-dumb-kit/lightbox` | `DumbLightbox` — просмотрщик картинок | — |
 | `@solid-dumb-kit/context-menu` | `DumbContextMenu`, `DumbPopover` — правый клик и карточки у точки | — |

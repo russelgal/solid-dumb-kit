@@ -20,6 +20,7 @@ import VirtualExample from '../data/virtual.example'
 import PrimitivesExample from '../data/primitives.example'
 import DumbLightboxExample from '../pointer/DumbLightbox.example'
 import ContextMenuExample from '../pointer/ContextMenu.example'
+import DumbComboboxExample from '../pointer/DumbCombobox.example'
 import DumbTimelineExample from '../pointer/DumbTimeline.example'
 import DumbModalExample from '../pointer/DumbModal.example'
 import DumbDockExample from '../pointer/DumbDock.example'
@@ -90,6 +91,7 @@ const EXAMPLES = [
   ['primitives', PrimitivesExample],
   ['DumbLightbox', DumbLightboxExample],
   ['ContextMenu', ContextMenuExample],
+  ['DumbCombobox', DumbComboboxExample],
   ['DumbTimeline', DumbTimelineExample],
   ['DumbModal', DumbModalExample],
   ['DumbDock', DumbDockExample],

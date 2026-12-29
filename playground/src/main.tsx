@@ -94,6 +94,13 @@ const GROUPS: Array<Group> = [
         file: "examples/pointer/ContextMenu.example.tsx",
       },
       {
+        id: "combobox",
+        label: "DumbCombobox",
+        pkg: "combobox",
+        hint: "поле с выпадающим списком",
+        file: "examples/pointer/DumbCombobox.example.tsx",
+      },
+      {
         id: "modal",
         label: "DumbModal",
         pkg: "modal",
