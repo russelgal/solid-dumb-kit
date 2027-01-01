@@ -1,9 +1,10 @@
 // src/DumbTable.tsx
-import { For as For2, Show, createSignal as createSignal2, createMemo, untrack as untrack2 } from "solid-js";
+import { For as For2, Show, createSignal as createSignal3, createMemo, untrack as untrack2 } from "solid-js";
 
-// ../sortable/dist/index.js
-import { createComponent } from "@solidjs/web";
-import { onCleanup, untrack, For } from "solid-js";
+// ../sortable/dist/index.jsx
+import { For, untrack } from "solid-js";
+import { onCleanup as onCleanup2 } from "solid-js";
+import { onCleanup, createSignal, createEffect } from "solid-js";
 function prefersReducedMotion() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -65,6 +66,7 @@ function scrollOf(scroller) {
 function doScroll(scroller, dx, dy) {
   if (scroller) {
     if (dy) scroller.scrollTop += dy;
+    if (dx) scroller.scrollLeft += dx;
   } else {
     window.scrollBy(dx, dy);
   }
@@ -111,9 +113,11 @@ function clampDragged(args) {
 function hitIndex(others, pX, pY, grid) {
   let k = 0;
   for (const o of others) {
-    {
+    if (grid) {
       if (pY > o.bottom) k++;
       else if (pY >= o.top && pX > o.cx) k++;
+    } else {
+      if (pY > o.cy) k++;
     }
   }
   return k;
@@ -266,7 +270,7 @@ function createSortableEngine(opts) {
     if (d.ready) {
       const pX = d.lastX - origin.left + sx;
       const pY = d.lastY - origin.top + sy;
-      const k = grid ? hitIndex(d.others, pX, pY) : nextInsertIndex({
+      const k = grid ? hitIndex(d.others, pX, pY, true) : nextInsertIndex({
         cells: d.restCells,
         gap: d.gap,
         top: d.top,
@@ -561,7 +565,7 @@ function createSortableEngine(opts) {
 }
 function createDumbSortable(opts) {
   const engine = createSortableEngine(opts);
-  onCleanup(engine.destroy);
+  onCleanup2(engine.destroy);
   return {
     bind: (id) => refCleanup((el) => engine.attach(el, id)),
     row: (id) => refCleanup((el) => engine.attachRow(el, id)),
@@ -572,7 +576,7 @@ function createDumbSortable(opts) {
 }
 
 // ../shared/dist/index.js
-import { onCleanup as onCleanup2, createSignal, createEffect } from "solid-js";
+import { onCleanup as onCleanup3, createSignal as createSignal2, createEffect as createEffect2 } from "solid-js";
 function prefersReducedMotion2() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -594,7 +598,7 @@ function SortMark(props) {
     </span>;
 }
 function DumbTable(props) {
-  const [localSort, setLocalSort] = createSignal2(null);
+  const [localSort, setLocalSort] = createSignal3(null);
   const serverMode = () => !!props.onSort;
   const colFor = (key) => props.columns.find((c) => c.key === key);
   const valueOf = (c, row) => c.value ? c.value(row) : row[c.key];
@@ -640,6 +644,7 @@ function DumbTable(props) {
       return d !== 0 ? s.desc ? -d : d : x.i - y.i;
     }).map((x) => x.row);
   });
+  const hasRows = createMemo(() => visibleRows().length > 0);
   const idOf = (row, index) => props.rowId?.(row, index) ?? String(index);
   const dragDisabled = () => !props.onReorder || sortOf() !== null;
   const withHandle = () => props.handle !== false;
@@ -663,7 +668,7 @@ function DumbTable(props) {
       <Show when={props.loading}>
         <progress class="progress progress-primary mb-1 h-1 w-full" />
       </Show>
-      <Show when={visibleRows().length} fallback={props.empty}>
+      <Show when={hasRows()} fallback={props.empty}>
         <table class={`table ${props.tableClass ?? ""}`}>
           <thead class={props.headClass}>
             {props.head}

@@ -1,9 +1,10 @@
 // src/DumbGallery.tsx
-import { Show, createMemo as createMemo2, createSignal as createSignal3, onCleanup as onCleanup3, untrack as untrack2 } from "solid-js";
+import { Show, createMemo as createMemo2, createSignal as createSignal4, onCleanup as onCleanup4, untrack as untrack2 } from "solid-js";
 
-// ../sortable-dnd/dist/index.js
-import { ref, insert, createComponent, effect, className, style, template } from "@solidjs/web";
-import { createSignal, onCleanup, untrack, createMemo, createEffect, For } from "solid-js";
+// ../sortable-dnd/dist/index.jsx
+import { createEffect as createEffect2, createMemo, For, untrack } from "solid-js";
+import { onCleanup, createSignal, createEffect } from "solid-js";
+import { createSignal as createSignal2, onCleanup as onCleanup2 } from "solid-js";
 function prefersReducedMotion() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -225,8 +226,8 @@ function createAutoScroller() {
       levels = [];
       let node = el;
       while (node && node !== document.body && node !== document.documentElement) {
-        const style2 = getComputedStyle(node);
-        if (SCROLLABLE.test(style2.overflowY) || SCROLLABLE.test(style2.overflowX)) {
+        const style = getComputedStyle(node);
+        if (SCROLLABLE.test(style.overflowY) || SCROLLABLE.test(style.overflowX)) {
           const r = node.getBoundingClientRect();
           levels.push({
             el: node,
@@ -514,7 +515,7 @@ function createSortDndEngine(opts) {
   };
 }
 function createDumbSortableDnd(opts) {
-  const [active, setActive] = createSignal(null);
+  const [active, setActive] = createSignal2(null);
   const engine = createSortDndEngine({
     ...opts,
     onActive: (id) => {
@@ -522,14 +523,13 @@ function createDumbSortableDnd(opts) {
       opts.onActive?.(id);
     }
   });
-  onCleanup(engine.destroy);
+  onCleanup2(engine.destroy);
   return {
     container: refCleanup((el) => engine.attachContainer(el)),
     bind: (id) => refCleanup((el) => engine.attach(el, id)),
     active
   };
 }
-var _tmpl$ = /* @__PURE__ */ template(`<div>`);
 function DumbSortableDnd(props) {
   const s = createDumbSortableDnd({
     order: () => props.items.map(props.id),
@@ -549,7 +549,7 @@ function DumbSortableDnd(props) {
   const stable = createStableOrder(props.id);
   const rendered = createMemo(() => stable.sort(props.items));
   const places = createMemo(() => new Map(props.items.map((it, i) => [props.id(it), i])));
-  createEffect(places, (map) => {
+  createEffect2(places, (map) => {
     for (const [id, i] of map) {
       const el = els.get(id);
       if (!el) continue;
@@ -557,39 +557,24 @@ function DumbSortableDnd(props) {
       if (el.style.order !== next) el.style.order = next;
     }
   });
-  var _el$ = _tmpl$();
-  var _ref$ = s.container;
-  typeof _ref$ === "function" || Array.isArray(_ref$) ? ref(() => _ref$, _el$) : s.container = _el$;
-  insert(_el$, createComponent(For, {
-    get each() {
-      return rendered();
-    },
-    children: (item) => {
-      const id = untrack(() => props.id(item));
-      const el = props.children(item, () => places().get(id) ?? 0);
-      if (el instanceof HTMLElement) {
-        els.set(id, el);
-        el.style.order = String(untrack(places).get(id) ?? 0);
-        s.bind(id)(el);
-      }
-      return el;
+  return <div ref={s.container} class={props.class} style={props.style}>
+      <For each={rendered()}>
+        {(item) => {
+    const id = untrack(() => props.id(item));
+    const el = props.children(item, () => places().get(id) ?? 0);
+    if (el instanceof HTMLElement) {
+      els.set(id, el);
+      el.style.order = String(untrack(places).get(id) ?? 0);
+      s.bind(id)(el);
     }
-  }));
-  effect(() => ({
-    e: props.class,
-    t: props.style
-  }), ({
-    e,
-    t
-  }, _p$) => {
-    className(_el$, e, _p$?.e);
-    style(_el$, t, _p$?.t);
-  });
-  return _el$;
+    return el;
+  }}
+      </For>
+    </div>;
 }
 
 // ../shared/dist/index.js
-import { onCleanup as onCleanup2, createSignal as createSignal2, createEffect as createEffect2 } from "solid-js";
+import { onCleanup as onCleanup3, createSignal as createSignal3, createEffect as createEffect3 } from "solid-js";
 var toPicked = (file) => ({
   file,
   name: file.name,
@@ -811,8 +796,8 @@ function DumbGallery(props) {
   injectStyle("gallery", STYLES);
   const editable = () => props.editable !== false;
   const accept = () => props.accept ?? "image/*";
-  const [dragOver, setDragOver] = createSignal3(false);
-  const [progress2, setProgress] = createSignal3({});
+  const [dragOver, setDragOver] = createSignal4(false);
+  const [progress2, setProgress] = createSignal4({});
   const progressOf = (id) => progress2()[id] ?? 0;
   const patch = (id, next) => props.setItems(props.items.map((it) => it.id === id ? { ...it, ...next } : it));
   const queue = createUploadQueue(
@@ -834,7 +819,7 @@ function DumbGallery(props) {
     // разовое untracked-чтение: очередь создаётся один раз
     untrack2(() => props.concurrency) ?? 3
   );
-  onCleanup3(() => queue.destroy());
+  onCleanup4(() => queue.destroy());
   const room = () => props.max === void 0 ? Infinity : props.max - props.items.length;
   function accepted(files) {
     if (!editable()) return;
@@ -878,7 +863,7 @@ function DumbGallery(props) {
     if (item.preview) URL.revokeObjectURL(item.preview);
     props.setItems(props.items.filter((it) => it.id !== item.id));
   }
-  onCleanup3(() => {
+  onCleanup4(() => {
     for (const it of props.items) if (it.preview) URL.revokeObjectURL(it.preview);
   });
   const stats = createMemo2(() => {

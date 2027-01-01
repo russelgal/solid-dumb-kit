@@ -268,9 +268,16 @@ type Entry =
   | { kind: 'tool'; id: string; tool: DumbDockTool }
 
 /** Потребитель собирает значки заново на каждое изменение: одинаковые — не повод рисовать */
-const sameItem = (a: DumbDockItem, b: DumbDockItem) => {
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof DumbDockItem>
+const sameItem = <T extends object>(a: T, b: T) => {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof T>
   return [...keys].every((key) => a[key] === b[key])
+}
+/** Запись ряда та же: прежний объект остаётся на месте, и ниже по ряду ничего не пересчитывается */
+const sameEntry = (a: Entry, b: Entry) => {
+  if (a.kind === 'tile') return b.kind === 'tile' && a.group === b.group && sameItem(a.item, b.item)
+  if (a.kind === 'sep') return b.kind === 'sep' && a.label === b.label
+  if (a.kind === 'tool') return b.kind === 'tool' && sameItem(a.tool, b.tool)
+  return b.kind === 'more'
 }
 
 const DefaultFace = (p: DumbDockFaceProps) => (
@@ -354,13 +361,21 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
     if (props.view !== 'auto') return props.view ?? 'icons'
     return fitted('labels').size === total() ? 'labels' : 'icons'
   })
-  const visible = createMemo(() => fitted(view()))
+  // Раскладку считаем заново на каждую смену значков и активного; тот же набор — не изменение
+  const visible = createMemo(() => fitted(view()), {
+    equals: (a, b) => a.size === b.size && [...a].every((id) => b.has(id)),
+  })
   const hidden = createMemo(() => props.groups.flatMap((g) => g.items.filter((i) => !visible().has(i.id))), {
     equals: (a, b) => a.length === b.length && a.every((item, i) => sameItem(item, b[i]!)),
   })
 
-  /** Ряд, каким он стоит на экране */
-  const entries = createMemo((): Entry[] => {
+  /**
+   * Ряд, каким он стоит на экране. Записи, что не изменились, — прежними
+   * объектами, а ряд без единой перемены — прежним массивом: потребитель
+   * собирает значки заново на каждый чих, и новые объекты на каждый пересчёт
+   * будили бы весь ряд ради того же самого.
+   */
+  const entries = createMemo((prev?: Entry[]): Entry[] => {
     const out: Entry[] = []
     const line = (id: string, label?: string) => {
       if (out.length) out.push({ kind: 'sep', id: `#sep:${id}`, label })
@@ -377,7 +392,13 @@ export function DumbDock(props: DumbDockProps): JSX.Element {
     if (more || tools.length) line('tools')
     if (more) out.push({ kind: 'more', id: MORE })
     for (const tool of tools) out.push({ kind: 'tool', id: tool.id, tool })
-    return out
+    if (!prev) return out
+    const old = new Map(prev.map((e) => [e.id, e]))
+    const next = out.map((e) => {
+      const was = old.get(e.id)
+      return was && sameEntry(was, e) ? was : e
+    })
+    return next.length === prev.length && next.every((e, i) => e === prev[i]) ? prev : next
   })
 
   /** Всё, что движок спрашивает в обработчиках: разом и без подписки */

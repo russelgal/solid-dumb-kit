@@ -1070,6 +1070,12 @@ var sameItem = (a, b) => {
   const keys = /* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)]);
   return [...keys].every((key) => a[key] === b[key]);
 };
+var sameEntry = (a, b) => {
+  if (a.kind === "tile") return b.kind === "tile" && a.group === b.group && sameItem(a.item, b.item);
+  if (a.kind === "sep") return b.kind === "sep" && a.label === b.label;
+  if (a.kind === "tool") return b.kind === "tool" && sameItem(a.tool, b.tool);
+  return b.kind === "more";
+};
 var DefaultFace = (p) => createComponent(Show, {
   get when() {
     return p.item.href;
@@ -1187,11 +1193,13 @@ function DumbDock(props) {
     if (props.view !== "auto") return props.view ?? "icons";
     return fitted("labels").size === total() ? "labels" : "icons";
   });
-  const visible = createMemo(() => fitted(view()));
+  const visible = createMemo(() => fitted(view()), {
+    equals: (a, b) => a.size === b.size && [...a].every((id) => b.has(id))
+  });
   const hidden = createMemo(() => props.groups.flatMap((g) => g.items.filter((i) => !visible().has(i.id))), {
     equals: (a, b) => a.length === b.length && a.every((item, i) => sameItem(item, b[i]))
   });
-  const entries = createMemo(() => {
+  const entries = createMemo((prev) => {
     const out = [];
     const line = (id, label) => {
       if (out.length) out.push({
@@ -1223,7 +1231,13 @@ function DumbDock(props) {
       id: tool.id,
       tool
     });
-    return out;
+    if (!prev) return out;
+    const old = new Map(prev.map((e) => [e.id, e]));
+    const next = out.map((e) => {
+      const was = old.get(e.id);
+      return was && sameEntry(was, e) ? was : e;
+    });
+    return next.length === prev.length && next.every((e, i) => e === prev[i]) ? prev : next;
   });
   const slots = (index) => untrack(() => {
     const list = entries();

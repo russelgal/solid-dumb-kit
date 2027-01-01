@@ -2,6 +2,7 @@ import { delegateEvents, insert, createComponent, effect, setStyleProperty, clas
 import { createSignal, untrack, onCleanup, createMemo, Show, createEffect, For } from 'solid-js';
 
 // src/DumbGallery.tsx
+var _tmpl$ = /* @__PURE__ */ template(`<div>`);
 function prefersReducedMotion() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -40,7 +41,12 @@ function createStableOrder(id) {
 }
 var DUR = 380;
 var EASE = "cubic-bezier(.2,.8,.2,1)";
-var C = { x1: 0.2, y1: 0.8, x2: 0.2, y2: 1 };
+var C = {
+  x1: 0.2,
+  y1: 0.8,
+  x2: 0.2,
+  y2: 1
+};
 var curve = (a, b, t) => {
   const u = 1 - t;
   return 3 * u * u * t * a + 3 * u * t * t * b + t * t * t;
@@ -61,8 +67,14 @@ function progress(p) {
 function createFlip(animate) {
   const live = /* @__PURE__ */ new Map();
   function at(cur) {
-    if (!cur) return { x: 0, y: 0 };
-    if (!cur.anim) return { x: cur.toX, y: cur.toY };
+    if (!cur) return {
+      x: 0,
+      y: 0
+    };
+    if (!cur.anim) return {
+      x: cur.toX,
+      y: cur.toY
+    };
     const e = progress(Number(cur.anim.currentTime ?? 0) / DUR);
     return {
       x: cur.fromX + (cur.toX - cur.fromX) * e,
@@ -89,14 +101,22 @@ function createFlip(animate) {
         live.delete(el);
         return;
       }
-      const anim = el.animate(
-        [
-          { transform: `translate(${fromX}px,${fromY}px)` },
-          { transform: "translate(0px,0px)" }
-        ],
-        { duration: DUR, easing: EASE, fill: "forwards" }
-      );
-      live.set(el, { anim, fromX, fromY, toX: 0, toY: 0 });
+      const anim = el.animate([{
+        transform: `translate(${fromX}px,${fromY}px)`
+      }, {
+        transform: "translate(0px,0px)"
+      }], {
+        duration: DUR,
+        easing: EASE,
+        fill: "forwards"
+      });
+      live.set(el, {
+        anim,
+        fromX,
+        fromY,
+        toX: 0,
+        toY: 0
+      });
       release(el, anim);
     },
     to(el, dx, dy) {
@@ -106,14 +126,13 @@ function createFlip(animate) {
       if (atX === dx && atY === dy) return;
       if (!animate) {
         el.style.transform = dx || dy ? `translate(${dx}px,${dy}px)` : "";
-        if (dx || dy)
-          live.set(el, {
-            anim: null,
-            fromX: dx,
-            fromY: dy,
-            toX: dx,
-            toY: dy
-          });
+        if (dx || dy) live.set(el, {
+          anim: null,
+          fromX: dx,
+          fromY: dy,
+          toX: dx,
+          toY: dy
+        });
         else live.delete(el);
         return;
       }
@@ -121,14 +140,22 @@ function createFlip(animate) {
       const fromX = now.x;
       const fromY = now.y;
       cur?.anim?.cancel();
-      const anim = el.animate(
-        [
-          { transform: `translate(${fromX}px,${fromY}px)` },
-          { transform: `translate(${dx}px,${dy}px)` }
-        ],
-        { duration: DUR, easing: EASE, fill: "forwards" }
-      );
-      live.set(el, { anim, fromX, fromY, toX: dx, toY: dy });
+      const anim = el.animate([{
+        transform: `translate(${fromX}px,${fromY}px)`
+      }, {
+        transform: `translate(${dx}px,${dy}px)`
+      }], {
+        duration: DUR,
+        easing: EASE,
+        fill: "forwards"
+      });
+      live.set(el, {
+        anim,
+        fromX,
+        fromY,
+        toX: dx,
+        toY: dy
+      });
       if (!dx && !dy) release(el, anim);
     },
     clear() {
@@ -144,7 +171,13 @@ var EDGE = 48;
 var MAX_SPEED = 18;
 var ACCEL = 3.5;
 function autoScrollSpeed(args) {
-  const { pointerY, viewTop, clientH, scrollY, scrollMax } = args;
+  const {
+    pointerY,
+    viewTop,
+    clientH,
+    scrollY,
+    scrollMax
+  } = args;
   const distTop = pointerY - viewTop;
   const distBot = viewTop + clientH - pointerY;
   if (distTop < EDGE && scrollY > 0) {
@@ -223,8 +256,8 @@ function createAutoScroller() {
       levels = [];
       let node = el;
       while (node && node !== document.body && node !== document.documentElement) {
-        const style2 = getComputedStyle(node);
-        if (SCROLLABLE.test(style2.overflowY) || SCROLLABLE.test(style2.overflowX)) {
+        const style = getComputedStyle(node);
+        if (SCROLLABLE.test(style.overflowY) || SCROLLABLE.test(style.overflowX)) {
           const r = node.getBoundingClientRect();
           levels.push({
             el: node,
@@ -249,7 +282,10 @@ function createAutoScroller() {
       });
       live = true;
       document.addEventListener("drag", onNativeDrag, true);
-      document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+      document.addEventListener("scroll", onScroll, {
+        capture: true,
+        passive: true
+      });
       wake();
     },
     move(nextX, nextY) {
@@ -279,7 +315,10 @@ function createSortDndEngine(opts) {
   let startIndex = -1;
   let escaped = false;
   let sizes = /* @__PURE__ */ new Map();
-  let origin = { left: 0, top: 0 };
+  let origin = {
+    left: 0,
+    top: 0
+  };
   let grid = null;
   const isGrid = () => opts.axis?.() === "grid";
   const indexOf = (id) => opts.order().indexOf(id);
@@ -307,7 +346,10 @@ function createSortDndEngine(opts) {
       const list = ids.map((id) => rects.get(id));
       const first = list.find(Boolean);
       if (!first) return;
-      origin = { left: first.left, top: first.top };
+      origin = {
+        left: first.left,
+        top: first.top
+      };
       let gap = 0;
       for (let i = 1; i < list.length; i++) {
         const a = list[i - 1];
@@ -330,7 +372,11 @@ function createSortDndEngine(opts) {
           }
           stepX = (r.left - first.left) / i;
         }
-        grid = { stepX, stepY, cols: Math.max(1, cols) };
+        grid = {
+          stepX,
+          stepY,
+          cols: Math.max(1, cols)
+        };
       } else {
         grid = null;
         sizes = new Map(ids.map((id, i) => [id, (list[i]?.height ?? 0) + gap]));
@@ -351,7 +397,11 @@ function createSortDndEngine(opts) {
         const a = gridSlot(i);
         const b = gridSlot(moveTo(i));
         if (a.left === b.left && a.top === b.top) continue;
-        back.push({ id: was[i], dx: a.left - b.left, dy: a.top - b.top });
+        back.push({
+          id: was[i],
+          dx: a.left - b.left,
+          dy: a.top - b.top
+        });
       }
     } else {
       const next = was.slice();
@@ -368,7 +418,11 @@ function createSortDndEngine(opts) {
       }
       for (let i = lo; i <= hi; i++) {
         const dy = tWas[i - lo] - tNext[moveTo(i) - lo];
-        if (dy) back.push({ id: was[i], dx: 0, dy });
+        if (dy) back.push({
+          id: was[i],
+          dx: 0,
+          dy
+        });
       }
     }
     opts.onMove?.(from, to);
@@ -386,7 +440,10 @@ function createSortDndEngine(opts) {
     pressed = ev.target;
   };
   if (typeof document !== "undefined") {
-    document.addEventListener("pointerdown", remember, { capture: true, passive: true });
+    document.addEventListener("pointerdown", remember, {
+      capture: true,
+      passive: true
+    });
   }
   const onKey = (ev) => {
     if (ev.key === "Escape") escaped = true;
@@ -527,7 +584,6 @@ function createDumbSortableDnd(opts) {
     active
   };
 }
-var _tmpl$ = /* @__PURE__ */ template(`<div>`);
 function DumbSortableDnd(props) {
   const s = createDumbSortableDnd({
     order: () => props.items.map(props.id),

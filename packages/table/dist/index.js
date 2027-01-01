@@ -58,7 +58,13 @@ function measure(scroller) {
   };
 }
 function scrollOf(scroller) {
-  return scroller ? { sx: scroller.scrollLeft, sy: scroller.scrollTop } : { sx: window.scrollX, sy: window.scrollY };
+  return scroller ? {
+    sx: scroller.scrollLeft,
+    sy: scroller.scrollTop
+  } : {
+    sx: window.scrollX,
+    sy: window.scrollY
+  };
 }
 function doScroll(scroller, dx, dy) {
   if (scroller) {
@@ -68,10 +74,19 @@ function doScroll(scroller, dx, dy) {
   }
 }
 function viewOrigin(geom, winX, winY) {
-  return { top: geom.top - (winY - geom.winY), left: geom.left - (winX - geom.winX) };
+  return {
+    top: geom.top - (winY - geom.winY),
+    left: geom.left - (winX - geom.winX)
+  };
 }
 function autoScrollSpeed(args) {
-  const { pointerY, viewTop, clientH, scrollY, scrollMax } = args;
+  const {
+    pointerY,
+    viewTop,
+    clientH,
+    scrollY,
+    scrollMax
+  } = args;
   const distTop = pointerY - viewTop;
   const distBot = viewTop + clientH - pointerY;
   if (distTop < EDGE && scrollY > 0) {
@@ -99,12 +114,25 @@ function restoreTextSelection() {
   s.webkitUserSelect = "";
 }
 function clampDragged(args) {
-  const { cell, scrollX, scrollY, clientW, clientH, grid } = args;
+  const {
+    cell,
+    scrollX,
+    scrollY,
+    clientW,
+    clientH,
+    grid
+  } = args;
   const top = Math.max(scrollY, Math.min(scrollY + clientH - cell.height, cell.top + args.ty));
   const ty = top - cell.top;
-  if (!grid) return { tx: args.tx, ty };
+  if (!grid) return {
+    tx: args.tx,
+    ty
+  };
   const left = Math.max(scrollX, Math.min(scrollX + clientW - cell.width, cell.left + args.tx));
-  return { tx: left - cell.left, ty };
+  return {
+    tx: left - cell.left,
+    ty
+  };
 }
 function hitIndex(others, pX, pY, grid) {
   let k = 0;
@@ -117,7 +145,13 @@ function hitIndex(others, pX, pY, grid) {
   return k;
 }
 function gridLayout(args) {
-  const { ids, dragId, fromIndex, k, cells } = args;
+  const {
+    ids,
+    dragId,
+    fromIndex,
+    k,
+    cells
+  } = args;
   const out = [];
   ids.forEach((id, i) => {
     if (id === dragId) return;
@@ -125,12 +159,22 @@ function gridLayout(args) {
     const newVis = ri < k ? ri : ri + 1;
     const cell = cells[newVis], me = cells[i];
     if (!cell || !me) return;
-    out.push({ id, dx: cell.left - me.left, dy: cell.top - me.top });
+    out.push({
+      id,
+      dx: cell.left - me.left,
+      dy: cell.top - me.top
+    });
   });
   return out;
 }
 function nextInsertIndex(args) {
-  const { cells, gap, top, holeH, pointerY } = args;
+  const {
+    cells,
+    gap,
+    top,
+    holeH,
+    pointerY
+  } = args;
   const n = cells.length;
   if (!n) return 0;
   const pos = [];
@@ -159,7 +203,12 @@ function gapOf(cells) {
   return cells.length > 1 ? Math.max(0, cells[1].top - cells[0].top - cells[0].height) : 0;
 }
 function shiftLayout(args) {
-  const { count, from, to, amount } = args;
+  const {
+    count,
+    from,
+    to,
+    amount
+  } = args;
   const out = new Array(count).fill(0);
   if (to === null) return out;
   if (from === null) {
@@ -174,18 +223,37 @@ function shiftLayout(args) {
   return out;
 }
 function holeTop(args) {
-  const { cells, gap, top, k } = args;
+  const {
+    cells,
+    gap,
+    top,
+    k
+  } = args;
   let cursor = top;
   for (let i = 0; i < Math.min(k, cells.length); i++) cursor += cells[i].height + gap;
   return cursor;
 }
 function listLayout(args) {
-  const { ids, dragId, fromIndex, k, cells } = args;
+  const {
+    ids,
+    dragId,
+    fromIndex,
+    k,
+    cells
+  } = args;
   if (!cells.length) return [];
   const rest = ids.filter((id) => id !== dragId);
   const amount = cells[fromIndex].height + gapOf(cells);
-  const dy = shiftLayout({ count: rest.length, from: fromIndex, to: k, amount });
-  return rest.map((id, i) => ({ id, dy: dy[i] }));
+  const dy = shiftLayout({
+    count: rest.length,
+    from: fromIndex,
+    to: k,
+    amount
+  });
+  return rest.map((id, i) => ({
+    id,
+    dy: dy[i]
+  }));
 }
 var NO_DRAG = 'input, textarea, select, option, button, a, label, [contenteditable=""], [contenteditable="true"], [data-no-drag]';
 function targetIsInteractive(ev) {
@@ -200,7 +268,10 @@ var LONGPRESS = 350;
 var MOVE_TOL = 10;
 var LIFT_SHADOW = "0 10px 24px -6px rgba(0,0,0,.28)";
 function originOf(d) {
-  return d.scroller ? viewOrigin(d.geom, window.scrollX, window.scrollY) : { top: 0, left: 0 };
+  return d.scroller ? viewOrigin(d.geom, window.scrollX, window.scrollY) : {
+    top: 0,
+    left: 0
+  };
 }
 function createSortableEngine(opts) {
   const grid = opts.axis === "grid";
@@ -233,7 +304,10 @@ function createSortableEngine(opts) {
     if (!drag) return;
     const d = drag;
     let origin = originOf(d);
-    let { sx, sy } = scrollOf(d.scroller);
+    let {
+      sx,
+      sy
+    } = scrollOf(d.scroller);
     const speed = d.moved ? autoScrollSpeed({
       pointerY: d.lastY,
       viewTop: origin.top,
@@ -243,13 +317,19 @@ function createSortableEngine(opts) {
     }) : 0;
     if (speed) {
       doScroll(d.scroller, 0, speed);
-      ({ sx, sy } = scrollOf(d.scroller));
+      ({
+        sx,
+        sy
+      } = scrollOf(d.scroller));
       origin = originOf(d);
     }
     let tx = grid ? d.lastX - d.startX + (sx - d.scrollX0) : 0;
     let ty = d.lastY - d.startY + (sy - d.scrollY0);
     if (d.ready && d.cells.length) {
-      ({ tx, ty } = clampDragged({
+      ({
+        tx,
+        ty
+      } = clampDragged({
         cell: d.cells[d.fromIndex],
         tx,
         ty,
@@ -273,7 +353,19 @@ function createSortableEngine(opts) {
         pointerY: pY
       });
       d.toIndex = k;
-      const moves = grid ? gridLayout({ ids: d.ids, dragId: d.id, fromIndex: d.fromIndex, k, cells: d.cells }) : listLayout({ ids: d.ids, dragId: d.id, fromIndex: d.fromIndex, k, cells: d.cells });
+      const moves = grid ? gridLayout({
+        ids: d.ids,
+        dragId: d.id,
+        fromIndex: d.fromIndex,
+        k,
+        cells: d.cells
+      }) : listLayout({
+        ids: d.ids,
+        dragId: d.id,
+        fromIndex: d.fromIndex,
+        k,
+        cells: d.cells
+      });
       for (const m of moves) {
         const el = rowEls.get(m.id);
         if (!el) continue;
@@ -347,7 +439,12 @@ function createSortableEngine(opts) {
       tx = target.left - from.left;
       ty = target.top - from.top;
     } else {
-      ty = holeTop({ cells: d.restCells, gap: d.gap, top: d.top, k: d.toIndex }) - from.top;
+      ty = holeTop({
+        cells: d.restCells,
+        gap: d.gap,
+        top: d.top,
+        k: d.toIndex
+      }) - from.top;
     }
     const el = d.dragEl;
     el.style.transition = SLIDE;
@@ -365,7 +462,11 @@ function createSortableEngine(opts) {
   function onUp(ev) {
     if (!drag || ev.pointerId !== drag.pid) return;
     const d = drag;
-    const { fromIndex, toIndex, ready } = d;
+    const {
+      fromIndex,
+      toIndex,
+      ready
+    } = d;
     if (!ready || toIndex === fromIndex) {
       cleanup();
       return;
@@ -429,12 +530,28 @@ function createSortableEngine(opts) {
       const oy = (r) => r.top - origin.top + s.sy;
       drag.cells = ids.map((i) => {
         const r = rects.get(i);
-        return r ? { left: ox(r), top: oy(r), width: r.width, height: r.height } : { left: 0, top: 0, width: 0, height: 0 };
+        return r ? {
+          left: ox(r),
+          top: oy(r),
+          width: r.width,
+          height: r.height
+        } : {
+          left: 0,
+          top: 0,
+          width: 0,
+          height: 0
+        };
       });
       drag.others = ids.filter((oid) => oid !== id).map((oid) => {
         const r = rects.get(oid);
         const l = ox(r), t = oy(r);
-        return { id: oid, cx: l + r.width / 2, cy: t + r.height / 2, top: t, bottom: t + r.height };
+        return {
+          id: oid,
+          cx: l + r.width / 2,
+          cy: t + r.height / 2,
+          top: t,
+          bottom: t + r.height
+        };
       });
       drag.restCells = drag.cells.filter((_, i) => ids[i] !== id);
       drag.top = drag.cells.length ? drag.cells[0].top : 0;
@@ -484,7 +601,16 @@ function createSortableEngine(opts) {
     const touch = ev.pointerType === "touch";
     const delay = touch ? pressDelay : mousePress;
     if (delay > 0) {
-      pending = { id, handle, pid: ev.pointerId, x: ev.clientX, y: ev.clientY, timer: 0, mode: "press", thresh: MOVE_TOL };
+      pending = {
+        id,
+        handle,
+        pid: ev.pointerId,
+        x: ev.clientX,
+        y: ev.clientY,
+        timer: 0,
+        mode: "press",
+        thresh: MOVE_TOL
+      };
       pending.timer = setTimeout(() => {
         const p = pending;
         clearPending();
@@ -497,7 +623,16 @@ function createSortableEngine(opts) {
       return;
     }
     if (!touch && mouseThresh > 0) {
-      pending = { id, handle, pid: ev.pointerId, x: ev.clientX, y: ev.clientY, timer: 0, mode: "dist", thresh: mouseThresh };
+      pending = {
+        id,
+        handle,
+        pid: ev.pointerId,
+        x: ev.clientX,
+        y: ev.clientY,
+        timer: 0,
+        mode: "dist",
+        thresh: mouseThresh
+      };
       addPend();
       return;
     }
@@ -670,6 +805,7 @@ function DumbTable(props) {
       return d !== 0 ? s.desc ? -d : d : x.i - y.i;
     }).map((x) => x.row);
   });
+  const hasRows = createMemo(() => visibleRows().length > 0);
   const idOf = (row, index) => props.rowId?.(row, index) ?? String(index);
   const dragDisabled = () => !props.onReorder || sortOf() !== null;
   const withHandle = () => props.handle !== false;
@@ -696,7 +832,7 @@ function DumbTable(props) {
   }), _el$15);
   insert(_el$2, createComponent(Show, {
     get when() {
-      return visibleRows().length;
+      return hasRows();
     },
     get fallback() {
       return props.empty;

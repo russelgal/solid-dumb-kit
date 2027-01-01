@@ -219,6 +219,11 @@ export function DumbTable<T extends Record<string, unknown>>(props: DumbTablePro
       })
       .map((x) => x.row)
   })
+  /**
+   * «Есть что показать» — отдельным мемо: `<Show>` читает ответ, а не длину, и
+   * при смене набора строк (страница, отбор) его условие не пересчитывается.
+   */
+  const hasRows = createMemo(() => visibleRows().length > 0)
 
   const idOf = (row: T, index: number) => props.rowId?.(row, index) ?? String(index)
 
@@ -249,7 +254,7 @@ export function DumbTable<T extends Record<string, unknown>>(props: DumbTablePro
       <Show when={props.loading}>
         <progress class="progress progress-primary mb-1 h-1 w-full" />
       </Show>
-      <Show when={visibleRows().length} fallback={props.empty}>
+      <Show when={hasRows()} fallback={props.empty}>
         <table class={`table ${props.tableClass ?? ''}`}>
           <thead class={props.headClass}>
             {props.head}

@@ -917,6 +917,12 @@ var sameItem = (a, b) => {
   const keys = /* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)]);
   return [...keys].every((key) => a[key] === b[key]);
 };
+var sameEntry = (a, b) => {
+  if (a.kind === "tile") return b.kind === "tile" && a.group === b.group && sameItem(a.item, b.item);
+  if (a.kind === "sep") return b.kind === "sep" && a.label === b.label;
+  if (a.kind === "tool") return b.kind === "tool" && sameItem(a.tool, b.tool);
+  return b.kind === "more";
+};
 var DefaultFace = (p) => <Show2
   when={p.item.href}
   fallback={<button type="button" class={p.class} aria-label={p["aria-label"]} aria-haspopup={p["aria-haspopup"]} aria-expanded={p["aria-expanded"]} title={p.title}>
@@ -985,11 +991,13 @@ function DumbDock(props) {
     if (props.view !== "auto") return props.view ?? "icons";
     return fitted("labels").size === total() ? "labels" : "icons";
   });
-  const visible = createMemo2(() => fitted(view()));
+  const visible = createMemo2(() => fitted(view()), {
+    equals: (a, b) => a.size === b.size && [...a].every((id) => b.has(id))
+  });
   const hidden = createMemo2(() => props.groups.flatMap((g) => g.items.filter((i) => !visible().has(i.id))), {
     equals: (a, b) => a.length === b.length && a.every((item, i) => sameItem(item, b[i]))
   });
-  const entries = createMemo2(() => {
+  const entries = createMemo2((prev) => {
     const out = [];
     const line = (id, label) => {
       if (out.length) out.push({ kind: "sep", id: `#sep:${id}`, label });
@@ -1005,7 +1013,13 @@ function DumbDock(props) {
     if (more || tools.length) line("tools");
     if (more) out.push({ kind: "more", id: MORE });
     for (const tool of tools) out.push({ kind: "tool", id: tool.id, tool });
-    return out;
+    if (!prev) return out;
+    const old = new Map(prev.map((e) => [e.id, e]));
+    const next = out.map((e) => {
+      const was = old.get(e.id);
+      return was && sameEntry(was, e) ? was : e;
+    });
+    return next.length === prev.length && next.every((e, i) => e === prev[i]) ? prev : next;
   });
   const slots = (index) => untrack3(() => {
     const list = entries();
