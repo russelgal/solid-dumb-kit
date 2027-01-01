@@ -1,6 +1,6 @@
 {
   "name": "@solid-dumb-kit/combobox",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Поле с выпадающим списком: подсказки к тексту или строгий выбор, с клавиатурой и без замеров",
   "license": "MIT",
   "type": "module",

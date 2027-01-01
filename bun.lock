@@ -73,7 +73,7 @@
     },
     "packages/combobox": {
       "name": "@solid-dumb-kit/combobox",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "devDependencies": {
         "@solid-dumb-kit/shared": "workspace:*",
         "@solidjs/web": "2.0.0",
@@ -109,7 +109,7 @@
     },
     "packages/dock": {
       "name": "@solid-dumb-kit/dock",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "devDependencies": {
         "@solid-dumb-kit/edge-panel": "workspace:*",
         "@solid-dumb-kit/shared": "workspace:*",
@@ -209,7 +209,7 @@
     },
     "packages/modal": {
       "name": "@solid-dumb-kit/modal",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "devDependencies": {
         "@solid-dumb-kit/shared": "workspace:*",
         "@solidjs/web": "2.0.0",
@@ -303,7 +303,7 @@
     },
     "packages/table": {
       "name": "@solid-dumb-kit/table",
-      "version": "0.9.0",
+      "version": "0.9.1",
       "devDependencies": {
         "@solid-dumb-kit/shared": "workspace:*",
         "@solid-dumb-kit/sortable": "workspace:*",
